@@ -272,6 +272,9 @@ function readMarketHistory_() {
       if (record[key] instanceof Date) record[key] = Utilities.formatDate(record[key], 'Asia/Hong_Kong', 'yyyy-MM-dd');
     }
     const publicRecord = Object.fromEntries(required.filter(key => key !== 'rights_reference').map(key => [key, record[key]]));
+    // Public responses contain only the source origin, never URL query strings or credentials.
+    const source = String(record.source_url || '').match(/^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?#]|$)/);
+    publicRecord.source_url = source ? `https://${source[1]}` : '';
     publicRecord.rights_verified = Boolean(String(record.rights_reference || '').trim());
     return publicRecord;
   });
