@@ -125,7 +125,18 @@ export function validateMarketRows(rows, today = new Date()) {
 
 export function installMarketRows(rows, storage = globalThis.localStorage) {
   const candidate = validateMarketRows(rows);
-  if (!candidate) return false;
+  const required = ['hsi', 'tracker2800', 'spy', 'qqq'];
+  if (!candidate || required.some(id => !candidate[id])) return false;
+  const finalMonths = new Set(required.map(id => candidate[id].at(-1).observation_date.slice(0, 7)));
+  if (finalMonths.size !== 1) return false;
+  for (const id of required) {
+    const observations = candidate[id];
+    for (let index = 1; index < observations.length; index++) {
+      const previous = observations[index - 1].observation_date.slice(0, 7).split('-').map(Number);
+      const current = observations[index].observation_date.slice(0, 7).split('-').map(Number);
+      if ((current[0] - previous[0]) * 12 + current[1] - previous[1] !== 1) return false;
+    }
+  }
   let cached = {};
   try { cached = validateMarketRows(JSON.parse(storage?.getItem(MARKET_CACHE_KEY) || '[]')) || {}; } catch { /* retain bundled data */ }
   const merged = { ...cached };
