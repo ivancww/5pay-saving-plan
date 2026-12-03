@@ -4,10 +4,27 @@
 const FUTU_MARKET_HOST = 'https://webapi.futunn.com';
 const FUTU_MARKET_SYMBOLS = Object.freeze({ hsi: 'HK.800000', tracker2800: 'HK.02800', spy: 'US.SPY', qqq: 'US.QQQ' });
 
+// Normalize PKCS#8 PEM without changing or logging the stored secret.
+function futuNormalizePrivateKey_(raw) {
+  const value = String(raw || '').replace(/\\r\\n|\\n|\\r/g, '\n').trim();
+  if (!value) return '';
+  const match = value.match(/^-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----$/);
+  if (!match) throw new Error('Expected an unencrypted PKCS#8 private key');
+  const body = match[1].replace(/\s/g, '');
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(body) || body.length % 4 !== 0) throw new Error('Invalid private key encoding');
+  return '-----BEGIN PRIVATE KEY-----\n' + body.match(/.{1,64}/g).join('\n') + '\n-----END PRIVATE KEY-----';
+}
+
+// Owner-only editor diagnostic; no secrets or market writes.
+function testFutuConnection() {
+  const result = futuQuotePermissions_();
+  console.log(JSON.stringify(result));
+}
+
 function futuSignedGet_(path, params) {
   const properties = PropertiesService.getScriptProperties();
   const apiKey = properties.getProperty('FUTU_API_KEY');
-  const privateKey = properties.getProperty('FUTU_PRIVATE_KEY');
+  const privateKey = futuNormalizePrivateKey_(properties.getProperty('FUTU_PRIVATE_KEY'));
   if (!apiKey || !privateKey) throw new Error('Futu credentials are not configured');
   const query = Object.entries(params || {}).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`).join('&');
   const timestamp = String(Date.now());
