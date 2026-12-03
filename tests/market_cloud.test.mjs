@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { validateMarketRows, installMarketRows, restoreMarketRows, normalizedMarketSeries, simulateMarketHistory } from '../src/scenario2-market-history.js';
+const store = new Map();
+const storage = { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) };
+const row = (date, value) => ({ instrument_id:'spy', observation_date:date, unadjusted_close:value, basis:'price_ex_dividends', source_url:'https://example.test/price', verified_at:'2026-03-01', rights_reference:'QA fixture' });
+const rows = [row('2026-01-30',100), row('2026-02-27',120)];
+assert.ok(validateMarketRows(rows, new Date('2026-12-03T00:00:00Z')));
+assert.equal(validateMarketRows([...rows, row('2026-02-26',121)], new Date('2026-12-03T00:00:00Z')), null);
+assert.equal(validateMarketRows([row('2099-01-30',100),row('2099-02-27',120)], new Date('2026-12-03T00:00:00Z')), null);
+assert.equal(installMarketRows(rows, storage), true);
+assert.equal(normalizedMarketSeries('spy').dataThroughDate, '2026-02-27');
+assert.equal(simulateMarketHistory({seriesKey:'spy',principal:100,startYear:'2026-01-30',endYear:'2026-02-27'}).simulatedValue,120);
+const before = [...store.values()][0];
+assert.equal(installMarketRows([row('2026-01-30',100),row('2026-02-26',110)],storage),false);
+assert.equal([...store.values()][0],before);
+restoreMarketRows(storage);
+assert.equal(normalizedMarketSeries('spy').dataThroughDate, '2026-02-27');
+console.log('Market cache validates, simulates and retains latest verified data');

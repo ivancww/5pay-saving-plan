@@ -1,4 +1,4 @@
-import { applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
+import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, updateP3LiveDom } from './state.js';
 import { exportCustomerView } from './pdf.js';
 import { marketSimulatorResult, render } from './views.js';
@@ -10,7 +10,7 @@ import { APP_VERSION, BUILD_ID } from './build.js';
 import { currentPath } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
 import { MINDSETS, INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
-import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
+import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory, installMarketRows, restoreMarketRows } from './scenario2-market-history.js';
 import { fetchDeploymentMetadata, reloadOnceForBuild, requestSkipWaiting, shouldForceUpdate, updateStatusMarkup } from './update-gate.js';
 
 const app = document.querySelector('#app');
@@ -504,6 +504,13 @@ async function startApplication() {
     return;
   }
   appStarted = true;
+  restoreMarketRows();
+  fetch(`${ENDPOINT}?action=market_history`).then(response => {
+    if (!response.ok) throw new Error('Market history unavailable');
+    return response.json();
+  }).then(payload => {
+    if (payload.ok && installMarketRows(payload.data?.rows)) draw();
+  }).catch(() => { /* Keep the last validated local dataset. */ });
   if (entryMode === ENTRY_MODES.admin) startAdmin();
   else {
     draw();

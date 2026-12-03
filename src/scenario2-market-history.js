@@ -97,6 +97,55 @@ export const SCENARIO2_MARKET_HISTORY = Object.freeze({
   })
 });
 
+
+const MARKET_CACHE_KEY = 'ava-saving-market-history-v1';
+let liveMonthlyHistory = {};
+
+// Validate the complete response before replacing a known-good cached dataset.
+export function validateMarketRows(rows, today = new Date()) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const monthLimit = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit' }).format(today);
+  const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit' }).format(today);
+  const grouped = {};
+  for (const row of rows) {
+    const id = row?.instrument_id;
+    const day = row?.observation_date;
+    const verified = row?.verified_at;
+    const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+    if (!Object.hasOwn(SCENARIO2_MARKET_HISTORY, id) || !validDate(day) || !validDate(verified) || day.slice(0, 7) >= monthLimit || verified < day || verified > todayDate || row.basis !== 'price_ex_dividends' || !Number.isFinite(Number(row.unadjusted_close)) || Number(row.unadjusted_close) <= 0 || !/^https:\/\//.test(row.source_url || '') || row.rights_verified !== true && !String(row.rights_reference || '').trim()) return null;
+    (grouped[id] ||= []).push(row);
+  }
+  for (const rows of Object.values(grouped)) {
+    rows.sort((a, b) => a.observation_date.localeCompare(b.observation_date));
+    if (rows.length < 2 || new Set(rows.map(row => row.observation_date.slice(0, 7))).size !== rows.length || new Set(rows.map(row => row.source_url)).size !== 1) return null;
+  }
+  return grouped;
+}
+
+export function installMarketRows(rows, storage = globalThis.localStorage) {
+  const candidate = validateMarketRows(rows);
+  if (!candidate) return false;
+  let cached = {};
+  try { cached = validateMarketRows(JSON.parse(storage?.getItem(MARKET_CACHE_KEY) || '[]')) || {}; } catch { /* retain bundled data */ }
+  const merged = { ...cached };
+  for (const [id, series] of Object.entries(candidate)) {
+    const previous = cached[id] || monthlyHistory[id] || [];
+    if (previous.length && series.at(-1).observation_date < previous.at(-1).observation_date) return false;
+    const candidateDates = new Set(series.map(row => row.observation_date));
+    const lastDate = series.at(-1).observation_date;
+    const cutoff = `${Number(lastDate.slice(0, 4)) - 20}${lastDate.slice(4, 7)}`;
+    if (previous.some(row => row.observation_date.slice(0, 7) > cutoff && !candidateDates.has(row.observation_date))) return false;
+    merged[id] = series;
+  }
+  try { storage?.setItem(MARKET_CACHE_KEY, JSON.stringify(Object.values(merged).flat())); } catch { /* memory-only fallback */ }
+  liveMonthlyHistory = merged;
+  return true;
+}
+
+export function restoreMarketRows(storage = globalThis.localStorage) {
+  try { liveMonthlyHistory = validateMarketRows(JSON.parse(storage?.getItem(MARKET_CACHE_KEY) || '[]')) || {}; } catch { liveMonthlyHistory = {}; }
+}
+
 export function marketHistoryKeys({ stocks = false, etfs = false } = {}) {
   return [
     ...(stocks ? ['hsi', 'sp500'] : []),
@@ -106,7 +155,7 @@ export function marketHistoryKeys({ stocks = false, etfs = false } = {}) {
 
 export function normalizedMarketSeries(key) {
   const annual = SCENARIO2_MARKET_HISTORY[key];
-  const rows = monthlyHistory[key];
+  const rows = liveMonthlyHistory[key] || monthlyHistory[key];
   const last = rows?.at(-1);
   const series = last ? {
     ...annual, frequency: 'monthly', basis: 'price change excluding dividends',
