@@ -145,76 +145,89 @@ function futuMonthlyRows_(instrument, start, end, calendar, bars, verifiedAt) {
   });
 }
 
+// Read the complete rolling window before any Sheet mutation.
+function futuRollingRows_() {
+  const now = new Date();
+  const [year, month] = Utilities.formatDate(now, 'Asia/Hong_Kong', 'yyyy-MM').split('-').map(Number);
+  const start = (year - 20) + '-' + String(month).padStart(2, '0') + '-01';
+  const end = Utilities.formatDate(new Date(Date.UTC(year, month - 1, 0)), 'UTC', 'yyyy-MM-dd');
+  const latest = end.slice(0, 7);
+  const verifiedAt = Utilities.formatDate(now, 'Asia/Hong_Kong', 'yyyy-MM-dd');
+  const rows = [];
+  for (const id of Object.keys(FUTU_MARKET_SYMBOLS)) {
+    const path = '/api/v1.0/quote/' + FUTU_MARKET_SYMBOLS[id] + '/history-kline';
+    const bars = futuSignedGet_(path, {start, end, ktype: 4, autype: 0, num: 240}).data.kline_list;
+    if (!Array.isArray(bars) || bars.length !== 240) throw new Error('Incomplete monthly history: ' + id);
+    const sorted = bars.slice().sort((a,b) => Number(a.date)-Number(b.date));
+    const daily = futuHistoryPage_(id, latest + '-01', end).data.kline_list;
+    if (!Array.isArray(daily) || !daily.length) throw new Error('Missing latest daily history: ' + id);
+    const market = id === 'hsi' || id === 'tracker2800' ? 'HK' : 'US';
+    const calendar = futuTradingDays_(market, latest + '-01', end).trading_days;
+    if (!Array.isArray(calendar) || !calendar.length || calendar.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d.time || '') || d.time < latest + '-01' || d.time > end)) throw new Error('Invalid latest calendar: ' + id);
+    const lastDay = calendar.map(d => d.time).sort().pop();
+    const last = daily.slice().sort((a,b) => Number(a.date)-Number(b.date)).pop();
+    if (String(last.date) !== lastDay.replace(/-/g,'') || !Number.isFinite(last.close) || last.close !== sorted[239].close) throw new Error('Latest close mismatch: ' + id);
+    sorted.forEach((bar,i) => {
+      const expected = Utilities.formatDate(new Date(Date.UTC(year - 20, month - 1 + i, 1)), 'UTC', 'yyyy-MM-dd');
+      if (String(bar.date) !== expected.replace(/-/g,'') || !Number.isFinite(bar.close) || bar.close <= 0) throw new Error('Invalid monthly observation: ' + id);
+      rows.push([id, i === 239 ? lastDay : expected, bar.close, 'price_ex_dividends', 'https://open.futunn.com', verifiedAt, 'FUTU_DISPLAY_RIGHTS_CONFIRMED']);
+    });
+  }
+  return rows;
+}
+
+function testFutuRollingWindow() {
+  const rows = futuRollingRows_();
+  for (const id of Object.keys(FUTU_MARKET_SYMBOLS)) {
+    const series = rows.filter(r => r[0] === id);
+    console.log(JSON.stringify({instrument:id,count:series.length,firstDate:series[0][1],lastDate:series[239][1],lastClose:series[239][2]}));
+  }
+}
+
 function futuUpdate_(mode) {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('FUTU_MARKET_UPDATE_ENABLED') !== 'true' || props.getProperty('FUTU_DISPLAY_RIGHTS_CONFIRMED') !== 'true') throw new Error('Market updates or display rights are not enabled');
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const now = new Date();
-    const current = Utilities.formatDate(now, 'Asia/Hong_Kong', 'yyyy-MM');
-    const [year, month] = current.split('-').map(Number);
-    const last = new Date(Date.UTC(year, month - 1, 0));
-    const end = Utilities.formatDate(last, 'UTC', 'yyyy-MM-dd');
-    const start = mode === 'initialize' ? `${year - 20}-${String(month).padStart(2, '0')}-01` : `${end.slice(0, 7)}-01`;
-    const verifiedAt = Utilities.formatDate(now, 'Asia/Hong_Kong', 'yyyy-MM-dd');
-    const calendars = {};
-    for (const market of ['HK', 'US']) calendars[market] = futuTradingDays_(market, start, end).trading_days;
-    const additions = [];
-    for (const instrument of Object.keys(FUTU_MARKET_SYMBOLS)) {
-      const market = instrument === 'hsi' || instrument === 'tracker2800' ? 'HK' : 'US';
-      additions.push(...futuMonthlyRows_(instrument, start, end, calendars[market], futuHistoryAll_(instrument, start, end), verifiedAt));
-    }
-    futuCommitRows_(additions);
-    // Status failures must not misreport a successfully verified Sheet write.
+    futuCommitRows_(futuRollingRows_());
     try {
-      props.setProperty('FUTU_MARKET_LAST_SUCCESS', now.toISOString());
+      props.setProperty('FUTU_MARKET_LAST_SUCCESS', new Date().toISOString());
       props.setProperty('FUTU_MARKET_STATUS', 'success');
       props.deleteProperty('FUTU_MARKET_ERROR');
-    } catch (error) { /* Observations remain available and a later retry is idempotent. */ }
-    let status;
-    try { status = futuStatus_(); } catch (error) { status = { status: 'success', last_success: now.toISOString(), cutoffs: {} }; }
-    return { ok: true, success: true, status };
+    } catch (ignored) {}
+    return {ok:true,success:true,status:futuStatus_()};
   } catch (error) {
-    try {
-      props.setProperty('FUTU_MARKET_STATUS', 'failed');
-      props.setProperty('FUTU_MARKET_ERROR', 'Market update failed. Check Futu permissions and configuration.');
-    } catch (ignored) { /* Preserve the original sanitized failure. */ }
+    props.setProperty('FUTU_MARKET_STATUS','failed');
+    props.setProperty('FUTU_MARKET_ERROR','Market update failed; verify source and Sheet.');
     throw new Error('Market update failed; verify the market Sheet before retrying');
   } finally { lock.releaseLock(); }
 }
 
-function futuCommitRows_(additions) {
-  const name = 'Saving_Market_Monthly', sheet = sheet_(name);
-  const expectedHeaders = ['instrument_id', 'observation_date', 'unadjusted_close', 'basis', 'source_url', 'verified_at', 'rights_reference'];
-  const headers = sheet.getRange(1, 1, 1, expectedHeaders.length).getValues()[0];
-  if (JSON.stringify(headers) !== JSON.stringify(expectedHeaders) || sheet.getLastColumn() > headers.length) throw new Error('Invalid market sheet schema');
-  const existing = readMarketHistory_().rows;
-  const existingByMonth = new Map(existing.map(row => [`${row.instrument_id}:${String(row.observation_date).slice(0, 7)}`, row]));
-  if (existingByMonth.size !== existing.length) throw new Error('Duplicate existing month');
-  const pending = [];
-  for (const row of additions) {
-    const id = `${row[0]}:${row[1].slice(0, 7)}`, previous = existingByMonth.get(id);
-    if (previous) {
-      if (previous.observation_date !== row[1] || Number(previous.unadjusted_close) !== row[2] || previous.basis !== row[3]) throw new Error('Conflicting market observation');
-      continue;
-    }
-    existingByMonth.set(id, { observation_date: row[1] });
-    pending.push(row);
-  }
-  if (!pending.length) return;
-  const first = sheet.getLastRow() + 1;
-  if (first + pending.length - 1 > sheet.getMaxRows()) throw new Error('Market sheet capacity insufficient');
+function futuCommitRows_(rows) {
+  if (rows.length !== 960) throw new Error('Incomplete rolling window');
+  const sheet = sheet_('Saving_Market_Monthly');
+  const headers = ['instrument_id','observation_date','unadjusted_close','basis','source_url','verified_at','rights_reference'];
+  if (JSON.stringify(sheet.getRange(1,1,1,7).getValues()[0]) !== JSON.stringify(headers) || sheet.getLastColumn() > 7) throw new Error('Invalid market sheet schema');
+  const n = Math.max(rows.length, sheet.getLastRow()-1);
+  if (sheet.getMaxRows() < n+1) sheet.insertRowsAfter(sheet.getMaxRows(),n+1-sheet.getMaxRows());
+  const range = sheet.getRange(2,1,n,7);
+  const previous = range.getValues();
+  const next = rows.concat(Array.from({length:n-rows.length},()=>Array(7).fill('')));
   try {
-    sheet.getRange(first, 1, pending.length, headers.length).setValues(pending);
+    range.setValues(next);
     SpreadsheetApp.flush();
-    const readback = sheet.getRange(first, 1, pending.length, headers.length).getValues();
-    if (JSON.stringify(readback) !== JSON.stringify(pending)) throw new Error('Read-back mismatch');
+    if (JSON.stringify(range.getValues()) !== JSON.stringify(next)) throw new Error('Read-back mismatch');
   } catch (error) {
-    sheet.getRange(first, 1, pending.length, headers.length).clearContent();
+    range.setValues(previous);
     SpreadsheetApp.flush();
+    if (JSON.stringify(range.getValues()) !== JSON.stringify(previous)) throw new Error('Rollback verification failed');
     throw error;
   }
+}
+
+function initializeFutuMarket() {
+  console.log(JSON.stringify(futuUpdate_('initialize')));
 }
 
 // Install a single daily HK 10:00 check. The first seven days provide bounded retries.
