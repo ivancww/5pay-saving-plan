@@ -18,20 +18,32 @@ def route_official(route):
     route.fulfill(status=200,content_type='application/json',body=json.dumps({'ok':True,'data':data}))
 try:
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(**({'executable_path':'/usr/bin/chromium'} if os.path.exists('/usr/bin/chromium') else {}),args=['--no-sandbox'])
-  for width,height in [(320,800),(390,844),(412,914),(834,1194),(1194,834),(1800,1200)]:
+  executable=os.environ.get('CHROMIUM_PATH') or ('/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None)
+  browser=pw.chromium.launch(executable_path=executable,args=['--no-sandbox'])
+  for width,height in [(320,800),(390,844),(412,914),(768,768),(360,800),(834,1194),(1194,834),(1800,1200)]:
    ctx=browser.new_context(viewport={'width':width,'height':height},service_workers='block'); page=ctx.new_page(); errors=[]
    page.on('pageerror',lambda e:errors.append(str(e))); page.route('**/exec?*',route_official); page.goto(f'http://127.0.0.1:{server.server_port}/')
+   assert page.locator('#page-title').inner_text() == '面對理財，你比較享受邊種感覺？'
+   choices=page.locator('[data-action="toggle-mindset"]')
+   assert choices.count()==4
+   choices.nth(0).click(); choices.nth(2).click()
+   assert page.locator('[data-action="toggle-mindset"][aria-pressed="true"]').count()==2
+   page.locator('[data-action="continue-mindset"]').click()
    assert page.locator('#page-title').inner_text() == '平時多出嚟嘅錢，你通常會點安排？'
    assert page.locator('[data-action="toggle-unified-tool"]').count()==4
-   if width==390: page.screenshot(path='docs/screenshots/unified-flow/p1.png',full_page=True)
    page.locator('[data-value="cash"]').click(); page.locator('[data-value="fixed_deposit"]').click(); page.locator('[data-value="market"]').click()
    assert page.locator('[data-action="toggle-unified-tool"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-unified-tools"]').click(); assert page.locator('[data-action="select-unified-purpose"]').count()==4
-   if width==390: page.screenshot(path='docs/screenshots/unified-flow/p2.png',full_page=True)
    page.locator('[data-action="select-unified-purpose"][data-value="future"]').click()
    assert page.locator('#page-title').inner_text() == '如果將時間加落去呢？'
    for key in ['fixed_deposit','market']: assert page.locator(f'details[data-optional="{key}"]').evaluate('(e)=>e.open')
+   for instrument in ['hsi','tracker2800','spy']:
+    page.locator(f'[data-action="select-market-history-series"][data-value="{instrument}"]').click()
+    assert page.locator('.market-point').count()==10
+    assert '2025-12-31' in page.locator('.history-disclosure').inner_text()
+   page.locator('[data-action="select-market-history-series"][data-value="qqq"]').click()
+   assert 'QQQ 歷史資料暫未取得' in page.locator('[data-market-simulator]').inner_text()
+   page.locator('[data-action="select-market-history-series"][data-value="spy"]').click()
    assert page.locator('.market-path').is_visible(); assert page.locator('[data-action="select-market-history-series"]').count()==4
    page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
    page.locator('[data-holding-field="principal"]').first.fill('300000'); page.locator('[data-holding-field="termYears"]').first.fill('2'); page.locator('[data-holding-field="annualRate"]').first.fill('3')
@@ -42,19 +54,13 @@ try:
    page.locator('[data-market-end]').select_option('2023'); assert '2023' in page.locator('[data-market-result]').inner_text()
    page.locator('[data-action="select-market-history-series"][data-value="spy"]').click(); assert page.locator('details[data-optional="market-simulator"]').evaluate('(e)=>e.open')
    assert page.locator('[data-market-principal]').input_value()=='100,000'
-   if width==390:
-    page.evaluate('window.scrollTo(0,0)'); page.screenshot(path='docs/screenshots/unified-flow/p3-expanded.png',full_page=True)
    page.locator('details[data-optional="fixed_deposit"] > summary').click(); page.locator('details[data-optional="market"] > summary').click()
-   if width==390:
-    page.evaluate('window.scrollTo(0,0)'); page.screenshot(path='docs/screenshots/unified-flow/p3-collapsed.png',full_page=True)
    page.locator('details[data-optional="fixed_deposit"] > summary').click(); assert page.locator('[data-holding-field="principal"]').first.input_value()=='300,000'
    page.locator('[data-action="next"]').click(); assert page.locator('#page-title').inner_text()=='無須改變現有安排，新增儲蓄發掘更多可能性？'
    assert page.locator('#comparison-time-rail').count()==1; story=page.locator('[data-p4-design="unified"]')
    assert story.locator('.p4-colored-bar').count()==2; assert story.locator('.p4-bar-title strong:nth-child(2)').all_inner_texts()==['HK$ 750,000','HK$ 750,000']
    assert '☁️ 今期定期到期後' in story.inner_text() and '☁️ 市場冇水晶球' in story.inner_text()
    assert story.locator('.p4-simple-outcome strong').all_inner_texts()==['HK$ 950,000','HK$ 1,037,500']
-   if width==390:
-    page.evaluate('window.scrollTo(0,0)'); page.screenshot(path='docs/screenshots/unified-flow/p4.png',full_page=True)
    page.locator('#comparison-time-rail [data-value="8"]').click(); assert story.locator('.p4-bar-title strong:nth-child(2)').all_inner_texts()==['HK$ 400,000','HK$ 400,000']
    assert story.locator('.p4-simple-outcome strong').all_inner_texts()==['HK$ 600,000','HK$ 670,000']
    page.locator('[data-action="back"]').click(); assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
@@ -62,7 +68,7 @@ try:
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
-  page.goto(f'http://127.0.0.1:{server.server_port}/'); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
+  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="toggle-mindset"]').first.click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
   page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click()
   assert not page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
   page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
@@ -76,6 +82,9 @@ try:
   assert '今期定期到期後' not in story.inner_text()
   assert '市場冇水晶球' not in story.inner_text()
   assert page.locator('.p4-common-principal strong').inner_text()=='HK$ 200,000'
+  for step in ['P6','P7','P8']:
+   page.locator('[data-action="next"]').click()
+   assert page.locator('.eyebrow').inner_text().startswith(step)
   ctx.close(); browser.close()
 finally: server.shutdown()
-print('Unified flow passed on six viewport sizes')
+print('Unified flow passed on eight viewport sizes')

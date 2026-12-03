@@ -3,7 +3,8 @@ import { ageAtPolicyYear, effectiveAnnualContribution, getCustomerAge } from './
 import { MEDIA_TYPES, mediaCanRender, mediaFallbackLabel, normalizeMediaList } from './media.js';
 import { INVESTMENT_TOOLS, SCENARIO_GOALS } from './scenario-flow.js';
 import { formatMoneyInput, normalizeMoneyValue } from './money.js';
-import { marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
+import { MINDSETS } from './scenario-flow.js';
+import { SCENARIO2_MARKET_HISTORY, marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory, marketChartObservations } from './scenario2-market-history.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 export function formatCustomerMoney(value) { const parsed = normalizeMoneyValue(value); return parsed == null ? '—' : `HK$ ${Math.round(parsed).toLocaleString('en-US')}`; }
@@ -74,24 +75,30 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   if (state.customerView) { app.innerHTML = customerView(state, official, meta); return; }
   const page = official?.flow?.find(item => item.page_id === state.pageId) || { page_id: state.pageId, title: 'AVA Saving', subtitle: '' };
   const bondOnly = state.pageId === 'S2_MATURITY' && state.session.investmentTools?.includes('bond') && !state.session.investmentTools.includes('fixed_deposit');
-  const unifiedDefaults = {P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要幫你做到咩？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
+  const unifiedDefaults = {MINDSET:{title:'面對理財，你比較享受邊種感覺？',subtitle:''},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
   // Only trust unified Sheet titles when the corresponding canonical choice rows
   // exist; older Official caches still contain the pre-unified P1–P4 copy.
   const officialUnified = official?.page_content?.some(item => item.content_id === 'unified-p1-cash' && item.enabled !== false);
   const fallbackHeading = unifiedDefaults[state.pageId] || null;
-  const heading = state.session.scenario === 'unified'
-    ? (officialUnified && fallbackHeading ? {title:page.title || fallbackHeading.title,subtitle:page.subtitle ?? fallbackHeading.subtitle} : fallbackHeading)
-    : scenarioHeading(state);
+  const stagedId = { MINDSET: 'MINDSET', P2: 'V113_PURPOSE' }[state.pageId];
+  const staged = official?.stagedFlow?.find(row => row.page_id === stagedId);
+  let heading = scenarioHeading(state);
+  if (state.session.scenario === 'unified') {
+    heading = staged || fallbackHeading;
+    if (!stagedId && officialUnified && fallbackHeading) heading = page;
+  }
   const localPage = overrides.pages?.[state.pageId] || {};
   const title = Object.prototype.hasOwnProperty.call(localPage, 'title') ? localPage.title : bondOnly ? '如果債券有到期日，下一步會點？' : heading?.title || page.title;
   const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle || page.subtitle;
   const synthetic = scenarioPage(state.pageId);
-  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ P1:p1, P2:p2, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
+  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ MINDSET:mindsetPage, P1:p1, P2:p2, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
+  const step = ['MINDSET', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'].indexOf(state.pageId);
+  const displayId = state.session.scenario === 'unified' && step >= 0 ? `P${step + 1}` : page.page_id;
   app.innerHTML = `<div class="front-wrap" data-ava-mode="${state.mode}">
     ${state.history.length ? '<div class="page-control-row"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
     <section class="ava-concept ava-main-card" aria-labelledby="page-title">
       <div class="flow-context">
-        <div class="eyebrow">${esc(page.page_id)} · ${state.mode === 'edit' ? '編輯模式' : '對話進行中'}</div>
+        <div class="eyebrow">${esc(displayId)} · ${state.mode === 'edit' ? '編輯模式' : '對話進行中'}</div>
         <h1 class="ava-page-title" id="page-title">${esc(title)}</h1>
         <p class="ava-support">${esc(subtitle)}</p>
       </div>
@@ -131,6 +138,18 @@ function start(state, official) {
   }).join('')}</div><p class="quiet-note">你可以先講，我哋只係用呢個選擇幫手接住之後嘅畫面。</p>`;
 }
 
+function mindsetPage(state, official, overrides) {
+  const selected = state.session.mindsets || [];
+  const cards = MINDSETS.map(([key, title, note]) => {
+    const id = `unified-mindset-${key}`;
+    const card = pageContent(official, 'MINDSET').find(item => item.content_id === id);
+    const local = overrides.cards?.[id];
+    const checked = selected.includes(key);
+    return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-mindset" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><span><strong>${esc(local?.headline ?? card?.headline ?? title)}</strong><small>${esc(local?.subtext ?? card?.subtext ?? note)}</small></span></button>`;
+  });
+  return `<div class="conversation-grid">${cards.join('')}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset" ${selected.length ? '' : 'disabled'}>繼續 →</button></div>`;
+}
+
 const UNIFIED_CHOICES = {
   P1: [['cash','銀行存款'], ['fixed_deposit','定期存款'], ['market','股票／ETF'], ['saving_plan','儲蓄計劃']],
   P2: [['flexibility','靈活性'], ['growth_income','財富增長／收息'], ['future','為未來預備'], ['stability','穩定']]
@@ -151,7 +170,7 @@ function unifiedChoices(state, official, overrides, pageId) {
 function unifiedP3(state) {
   const session = state.session;
   const open = session.optionalOpen || {};
-  return `<div class="ava-card input-card"><label class="ava-label field-inline" for="customer-age">你而家幾多歲？<input id="customer-age" data-field="currentAge" inputmode="numeric" type="number" min="0" max="120" step="1" value="${esc(session.currentAge ?? '')}" placeholder="例如 40" required></label><p class="ava-help">由目前歲數開始，顯示日後各個時間點的歲數。</p>${session.ageError ? '<p class="ava-status ava-status--warning" role="alert">請先輸入目前歲數。</p>' : ''}<div class="input-section input-section--new"><h3>每年儲蓄</h3><label class="ava-label" for="annual-contribution">每年儲蓄金額</label><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" type="text" value="${inputMoney(session.annualContribution)}" placeholder="例如 100000"></div></div><div class="input-section input-section--existing"><h3>目前銀行存款</h3><label class="ava-label" for="existing-deposit">銀行存款金額</label><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" type="text" value="${inputMoney(session.assumptions?.existingDeposit)}" placeholder="例如 200000"></div><details data-optional="bank-rate" ${open['bank-rate'] ? 'open' : ''}><summary>銀行年息（可選）</summary><label class="ava-label field-inline" for="cash-rate">銀行年息 <span><input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(session.assumptions?.cashRate ?? '')}"> %</span></label></details></div><details class="unified-optional" data-optional="fixed_deposit" ${open.fixed_deposit ? 'open' : ''}><summary>定期存款</summary>${holdingEditor('fixedDeposits', '定期存款', '年期', session.assumptions?.fixedDeposits, '定期本金')}</details><details class="unified-optional" data-optional="market" ${open.market ? 'open' : ''}><summary>股票／ETF</summary>${scenario2Market(state, true)}</details></div><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
+  return `<div class="ava-card input-card"><label class="ava-label field-inline" for="customer-age">目前年歲<input id="customer-age" data-field="currentAge" inputmode="numeric" type="number" min="0" max="120" step="1" value="${esc(session.currentAge ?? '')}" placeholder="例如 40" required></label><p class="ava-help">由目前歲數開始，顯示日後各個時間點的歲數。</p>${session.ageError ? '<p class="ava-status ava-status--warning" role="alert">請先輸入目前歲數。</p>' : ''}<div class="input-section input-section--new"><h3>每年儲蓄</h3><label class="ava-label" for="annual-contribution">每年儲蓄金額</label><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" type="text" value="${inputMoney(session.annualContribution)}" placeholder="例如 100000"></div></div><div class="input-section input-section--existing"><h3>目前銀行存款</h3><label class="ava-label" for="existing-deposit">銀行存款金額</label><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" type="text" value="${inputMoney(session.assumptions?.existingDeposit)}" placeholder="例如 200000"></div><details data-optional="bank-rate" ${open['bank-rate'] ? 'open' : ''}><summary>銀行年息（可選）</summary><label class="ava-label field-inline" for="cash-rate">銀行年息 <span><input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(session.assumptions?.cashRate ?? '')}"> %</span></label></details></div><details class="unified-optional" data-optional="fixed_deposit" ${open.fixed_deposit ? 'open' : ''}><summary>定期存款</summary>${holdingEditor('fixedDeposits', '定期存款', '年期', session.assumptions?.fixedDeposits, '定期本金')}</details><details class="unified-optional" data-optional="market" ${open.market ? 'open' : ''}><summary>股票／ETF</summary>${scenario2Market(state, true)}</details></div><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
 }
 function unifiedP4(state, official) {
   const years = supportedYears(official, 'none');
@@ -213,8 +232,8 @@ export function marketSimulatorResult(state) {
     return `<div class="market-simulator-result__empty" role="status">請輸入本金，並選擇較後的需要使用年份，先睇歷史模擬結果。</div>`;
   }
   const basis = series?.kind === 'index'
-    ? '按歷史指數變化模擬，不代表實際基金回報。'
-    : '按現有歷史價格／價格回報資料模擬；不包括未納入資料基礎的派息。';
+    ? '按指數價格變化模擬，不包括股息。'
+    : '按歷史價格變化模擬，不包括派息。';
   return `<div class="market-simulator-result__main"><span>歷史模擬結果</span><strong>${money(result.simulatedValue)}</strong></div>
     <dl class="market-result-list">
       <div><dt>投入本金</dt><dd>${money(result.principal)}</dd></div>
@@ -228,11 +247,19 @@ export function marketSimulatorResult(state) {
 function scenario2Market(state, embedded = false) {
   const { tools, keys, activeKey, series, years, startYear, endYear } = marketSelection(state);
   const mixed = tools.some(key => key === 'stock' || key === 'etf') && tools.some(key => key === 'fixed_deposit' || key === 'bond');
+  if (!series) {
+    return `<div class="visual-stage" data-market-simulator><div class="history-series-tabs market-selector" role="tablist" aria-label="市場指數／ETF例子">${keys.map(key => `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`).join('')}</div><p role="status">${esc(SCENARIO2_MARKET_HISTORY[activeKey]?.shortLabel || '市場')} 歷史資料暫未取得。</p></div>`;
+  }
   const values = series?.observations || [];
+  const chartValues = marketChartObservations(series);
+  const chartDates = new Set(chartValues.map(item => item.year));
   const min = Math.min(...values.map(item => item.normalized));
   const max = Math.max(...values.map(item => item.normalized));
   const points = values.map((item, index) => {
-    const x = 28 + (index * 544 / Math.max(1, values.length - 1));
+    const fraction = series.frequency === 'monthly'
+      ? (Date.parse(item.year) - Date.parse(values[0].year)) / (Date.parse(values.at(-1).year) - Date.parse(values[0].year))
+      : index / Math.max(1, values.length - 1);
+    const x = 28 + fraction * 544;
     const y = 106 - ((item.normalized - min) / Math.max(1, max - min)) * 78;
     return { ...item, x: x.toFixed(1), y: y.toFixed(1) };
   });
@@ -244,26 +271,26 @@ function scenario2Market(state, embedded = false) {
   const startPoint = points.find(item => item.year === startYear) || points[0];
   const endPoint = points.find(item => item.year === endYear) || points[points.length - 1];
   const selectorLabel = tools.includes('stock') && tools.includes('etf') ? '市場指數／ETF例子' : tools.includes('etf') ? 'ETF例子' : '股票市場';
-  const disclosure = `歷史數據至 ${String(series?.dataThroughDate || '—').slice(0, 4)} 年底 · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
+  const disclosure = `${years[0]}–${years.at(-1)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察${series.frequency === 'monthly' ? '（圖表：季度結算及最新月份；過往月份以每月1日作標籤，最新月份標示實際交易日）' : ''} · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
   return `<div class="visual-stage visual-stage--market-simulator" data-market-simulator>
     <div class="market-simulator-heading">
-      <strong class="visual-kicker">過去10年，實際行過點？</strong>
+      <strong class="visual-kicker">歷史上，市場價值點樣變化？</strong>
       <small>${esc(series?.shortLabel || '市場歷史參考')} · 以起點 = 100 作歷史走勢比較</small>
     </div>
     <div class="history-series-tabs market-selector" role="tablist" aria-label="${esc(selectorLabel)}">
-      ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || key)}</button>`; }).join('')}
+      ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`; }).join('')}
     </div>
     <svg class="market-path market-path--compact" viewBox="0 0 600 120" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
-      <polyline class="market-path__line" points="${points.map(point => `${point.x},${point.y}`).join(' ')}"/>
-      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" cx="${point.x}" cy="${point.y}" r="3.5"/>`).join('')}
+      <polyline class="market-path__line" points="${points.filter(point => chartDates.has(point.year)).map(point => `${point.x},${point.y}`).join(' ')}"/>
+      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" cx="${point.x}" cy="${point.y}" r="${chartDates.has(point.year) ? 3.5 : 0}"/>`).join('')}
       <circle class="market-marker market-marker--start" data-market-marker="start" cx="${startPoint?.x || 28}" cy="${startPoint?.y || 106}" r="6"/>
       <circle class="market-marker market-marker--end" data-market-marker="end" cx="${endPoint?.x || 572}" cy="${endPoint?.y || 106}" r="6"/>
     </svg>
-    ${embedded && volatility != null ? `<p class="p4-small-caveat">歷史年變化波幅（標準差）${(volatility * 100).toFixed(1)}%；年末觀察最大跌幅 ${(drawdown * 100).toFixed(1)}%。只按現有年度觀察計算，不包括年內高低位。</p>` : ''}
+    ${embedded && series.frequency !== 'monthly' && volatility != null ? `<p class="p4-small-caveat">歷史年變化波幅（標準差）${(volatility * 100).toFixed(1)}%；年末觀察最大跌幅 ${(drawdown * 100).toFixed(1)}%。只按現有年度觀察計算，不包括年內高低位。</p>` : ''}
     ${embedded ? `<details data-optional="market-simulator" ${state.session.optionalOpen?.['market-simulator'] ? 'open' : ''}><summary>歷史模擬（可選）</summary>` : ''}<div class="market-simulator-controls">
       <label class="ava-label">本金<div class="money-input"><span>HK$</span><input data-market-principal data-money-input inputmode="numeric" type="text" value="${inputMoney(state.session.marketPrincipal)}" placeholder="100000"></div></label>
-      <label class="ava-label">參與年份<select class="ava-input" data-market-start>${years.map(year => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
-      <label class="ava-label">需要使用年份<select class="ava-input" data-market-end>${years.map(year => `<option value="${year}" ${year === endYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
+      <label class="ava-label">參與日期<select class="ava-input" data-market-start>${years.map(year => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
+      <label class="ava-label">需要使用日期<select class="ava-input" data-market-end>${years.map(year => `<option value="${year}" ${year === endYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
     </div>
     <div data-market-result>${marketSimulatorResult(state)}</div>
     ${embedded ? '</details>' : ''}${embedded ? '' : `<section class="market-reflection" aria-label="歷史結果反思">
@@ -560,7 +587,7 @@ function customerView(state, official, meta) {
 function unavailable(message) { return `<div class="ava-status ava-status--warning">${esc(message)}</div>`; }
 function renderEditPanel(app, state, page, title, subtitle) {
   const current = state.pageId;
-  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
+  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
   const isLocal = current.startsWith('LOCAL_');
   const localPage = isLocal ? page : {};
   const type = localPage.page_type || 'content';

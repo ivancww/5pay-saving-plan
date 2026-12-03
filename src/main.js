@@ -1,4 +1,4 @@
-import { applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
+import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, updateP3LiveDom } from './state.js';
 import { exportCustomerView } from './pdf.js';
 import { marketSimulatorResult, render } from './views.js';
@@ -9,8 +9,8 @@ import { exchangeAdminLaunch, handleAdminTabKeydown, publishOfficial, readAdminP
 import { APP_VERSION, BUILD_ID } from './build.js';
 import { currentPath } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
-import { INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
-import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
+import { MINDSETS, INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
+import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory, installMarketRows, restoreMarketRows } from './scenario2-market-history.js';
 import { fetchDeploymentMetadata, reloadOnceForBuild, requestSkipWaiting, shouldForceUpdate, updateStatusMarkup } from './update-gate.js';
 
 const app = document.querySelector('#app');
@@ -118,7 +118,7 @@ function nextPage() {
   }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
-  const next = flow.slice(current + 1).find(page => page.enabled !== false);
+  const next = flow.slice(current + 1).find(page => page.enabled !== false && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
   if (next) goTo(state, next.page_id);
   draw();
 }
@@ -140,7 +140,7 @@ function updateP3Live() {
 }
 
 function marketSimulationReady() {
-  const keys = [...new Set((state.session.investmentTools || []).flatMap(tool => tool === 'stock' ? ['hsi', 'sp500'] : tool === 'etf' ? ['tracker2800', 'spy'] : []))];
+  const keys = [...new Set((state.session.investmentTools || []).flatMap(tool => tool === 'stock' ? ['hsi'] : tool === 'etf' ? ['tracker2800', 'spy', 'qqq'] : []))];
   const key = keys.includes(state.session.marketHistorySeries) ? state.session.marketHistorySeries : keys[0];
   const series = normalizedMarketSeries(key);
   const years = series?.observations.map(item => item.year) || [];
@@ -196,7 +196,7 @@ async function restoreBackup(file) {
     const result = validatePortableBackup(JSON.parse(await file.text()));
     if (!result.valid) { window.alert(result.message); return; }
     overrides = result.data;
-    saveOverrides(overrides); state.pageId = 'P1'; state.history = []; state.mode = 'use'; draw();
+    saveOverrides(overrides); state.pageId = 'MINDSET'; state.history = []; state.mode = 'use'; draw();
   } catch { window.alert('備份檔案無法讀取。'); }
 }
 
@@ -248,6 +248,10 @@ app.addEventListener('click', event => {
       state.session.marketEndYear = '2025';
       goTo(state, destination);
     }
+  }
+  if (state.pageId === 'MINDSET') {
+    if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
+    if (action === 'continue-mindset' && state.session.mindsets?.length) goTo(state, scenarioRoute(official, 'mindset_to_tools'));
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;
@@ -312,14 +316,15 @@ app.addEventListener('click', event => {
   if (action === 'preview') { previewOverrides = collectEditedOverrides(overrides); state.mode = 'preview'; draw(); return; }
   if (action === 'return-edit') { state.mode = 'edit'; draw(); return; }
   if (action === 'save-preview') { overrides = previewOverrides || overrides; previewOverrides = null; saveOverrides(overrides); state.mode = 'use'; draw(); return; }
+  if (action === 'market-admin' && entryMode === ENTRY_MODES.admin) { marketAdmin(control.dataset.mode); return; }
   if (action === 'publish-admin' && entryMode === ENTRY_MODES.admin) { publishAdmin(); return; }
   if (action === 'save-override') {
     const pageId = document.querySelector('#edit-title')?.closest('[data-edit-page]')?.dataset.editPage || state.pageId;
     overrides = collectEditedOverrides(overrides);
     saveOverrides(overrides); state.mode = 'use';
     if (overrides.pages[pageId].hidden) {
-      const firstVisible = applyLocalOverrides(official || {}, overrides).flow[0];
-      state.pageId = firstVisible?.page_id || 'START'; state.history = [];
+      const firstVisible = applyLocalOverrides(official || {}, overrides).flow.find(page => page.page_type !== 'scenario');
+      state.pageId = firstVisible?.page_id || 'MINDSET'; state.history = [];
     }
   }
   if (action === 'move-page') {
@@ -358,9 +363,9 @@ app.addEventListener('click', event => {
   }
   if (action === 'delete-page' && state.pageId.startsWith('LOCAL_')) {
     overrides.customPages = (overrides.customPages || []).filter(page => page.page_id !== state.pageId);
-    saveOverrides(overrides); state.pageId = 'P1'; state.history = []; state.mode = 'use';
+    saveOverrides(overrides); state.pageId = 'MINDSET'; state.history = []; state.mode = 'use';
   }
-  if (action === 'restore-defaults') { overrides = {}; saveOverrides(overrides); state.mode = 'use'; state.pageId = 'P1'; state.history = []; }
+  if (action === 'restore-defaults') { overrides = {}; saveOverrides(overrides); state.mode = 'use'; state.pageId = 'MINDSET'; state.history = []; }
   // A start selection already resets the dependent policy year, even on reselect.
   draw(null, action === 'select-withdrawal-start' ? [Number(control.dataset.phaseId || 1) === 1 ? 'withdrawal-explore-rail' : `withdrawal-explore-rail-${control.dataset.phaseId}`] : []);
 });
@@ -386,6 +391,22 @@ app.addEventListener('change', event => {
 document.querySelector('#customer-view-button').addEventListener('click', () => { state.customerView = true; draw(); });
 document.querySelector('#edit-toggle').addEventListener('click', () => { state.mode = state.mode === 'edit' ? 'use' : 'edit'; draw(); });
 document.querySelector('#reset-session').addEventListener('click', () => location.reload());
+
+async function marketAdmin(mode) {
+  const status = document.querySelector('#market-admin-status');
+  if (!status || !adminAuthorization?.adminSessionProof) return;
+  status.textContent = '正在檢查…';
+  try {
+    const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'market_admin', mode, appId: '5pay', adminSessionProof: adminAuthorization.adminSessionProof }) });
+    const payload = await response.json();
+    if (!response.ok || payload.success !== true) throw new Error('無法完成，請檢查授權及設定');
+    if (mode === 'diagnostics' && payload.configured === false) { status.textContent = 'Futu 憑證尚未設定。'; return; }
+    const current = payload.status || {};
+    const dates = Object.entries(current.cutoffs || {}).map(([instrument, date]) => `${instrument} ${date}`).join(' · ');
+    const permission = payload.permissions ? `行情授權 ${payload.permissions.open_api_granted ? '已開啟' : '未開啟'} · 歷史額度 ${payload.permissions.history_kline_limit}。` : '';
+    status.textContent = `${permission}狀態 ${current.status || '—'} · 上次成功 ${current.last_success || '—'}${dates ? ` · ${dates}` : ''}${current.error ? ` · ${current.error}` : ''}`;
+  } catch (error) { status.textContent = '未能完成市場資料操作，請檢查 Admin 授權、資料來源及設定。'; }
+}
 
 async function publishAdmin() {
   try {
@@ -500,6 +521,13 @@ async function startApplication() {
     return;
   }
   appStarted = true;
+  restoreMarketRows();
+  fetch(`${ENDPOINT}?action=market_history`).then(response => {
+    if (!response.ok) throw new Error('Market history unavailable');
+    return response.json();
+  }).then(payload => {
+    if (payload.ok && installMarketRows(payload.data?.rows)) draw();
+  }).catch(() => { /* Keep the last validated local dataset. */ });
   if (entryMode === ENTRY_MODES.admin) startAdmin();
   else {
     draw();

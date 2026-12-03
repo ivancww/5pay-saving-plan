@@ -1,0 +1,9 @@
+# Historical observations
+
+The bundled annual fallback retains the October 13, 2026 review and source links in scenario2-market-history.js. All four series have ten annual points, 2016–2025 inclusive. The recorded cutoff is December 31, 2025. The 2800.HK fallback chains published annual price changes from a relative baseline of 100. The other three use closing levels or prices. All exclude dividends and FX. No new observations or display rights have been established for this release.
+
+## Monthly updates
+
+Enter licensed observations in Saving_Market_Monthly. Use ISO dates for the actual last trading day of each month. Verify the exchange calendar, unadjusted closing field, source, permission for customer-facing display and verification date before entry. Use instrument_id hsi, sp500, tracker2800 or spy and basis price_ex_dividends. rights_reference should identify the applicable public terms or internal approval reference. Keep private licence documents outside the public repository.
+
+Export the tab as CSV and run python3 scripts/import-market-monthly.py <csv-path>. Review the generated src/market-monthly.js in the next release. This tab is staged for manual review and is outside the production GAS read/write domains. No GAS deployment is required. Submit the full available reviewed monthly series for each included instrument. The importer keeps at most 240 calendar months ending at the last observation and rejects duplicate months, missing previously published observations in the window, dates after the prior month, and stale cutoffs. The latest observation date comes from the final row. Missing months remain gaps. A monthly series replaces the annual view only for its instrument. The chart and selector use actual observation dates. Monthly mode omits annual volatility statistics.

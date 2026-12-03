@@ -31,6 +31,10 @@ jobs:
           node --test tests/scenario1_calculation.test.mjs
           node --test tests/post_pr28_customer_comparison_money_s2.test.mjs
           node --test tests/mandatory_update.test.mjs
+          node --test tests/market_cloud.test.mjs
+          node --test tests/market_rollover.test.mjs
+          node --test tests/futu_signature.test.js
+          node --test tests/futu_market.test.js
       - name: Saving contract tests
         run: |
           python3 tests/admin_security_contract.test.py
@@ -44,6 +48,7 @@ jobs:
           python3 tests/portable_media.test.py
           python3 tests/version_consistency.test.py
           python3 tests/scenario_flows.test.py
+          python3 tests/market_monthly.test.py
           python3 tests/p7_auto_summary.test.py
       - name: Install browser test dependencies
         run: |

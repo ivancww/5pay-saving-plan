@@ -1,3 +1,4 @@
+import { monthlyHistory } from './market-monthly.js';
 import { normalizeMoneyValue } from './money.js';
 
 // Static, reviewed Scenario 2 reference data. Customer runtime has no finance API dependency.
@@ -71,6 +72,7 @@ export const SCENARIO2_MARKET_HISTORY = Object.freeze({
       ['2025', 158.0168]
     ]
   }),
+  qqq: Object.freeze({ id: 'qqq', label: '美國代表例子 · QQQ', shortLabel: 'QQQ', kind: 'etf', observations: [] }),
   spy: Object.freeze({
     id: 'spy',
     label: '美國代表例子 · SPY',
@@ -96,15 +98,85 @@ export const SCENARIO2_MARKET_HISTORY = Object.freeze({
   })
 });
 
+
+const MARKET_CACHE_KEY = 'ava-saving-market-history-v1';
+let liveMonthlyHistory = {};
+
+// Validate the complete response before replacing a known-good cached dataset.
+export function validateMarketRows(rows, today = new Date()) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const monthLimit = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit' }).format(today);
+  const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit' }).format(today);
+  const grouped = {};
+  for (const row of rows) {
+    const id = row?.instrument_id;
+    const day = row?.observation_date;
+    const verified = row?.verified_at;
+    const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+    if (!Object.hasOwn(SCENARIO2_MARKET_HISTORY, id) || !validDate(day) || !validDate(verified) || day.slice(0, 7) >= monthLimit || verified < day || verified > todayDate || row.basis !== 'price_ex_dividends' || !Number.isFinite(Number(row.unadjusted_close)) || Number(row.unadjusted_close) <= 0 || !/^https:\/\//.test(row.source_url || '') || row.rights_verified !== true && !String(row.rights_reference || '').trim()) return null;
+    (grouped[id] ||= []).push(row);
+  }
+  for (const rows of Object.values(grouped)) {
+    rows.sort((a, b) => a.observation_date.localeCompare(b.observation_date));
+    if (rows.length < 2 || new Set(rows.map(row => row.observation_date.slice(0, 7))).size !== rows.length || new Set(rows.map(row => row.source_url)).size !== 1) return null;
+  }
+  return grouped;
+}
+
+export function installMarketRows(rows, storage = globalThis.localStorage) {
+  const candidate = validateMarketRows(rows);
+  const required = ['hsi', 'tracker2800', 'spy', 'qqq'];
+  if (!candidate || required.some(id => !candidate[id]) || Object.keys(candidate).length !== required.length) return false;
+  const finalMonths = new Set(required.map(id => candidate[id].at(-1).observation_date.slice(0, 7)));
+  if (finalMonths.size !== 1) return false;
+  for (const id of required) {
+    const observations = candidate[id];
+    for (let index = 1; index < observations.length; index++) {
+      const previous = observations[index - 1].observation_date.slice(0, 7).split('-').map(Number);
+      const current = observations[index].observation_date.slice(0, 7).split('-').map(Number);
+      if ((current[0] - previous[0]) * 12 + current[1] - previous[1] !== 1) return false;
+    }
+  }
+  let cached = {};
+  try { cached = validateMarketRows(JSON.parse(storage?.getItem(MARKET_CACHE_KEY) || '[]')) || {}; } catch { /* retain bundled data */ }
+  const merged = {};
+  for (const [id, series] of Object.entries(candidate)) {
+    const previous = cached[id] || monthlyHistory[id] || [];
+    if (previous.length && series.at(-1).observation_date < previous.at(-1).observation_date) return false;
+    const candidateDates = new Set(series.map(row => row.observation_date.slice(0, 7)));
+    const lastDate = series.at(-1).observation_date;
+    const cutoff = `${Number(lastDate.slice(0, 4)) - 20}${lastDate.slice(4, 7)}`;
+    if (previous.some(row => row.observation_date.slice(0, 7) > cutoff && !candidateDates.has(row.observation_date.slice(0, 7)))) return false;
+    merged[id] = series;
+  }
+  try { storage?.setItem(MARKET_CACHE_KEY, JSON.stringify(Object.values(merged).flat())); } catch { /* memory-only fallback */ }
+  liveMonthlyHistory = merged;
+  return true;
+}
+
+export function restoreMarketRows(storage = globalThis.localStorage) {
+  try { liveMonthlyHistory = validateMarketRows(JSON.parse(storage?.getItem(MARKET_CACHE_KEY) || '[]')) || {}; } catch { liveMonthlyHistory = {}; }
+}
+
 export function marketHistoryKeys({ stocks = false, etfs = false } = {}) {
   return [
-    ...(stocks ? ['hsi', 'sp500'] : []),
-    ...(etfs ? ['tracker2800', 'spy'] : [])
+    ...(stocks ? ['hsi'] : []),
+    ...(etfs ? ['tracker2800', 'spy', 'qqq'] : [])
   ];
 }
 
 export function normalizedMarketSeries(key) {
-  const series = SCENARIO2_MARKET_HISTORY[key];
+  const annual = SCENARIO2_MARKET_HISTORY[key];
+  const rows = liveMonthlyHistory[key] || monthlyHistory[key];
+  const last = rows?.at(-1);
+  const series = last ? {
+    ...annual, frequency: 'monthly', basis: 'price change excluding dividends',
+    rawDataType: 'unadjusted month-end close', displayBasis: 'price change; dividends excluded',
+    primarySource: { name: new URL(last.source_url).hostname, url: last.source_url },
+    sourceName: new URL(last.source_url).hostname, sourceUrl: last.source_url,
+    dataThroughDate: last.observation_date, verifiedAt: last.verified_at,
+    observations: rows.map(row => [row.observation_date, Number(row.unadjusted_close)])
+  } : annual;
   if (!series) return null;
   const first = Number(series.observations[0]?.[1]);
   if (!Number.isFinite(first) || first <= 0) return null;
@@ -121,7 +193,7 @@ export function simulateMarketHistory({ seriesKey, principal, startYear, endYear
   const start = series?.observations.find(item => item.year === String(startYear));
   const end = series?.observations.find(item => item.year === String(endYear));
   if (amount == null || amount <= 0) return { available: false, reason: 'principal' };
-  if (!start || !end || Number(end.year) <= Number(start.year)) return { available: false, reason: 'years' };
+  if (!start || !end || end.year <= start.year) return { available: false, reason: 'years' };
   const historicalChange = end.normalized / start.normalized;
   if (!Number.isFinite(historicalChange)) return { available: false, reason: 'data' };
   const simulatedValue = amount * historicalChange;
@@ -141,4 +213,11 @@ export function simulateMarketHistory({ seriesKey, principal, startYear, endYear
     dataThroughDate: series.dataThroughDate,
     verifiedAt: series.verifiedAt
   };
+}
+
+// Quarter closes plus latest completed month; monthly observations remain available for simulation.
+export function marketChartObservations(series) {
+  const rows = series?.observations || [];
+  if (series?.frequency !== 'monthly') return rows;
+  return rows.filter((row, i) => ['03','06','09','12'].includes(row.year.slice(5,7)) || i === rows.length - 1);
 }

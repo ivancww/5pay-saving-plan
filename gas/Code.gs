@@ -35,6 +35,7 @@ function doGet(e) {
   try {
     const action = String(e.parameter.action || '');
     if (action === 'bootstrap') return json_({ ok: true, data: readBootstrap_() });
+    if (action === 'market_history') return json_({ ok: true, data: readMarketHistory_() });
     if (action === 'content') return json_({ ok: true, data: readContent_() });
     if (action === 'returns') return json_({ ok: true, data: readReturnTables_() });
     if (action === 'return') return json_({ ok: true, data: readReturnSheet_(getReturnSheetFromStrategy_(e.parameter.strategy)) });
@@ -47,6 +48,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents || '{}');
     if (body.action === 'exchangeAdminSession') return json_(exchangeAdminSession_(body));
+    if (body.action === 'market_admin') return json_(futuAdminRequest_(body));
     if (body.action === 'publish_content') return json_(publishContentRequest_(body));
     return json_({ success: false, ok: false, error: 'Unsupported action' });
   } catch (error) { return json_({ success: false, ok: false, error: error.message }); }
@@ -254,4 +256,28 @@ function updateLastUpdated_() {
   const sheet = sheet_(SHEETS.system), value = new Date();
   sheet.getRange(metadata.lastUpdatedRow + 2, metadata.valueIndex + 1).setValue(value);
   return { persisted: true, value: value.toISOString() };
+}
+
+// Publicly readable observations only. This endpoint never writes to the Sheet.
+function readMarketHistory_() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Saving_Market_Monthly');
+  if (!sheet) return { rows: [] };
+  const values = sheet.getDataRange().getValues();
+  if (!values.length) return { rows: [] };
+  const headers = values.shift().map(String);
+  const required = ['instrument_id', 'observation_date', 'unadjusted_close', 'basis', 'source_url', 'verified_at', 'rights_reference'];
+  if (!required.every(key => headers.includes(key))) fail_('Invalid market history schema');
+  const rows = values.filter(row => row.some(value => value !== '')).map(row => {
+    const record = Object.fromEntries(headers.map((key, index) => [key, row[index]]));
+    for (const key of ['observation_date', 'verified_at']) {
+      if (record[key] instanceof Date) record[key] = Utilities.formatDate(record[key], 'Asia/Hong_Kong', 'yyyy-MM-dd');
+    }
+    const publicRecord = Object.fromEntries(required.filter(key => key !== 'rights_reference').map(key => [key, record[key]]));
+    // Public responses contain only the source origin, never URL query strings or credentials.
+    const source = String(record.source_url || '').match(/^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?#]|$)/);
+    publicRecord.source_url = source ? `https://${source[1]}` : '';
+    publicRecord.rights_verified = Boolean(String(record.rights_reference || '').trim());
+    return publicRecord;
+  });
+  return { rows };
 }
