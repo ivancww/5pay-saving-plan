@@ -271,7 +271,7 @@ function scenario2Market(state, embedded = false) {
   const startPoint = points.find(item => item.year === startYear) || points[0];
   const endPoint = points.find(item => item.year === endYear) || points[points.length - 1];
   const selectorLabel = tools.includes('stock') && tools.includes('etf') ? '市場指數／ETF例子' : tools.includes('etf') ? 'ETF例子' : '股票市場';
-  const disclosure = `${years[0]}–${years.at(-1)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察${series.frequency === 'monthly' ? '（圖表：季度結算及最新月份）' : ''} · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
+  const disclosure = `${years[0]}–${years.at(-1)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察${series.frequency === 'monthly' ? '（圖表：季度結算及最新月份；過往月份以每月1日作標籤，最新月份標示實際交易日）' : ''} · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
   return `<div class="visual-stage visual-stage--market-simulator" data-market-simulator>
     <div class="market-simulator-heading">
       <strong class="visual-kicker">歷史上，市場價值點樣變化？</strong>

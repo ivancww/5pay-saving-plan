@@ -214,7 +214,29 @@ function futuCanonicalSheetRows_(rows, timezone) {
 }
 
 function futuCommitRows_(rows) {
-  if (rows.length !== 960) throw new Error('Incomplete rolling window');
+  if (!Array.isArray(rows) || rows.length !== 960) throw new Error('Incomplete rolling window');
+  const expectedInstruments = Object.keys(FUTU_MARKET_SYMBOLS);
+  const grouped = {};
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 7 || !expectedInstruments.includes(row[0]) || !/^\d{4}-\d{2}-\d{2}$/.test(row[1]) || Number.isNaN(Date.parse(row[1])) || new Date(row[1]).toISOString().slice(0, 10) !== row[1] || !Number.isFinite(row[2]) || row[2] <= 0 || row[3] !== 'price_ex_dividends' || row[4] !== 'https://open.futunn.com' || !/^\d{4}-\d{2}-\d{2}$/.test(row[5]) || row[6] !== 'FUTU_DISPLAY_RIGHTS_CONFIRMED') throw new Error('Invalid rolling observation');
+    (grouped[row[0]] ||= []).push(row[1]);
+  }
+  let latestMonth;
+  for (const id of expectedInstruments) {
+    const dates = grouped[id] || [];
+    if (dates.length !== 240) throw new Error('Incomplete rolling window');
+    for (let i = 0; i < dates.length; i++) {
+      if (i < dates.length - 1 && !dates[i].endsWith('-01')) throw new Error('Invalid monthly label');
+      if (i) {
+        const [py, pm] = dates[i - 1].slice(0, 7).split('-').map(Number);
+        const [cy, cm] = dates[i].slice(0, 7).split('-').map(Number);
+        if ((cy - py) * 12 + cm - pm !== 1) throw new Error('Duplicate or missing month');
+      }
+    }
+    const month = dates.at(-1).slice(0, 7);
+    if (latestMonth && latestMonth !== month) throw new Error('Inconsistent latest month');
+    latestMonth = month;
+  }
   const sheet = sheet_('Saving_Market_Monthly');
   const headers = ['instrument_id','observation_date','unadjusted_close','basis','source_url','verified_at','rights_reference'];
   if (JSON.stringify(sheet.getRange(1,1,1,7).getValues()[0]) !== JSON.stringify(headers) || sheet.getLastColumn() > 7) throw new Error('Invalid market sheet schema');
@@ -222,6 +244,7 @@ function futuCommitRows_(rows) {
   if (sheet.getMaxRows() < n+1) sheet.insertRowsAfter(sheet.getMaxRows(),n+1-sheet.getMaxRows());
   const range = sheet.getRange(2,1,n,7);
   const previous = range.getValues();
+  if (range.getFormulas().some(row => row.some(Boolean))) throw new Error('Market sheet contains formulas');
   const next = rows.concat(Array.from({length:n-rows.length},()=>Array(7).fill('')));
   try {
     range.setValues(next);
