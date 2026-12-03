@@ -200,8 +200,17 @@ function futuUpdate_(mode) {
   } catch (error) {
     props.setProperty('FUTU_MARKET_STATUS','failed');
     props.setProperty('FUTU_MARKET_ERROR','Market update failed; verify source and Sheet.');
-    throw new Error('Market update failed; verify the market Sheet before retrying');
+    const reason = String(error.message || '');
+    const known = ['Read-back mismatch','Rollback verification failed','Invalid market sheet schema','Incomplete rolling window'];
+    throw new Error('Market update failed: ' + (known.includes(reason) ? reason : 'source or Sheet operation failed'));
   } finally { lock.releaseLock(); }
+}
+
+// Sheets may coerce ISO date strings to Date values; compare calendar dates.
+function futuCanonicalSheetRows_(rows, timezone) {
+  return rows.map(row => row.map((value, index) =>
+    (index === 1 || index === 5) && value instanceof Date
+      ? Utilities.formatDate(value, timezone, 'yyyy-MM-dd') : value));
 }
 
 function futuCommitRows_(rows) {
@@ -217,11 +226,11 @@ function futuCommitRows_(rows) {
   try {
     range.setValues(next);
     SpreadsheetApp.flush();
-    if (JSON.stringify(range.getValues()) !== JSON.stringify(next)) throw new Error('Read-back mismatch');
+    if (JSON.stringify(futuCanonicalSheetRows_(range.getValues(), sheet.getParent().getSpreadsheetTimeZone())) !== JSON.stringify(next)) throw new Error('Read-back mismatch');
   } catch (error) {
     range.setValues(previous);
     SpreadsheetApp.flush();
-    if (JSON.stringify(range.getValues()) !== JSON.stringify(previous)) throw new Error('Rollback verification failed');
+    if (JSON.stringify(futuCanonicalSheetRows_(range.getValues(), sheet.getParent().getSpreadsheetTimeZone())) !== JSON.stringify(futuCanonicalSheetRows_(previous, sheet.getParent().getSpreadsheetTimeZone()))) throw new Error('Rollback verification failed');
     throw error;
   }
 }
