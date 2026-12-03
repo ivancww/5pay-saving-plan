@@ -316,6 +316,7 @@ app.addEventListener('click', event => {
   if (action === 'preview') { previewOverrides = collectEditedOverrides(overrides); state.mode = 'preview'; draw(); return; }
   if (action === 'return-edit') { state.mode = 'edit'; draw(); return; }
   if (action === 'save-preview') { overrides = previewOverrides || overrides; previewOverrides = null; saveOverrides(overrides); state.mode = 'use'; draw(); return; }
+  if (action === 'market-admin' && entryMode === ENTRY_MODES.admin) { marketAdmin(control.dataset.mode); return; }
   if (action === 'publish-admin' && entryMode === ENTRY_MODES.admin) { publishAdmin(); return; }
   if (action === 'save-override') {
     const pageId = document.querySelector('#edit-title')?.closest('[data-edit-page]')?.dataset.editPage || state.pageId;
@@ -390,6 +391,22 @@ app.addEventListener('change', event => {
 document.querySelector('#customer-view-button').addEventListener('click', () => { state.customerView = true; draw(); });
 document.querySelector('#edit-toggle').addEventListener('click', () => { state.mode = state.mode === 'edit' ? 'use' : 'edit'; draw(); });
 document.querySelector('#reset-session').addEventListener('click', () => location.reload());
+
+async function marketAdmin(mode) {
+  const status = document.querySelector('#market-admin-status');
+  if (!status || !adminAuthorization?.adminSessionProof) return;
+  status.textContent = '正在檢查…';
+  try {
+    const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'market_admin', mode, appId: '5pay', adminSessionProof: adminAuthorization.adminSessionProof }) });
+    const payload = await response.json();
+    if (!response.ok || payload.success !== true) throw new Error('無法完成，請檢查授權及設定');
+    if (mode === 'diagnostics' && payload.configured === false) { status.textContent = 'Futu 憑證尚未設定。'; return; }
+    const current = payload.status || {};
+    const dates = Object.entries(current.cutoffs || {}).map(([instrument, date]) => `${instrument} ${date}`).join(' · ');
+    const permission = payload.permissions ? `行情授權 ${payload.permissions.open_api_granted ? '已開啟' : '未開啟'} · 歷史額度 ${payload.permissions.history_kline_limit}。` : '';
+    status.textContent = `${permission}狀態 ${current.status || '—'} · 上次成功 ${current.last_success || '—'}${dates ? ` · ${dates}` : ''}${current.error ? ` · ${current.error}` : ''}`;
+  } catch (error) { status.textContent = '未能完成市場資料操作，請檢查 Admin 授權、資料來源及設定。'; }
+}
 
 async function publishAdmin() {
   try {

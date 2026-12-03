@@ -48,6 +48,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents || '{}');
     if (body.action === 'exchangeAdminSession') return json_(exchangeAdminSession_(body));
+    if (body.action === 'market_admin') return json_(futuAdminRequest_(body));
     if (body.action === 'publish_content') return json_(publishContentRequest_(body));
     return json_({ success: false, ok: false, error: 'Unsupported action' });
   } catch (error) { return json_({ success: false, ok: false, error: error.message }); }

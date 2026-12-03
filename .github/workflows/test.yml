@@ -33,6 +33,7 @@ jobs:
           node --test tests/mandatory_update.test.mjs
           node --test tests/market_cloud.test.mjs
           node --test tests/futu_signature.test.js
+          node --test tests/futu_market.test.js
       - name: Saving contract tests
         run: |
           python3 tests/admin_security_contract.test.py
