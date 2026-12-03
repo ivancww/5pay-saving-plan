@@ -28,7 +28,7 @@ const count=(text,pattern)=>(text.match(pattern)||[]).length;
 assert.equal(getCustomerAge(createState()),null);
 assert.deepEqual(['scenario1','scenario2','scenario3'].map(key=>scenarioRoute(official,key)),['P1','S2_TOOLS','S3_GOALS']);
 const start=createState();
-assert.equal(start.pageId,'P1'); assert.equal(start.session.scenario,'unified');
+assert.equal(start.pageId,'MINDSET'); assert.equal(start.session.scenario,'unified');
 start.session.scenario='scenario1';
 assert.equal(count(html(start,'START'),/data-action="select-scenario"/g),3);
 assert.match(html(start,'P1'),/data-action="select-method"/);
@@ -48,7 +48,7 @@ for(const [tool,expected] of [['stock','S2_MARKET'],['etf','S2_MARKET'],['fixed_
   const page=html(s2,expected);
   assert.match(page,new RegExp(INVESTMENT_TOOLS.find(item=>item[0]===tool)[1]));
   if(expected==='S2_MARKET'){
-    assert.match(page,/過去10年，實際行過點？/);
+    assert.match(page,/歷史上，市場價值點樣變化？/);
     assert.match(page,/market-reflection/);
     assert.match(page,/data-action="continue-scenario2-to-saving"/);
   }else{

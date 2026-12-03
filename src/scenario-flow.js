@@ -1,7 +1,15 @@
 // App-owned flow defaults use the same page IDs and routing domain as Saving_Flow
 // and Saving_Routing. Official rows may supply presentation metadata or routes;
 // customer selections and conceptual illustrations never become Official data.
+export const MINDSETS = [
+  ['rest', '🛋️ 躺平賺', '省心累積'],
+  ['thrill', '🎢 緊張刺激', '享受市場變化'],
+  ['ease', '☕ 輕鬆面對', '保持彈性'],
+  ['steady', '🛡️ 追求安穩', '希望有預算、有把握']
+];
+
 export const SCENARIO_FLOW = Object.freeze([
+  { page_id: 'MINDSET', order: 0.5, page_type: 'conversation', title: '面對理財，你比較享受邊種感覺？', subtitle: '', enabled: true },
   { page_id: 'START', order: 0, page_type: 'scenario', title: '而家想由邊度開始？', subtitle: '揀一個最接近你而家情況的選項。', enabled: true },
   { page_id: 'S2_TOOLS', order: 1.02, page_type: 'scenario', title: '你而家用緊邊啲工具？', subtitle: '可以揀多過一項。', enabled: true },
   { page_id: 'S2_MARKET', order: 1.03, page_type: 'scenario', title: '如果市場突然出現較大波動，你會點處理呢筆錢？', subtitle: '以已整理的歷史市場走勢作參考，唔係預測或投資建議。', enabled: true },
@@ -43,7 +51,7 @@ export function investmentPath(selected) {
 }
 
 const NEXT = Object.freeze({
-  scenario1: 'P1', scenario2: 'S2_TOOLS', scenario3: 'S3_GOALS',
+  mindset_to_tools: 'P1', scenario1: 'P1', scenario2: 'S2_TOOLS', scenario3: 'S3_GOALS',
   scenario2_market: 'S2_MARKET', scenario2_maturity: 'S2_MATURITY', scenario2_mixed: 'S2_MIXED',
   scenario2_to_saving: 'P3', scenario3_goals: 'S3_TRADEOFF', scenario3_to_saving: 'P2'
 });

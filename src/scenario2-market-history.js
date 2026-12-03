@@ -1,3 +1,4 @@
+import { monthlyHistory } from './market-monthly.js';
 import { normalizeMoneyValue } from './money.js';
 
 // Static, reviewed Scenario 2 reference data. Customer runtime has no finance API dependency.
@@ -104,7 +105,17 @@ export function marketHistoryKeys({ stocks = false, etfs = false } = {}) {
 }
 
 export function normalizedMarketSeries(key) {
-  const series = SCENARIO2_MARKET_HISTORY[key];
+  const annual = SCENARIO2_MARKET_HISTORY[key];
+  const rows = monthlyHistory[key];
+  const last = rows?.at(-1);
+  const series = last ? {
+    ...annual, frequency: 'monthly', basis: 'price change excluding dividends',
+    rawDataType: 'unadjusted month-end close', displayBasis: 'price change; dividends excluded',
+    primarySource: { name: new URL(last.source_url).hostname, url: last.source_url },
+    sourceName: new URL(last.source_url).hostname, sourceUrl: last.source_url,
+    dataThroughDate: last.observation_date, verifiedAt: last.verified_at,
+    observations: rows.map(row => [row.observation_date, Number(row.unadjusted_close)])
+  } : annual;
   if (!series) return null;
   const first = Number(series.observations[0]?.[1]);
   if (!Number.isFinite(first) || first <= 0) return null;
@@ -121,7 +132,7 @@ export function simulateMarketHistory({ seriesKey, principal, startYear, endYear
   const start = series?.observations.find(item => item.year === String(startYear));
   const end = series?.observations.find(item => item.year === String(endYear));
   if (amount == null || amount <= 0) return { available: false, reason: 'principal' };
-  if (!start || !end || Number(end.year) <= Number(start.year)) return { available: false, reason: 'years' };
+  if (!start || !end || end.year <= start.year) return { available: false, reason: 'years' };
   const historicalChange = end.normalized / start.normalized;
   if (!Number.isFinite(historicalChange)) return { available: false, reason: 'data' };
   const simulatedValue = amount * historicalChange;

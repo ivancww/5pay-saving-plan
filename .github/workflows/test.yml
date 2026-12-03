@@ -44,6 +44,7 @@ jobs:
           python3 tests/portable_media.test.py
           python3 tests/version_consistency.test.py
           python3 tests/scenario_flows.test.py
+          python3 tests/market_monthly.test.py
           python3 tests/p7_auto_summary.test.py
       - name: Install browser test dependencies
         run: |

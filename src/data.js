@@ -25,6 +25,7 @@ export function normalize(payload, version = {}) {
   return {
     ...data,
     revision,
+    stagedFlow: data.stagedFlow || (data.flow || []).filter(page => ['MINDSET', 'V113_PURPOSE'].includes(page.page_id) && page.enabled === false),
     version: { ...versionInfo, revision },
     flow: (data.flow || []).filter(page => page.enabled !== false).sort((a, b) => a.order - b.order),
     page_content: (data.page_content || []).filter(item => item.enabled !== false).sort((a, b) => a.order - b.order),
@@ -66,6 +67,7 @@ export async function loadOfficialData() {
     const official = normalize({ data: {
       ...base,
       ...contentData,
+      stagedFlow: contentData.flow ? undefined : base.stagedFlow,
       return_tables: { ...base.return_tables, ...returnData }
     }}, version);
     official.admin = admin;

@@ -242,7 +242,7 @@ test('market evidence separates data-through date from verification date and mat
     customerView: false,
     session: { scenario: 'scenario2', investmentTools: ['stock'], marketResponse: null, marketHistorySeries: 'hsi' }
   }, { flow: [{ page_id: 'S2_MARKET', title: '市場', subtitle: '' }], page_content: [] });
-  assert.ok(app.innerHTML.includes('歷史數據至 2025 年底'));
+  assert.ok(app.innerHTML.includes('歷史數據至 2025-12-31'));
   assert.ok(app.innerHTML.includes('資料核對日期 2026-10-13'));
   assert.ok(!app.innerHTML.includes('數據截至 2026-10-13'));
   assert.ok(!app.innerHTML.includes('2026 年底'));
@@ -599,7 +599,7 @@ test('customer-facing source contracts preserve focus-safe live update and respo
   assert.ok(main.includes('continue-scenario2-to-saving'));
   assert.ok(main.includes('continue-scenario3-to-saving'));
   assert.ok(!main.includes("scenarioRoute(official, 'scenario_to_saving')"));
-  assert.ok(views.includes('過去10年，實際行過點？'));
+  assert.ok(views.includes('歷史上，市場價值點樣變化？'));
   assert.ok(views.includes('以起點 = 100 作歷史走勢比較'));
   assert.ok(views.includes('歷史數據至'));
   assert.ok(views.includes('資料核對日期'));
@@ -715,6 +715,7 @@ test('unified flow reads canonical Official Sheet copy while retaining User Edit
   };
   const state = createState();
   const app = { innerHTML: '' };
+  state.pageId = 'P1';
   render(app, state, officialUnified);
   assert.match(app.innerHTML, /官方 P1 標題/);
   assert.match(app.innerHTML, /官方 P1 副題/);
@@ -724,7 +725,7 @@ test('unified flow reads canonical Official Sheet copy while retaining User Edit
   assert.match(app.innerHTML, /User Edit 銀行/);
   state.pageId = 'P2';
   render(app, state, officialUnified);
-  assert.match(app.innerHTML, /官方 P2 標題/);
+  assert.match(app.innerHTML, /你希望呢啲安排，主要帶來咩效果？/);
   assert.match(app.innerHTML, /官方靈活性/);
   const stale = { ...officialUnified, page_content: [{ content_id: 'P1_C1', page_id: 'P1', action_key: 'cash', headline: '舊版銀行', enabled: true }] };
   state.pageId = 'P1';

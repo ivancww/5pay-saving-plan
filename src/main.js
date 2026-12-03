@@ -9,7 +9,7 @@ import { exchangeAdminLaunch, handleAdminTabKeydown, publishOfficial, readAdminP
 import { APP_VERSION, BUILD_ID } from './build.js';
 import { currentPath } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
-import { INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
+import { MINDSETS, INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
 import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
 import { fetchDeploymentMetadata, reloadOnceForBuild, requestSkipWaiting, shouldForceUpdate, updateStatusMarkup } from './update-gate.js';
 
@@ -118,7 +118,7 @@ function nextPage() {
   }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
-  const next = flow.slice(current + 1).find(page => page.enabled !== false);
+  const next = flow.slice(current + 1).find(page => page.enabled !== false && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
   if (next) goTo(state, next.page_id);
   draw();
 }
@@ -196,7 +196,7 @@ async function restoreBackup(file) {
     const result = validatePortableBackup(JSON.parse(await file.text()));
     if (!result.valid) { window.alert(result.message); return; }
     overrides = result.data;
-    saveOverrides(overrides); state.pageId = 'P1'; state.history = []; state.mode = 'use'; draw();
+    saveOverrides(overrides); state.pageId = 'MINDSET'; state.history = []; state.mode = 'use'; draw();
   } catch { window.alert('備份檔案無法讀取。'); }
 }
 
@@ -248,6 +248,10 @@ app.addEventListener('click', event => {
       state.session.marketEndYear = '2025';
       goTo(state, destination);
     }
+  }
+  if (state.pageId === 'MINDSET') {
+    if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
+    if (action === 'continue-mindset' && state.session.mindsets?.length) goTo(state, scenarioRoute(official, 'mindset_to_tools'));
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;
@@ -318,8 +322,8 @@ app.addEventListener('click', event => {
     overrides = collectEditedOverrides(overrides);
     saveOverrides(overrides); state.mode = 'use';
     if (overrides.pages[pageId].hidden) {
-      const firstVisible = applyLocalOverrides(official || {}, overrides).flow[0];
-      state.pageId = firstVisible?.page_id || 'START'; state.history = [];
+      const firstVisible = applyLocalOverrides(official || {}, overrides).flow.find(page => page.page_type !== 'scenario');
+      state.pageId = firstVisible?.page_id || 'MINDSET'; state.history = [];
     }
   }
   if (action === 'move-page') {
@@ -358,9 +362,9 @@ app.addEventListener('click', event => {
   }
   if (action === 'delete-page' && state.pageId.startsWith('LOCAL_')) {
     overrides.customPages = (overrides.customPages || []).filter(page => page.page_id !== state.pageId);
-    saveOverrides(overrides); state.pageId = 'P1'; state.history = []; state.mode = 'use';
+    saveOverrides(overrides); state.pageId = 'MINDSET'; state.history = []; state.mode = 'use';
   }
-  if (action === 'restore-defaults') { overrides = {}; saveOverrides(overrides); state.mode = 'use'; state.pageId = 'P1'; state.history = []; }
+  if (action === 'restore-defaults') { overrides = {}; saveOverrides(overrides); state.mode = 'use'; state.pageId = 'MINDSET'; state.history = []; }
   // A start selection already resets the dependent policy year, even on reselect.
   draw(null, action === 'select-withdrawal-start' ? [Number(control.dataset.phaseId || 1) === 1 ? 'withdrawal-explore-rail' : `withdrawal-explore-rail-${control.dataset.phaseId}`] : []);
 });
