@@ -126,7 +126,7 @@ export function validateMarketRows(rows, today = new Date()) {
 export function installMarketRows(rows, storage = globalThis.localStorage) {
   const candidate = validateMarketRows(rows);
   const required = ['hsi', 'tracker2800', 'spy', 'qqq'];
-  if (!candidate || required.some(id => !candidate[id])) return false;
+  if (!candidate || required.some(id => !candidate[id]) || Object.keys(candidate).length !== required.length) return false;
   const finalMonths = new Set(required.map(id => candidate[id].at(-1).observation_date.slice(0, 7)));
   if (finalMonths.size !== 1) return false;
   for (const id of required) {
@@ -139,14 +139,14 @@ export function installMarketRows(rows, storage = globalThis.localStorage) {
   }
   let cached = {};
   try { cached = validateMarketRows(JSON.parse(storage?.getItem(MARKET_CACHE_KEY) || '[]')) || {}; } catch { /* retain bundled data */ }
-  const merged = { ...cached };
+  const merged = {};
   for (const [id, series] of Object.entries(candidate)) {
     const previous = cached[id] || monthlyHistory[id] || [];
     if (previous.length && series.at(-1).observation_date < previous.at(-1).observation_date) return false;
-    const candidateDates = new Set(series.map(row => row.observation_date));
+    const candidateDates = new Set(series.map(row => row.observation_date.slice(0, 7)));
     const lastDate = series.at(-1).observation_date;
     const cutoff = `${Number(lastDate.slice(0, 4)) - 20}${lastDate.slice(4, 7)}`;
-    if (previous.some(row => row.observation_date.slice(0, 7) > cutoff && !candidateDates.has(row.observation_date))) return false;
+    if (previous.some(row => row.observation_date.slice(0, 7) > cutoff && !candidateDates.has(row.observation_date.slice(0, 7)))) return false;
     merged[id] = series;
   }
   try { storage?.setItem(MARKET_CACHE_KEY, JSON.stringify(Object.values(merged).flat())); } catch { /* memory-only fallback */ }
@@ -213,4 +213,11 @@ export function simulateMarketHistory({ seriesKey, principal, startYear, endYear
     dataThroughDate: series.dataThroughDate,
     verifiedAt: series.verifiedAt
   };
+}
+
+// Quarter closes plus latest completed month; monthly observations remain available for simulation.
+export function marketChartObservations(series) {
+  const rows = series?.observations || [];
+  if (series?.frequency !== 'monthly') return rows;
+  return rows.filter((row, i) => ['03','06','09','12'].includes(row.year.slice(5,7)) || i === rows.length - 1);
 }
