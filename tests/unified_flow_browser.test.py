@@ -37,10 +37,13 @@ try:
    page.locator('[data-action="select-unified-purpose"][data-value="future"]').click()
    assert page.locator('#page-title').inner_text() == '如果將時間加落去呢？'
    for key in ['fixed_deposit','market']: assert page.locator(f'details[data-optional="{key}"]').evaluate('(e)=>e.open')
-   for instrument in ['hsi','sp500','tracker2800','spy']:
+   for instrument in ['hsi','tracker2800','spy']:
     page.locator(f'[data-action="select-market-history-series"][data-value="{instrument}"]').click()
     assert page.locator('.market-point').count()==10
     assert '2025-12-31' in page.locator('.history-disclosure').inner_text()
+   page.locator('[data-action="select-market-history-series"][data-value="qqq"]').click()
+   assert 'QQQ 歷史資料暫未取得' in page.locator('[data-market-simulator]').inner_text()
+   page.locator('[data-action="select-market-history-series"][data-value="spy"]').click()
    assert page.locator('.market-path').is_visible(); assert page.locator('[data-action="select-market-history-series"]').count()==4
    page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
    page.locator('[data-holding-field="principal"]').first.fill('300000'); page.locator('[data-holding-field="termYears"]').first.fill('2'); page.locator('[data-holding-field="annualRate"]').first.fill('3')

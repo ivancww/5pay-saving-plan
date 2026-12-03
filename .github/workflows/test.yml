@@ -32,6 +32,7 @@ jobs:
           node --test tests/post_pr28_customer_comparison_money_s2.test.mjs
           node --test tests/mandatory_update.test.mjs
           node --test tests/market_cloud.test.mjs
+          node --test tests/futu_signature.test.js
       - name: Saving contract tests
         run: |
           python3 tests/admin_security_contract.test.py

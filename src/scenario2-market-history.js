@@ -72,6 +72,7 @@ export const SCENARIO2_MARKET_HISTORY = Object.freeze({
       ['2025', 158.0168]
     ]
   }),
+  qqq: Object.freeze({ id: 'qqq', label: '美國代表例子 · QQQ', shortLabel: 'QQQ', kind: 'etf', observations: [] }),
   spy: Object.freeze({
     id: 'spy',
     label: '美國代表例子 · SPY',
@@ -148,8 +149,8 @@ export function restoreMarketRows(storage = globalThis.localStorage) {
 
 export function marketHistoryKeys({ stocks = false, etfs = false } = {}) {
   return [
-    ...(stocks ? ['hsi', 'sp500'] : []),
-    ...(etfs ? ['tracker2800', 'spy'] : [])
+    ...(stocks ? ['hsi'] : []),
+    ...(etfs ? ['tracker2800', 'spy', 'qqq'] : [])
   ];
 }
 

@@ -16,3 +16,6 @@ assert.equal([...store.values()][0],before);
 restoreMarketRows(storage);
 assert.equal(normalizedMarketSeries('spy').dataThroughDate, '2026-02-27');
 console.log('Market cache validates, simulates and retains latest verified data');
+assert.deepEqual((await import('../src/scenario2-market-history.js')).marketHistoryKeys({ stocks:true, etfs:true }), ['hsi', 'tracker2800', 'spy', 'qqq']);
+assert.equal(normalizedMarketSeries('qqq'), null);
+assert.equal(simulateMarketHistory({seriesKey:'qqq',principal:100,startYear:'2016',endYear:'2025'}).available,false);

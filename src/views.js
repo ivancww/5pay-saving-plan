@@ -4,7 +4,7 @@ import { MEDIA_TYPES, mediaCanRender, mediaFallbackLabel, normalizeMediaList } f
 import { INVESTMENT_TOOLS, SCENARIO_GOALS } from './scenario-flow.js';
 import { formatMoneyInput, normalizeMoneyValue } from './money.js';
 import { MINDSETS } from './scenario-flow.js';
-import { marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
+import { SCENARIO2_MARKET_HISTORY, marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 export function formatCustomerMoney(value) { const parsed = normalizeMoneyValue(value); return parsed == null ? '—' : `HK$ ${Math.round(parsed).toLocaleString('en-US')}`; }
@@ -247,6 +247,9 @@ export function marketSimulatorResult(state) {
 function scenario2Market(state, embedded = false) {
   const { tools, keys, activeKey, series, years, startYear, endYear } = marketSelection(state);
   const mixed = tools.some(key => key === 'stock' || key === 'etf') && tools.some(key => key === 'fixed_deposit' || key === 'bond');
+  if (!series) {
+    return `<div class="visual-stage" data-market-simulator><div class="history-series-tabs market-selector" role="tablist" aria-label="市場指數／ETF例子">${keys.map(key => `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`).join('')}</div><p role="status">${esc(SCENARIO2_MARKET_HISTORY[activeKey]?.shortLabel || '市場')} 歷史資料暫未取得。</p></div>`;
+  }
   const values = series?.observations || [];
   const min = Math.min(...values.map(item => item.normalized));
   const max = Math.max(...values.map(item => item.normalized));
@@ -273,7 +276,7 @@ function scenario2Market(state, embedded = false) {
       <small>${esc(series?.shortLabel || '市場歷史參考')} · 以起點 = 100 作歷史走勢比較</small>
     </div>
     <div class="history-series-tabs market-selector" role="tablist" aria-label="${esc(selectorLabel)}">
-      ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || key)}</button>`; }).join('')}
+      ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`; }).join('')}
     </div>
     <svg class="market-path market-path--compact" viewBox="0 0 600 120" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
       <polyline class="market-path__line" points="${points.map(point => `${point.x},${point.y}`).join(' ')}"/>

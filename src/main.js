@@ -140,7 +140,7 @@ function updateP3Live() {
 }
 
 function marketSimulationReady() {
-  const keys = [...new Set((state.session.investmentTools || []).flatMap(tool => tool === 'stock' ? ['hsi', 'sp500'] : tool === 'etf' ? ['tracker2800', 'spy'] : []))];
+  const keys = [...new Set((state.session.investmentTools || []).flatMap(tool => tool === 'stock' ? ['hsi'] : tool === 'etf' ? ['tracker2800', 'spy', 'qqq'] : []))];
   const key = keys.includes(state.session.marketHistorySeries) ? state.session.marketHistorySeries : keys[0];
   const series = normalizedMarketSeries(key);
   const years = series?.observations.map(item => item.year) || [];
