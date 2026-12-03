@@ -4,7 +4,7 @@ import { MEDIA_TYPES, mediaCanRender, mediaFallbackLabel, normalizeMediaList } f
 import { INVESTMENT_TOOLS, SCENARIO_GOALS } from './scenario-flow.js';
 import { formatMoneyInput, normalizeMoneyValue } from './money.js';
 import { MINDSETS } from './scenario-flow.js';
-import { SCENARIO2_MARKET_HISTORY, marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory } from './scenario2-market-history.js';
+import { SCENARIO2_MARKET_HISTORY, marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory, marketChartObservations } from './scenario2-market-history.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 export function formatCustomerMoney(value) { const parsed = normalizeMoneyValue(value); return parsed == null ? '—' : `HK$ ${Math.round(parsed).toLocaleString('en-US')}`; }
@@ -251,6 +251,8 @@ function scenario2Market(state, embedded = false) {
     return `<div class="visual-stage" data-market-simulator><div class="history-series-tabs market-selector" role="tablist" aria-label="市場指數／ETF例子">${keys.map(key => `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`).join('')}</div><p role="status">${esc(SCENARIO2_MARKET_HISTORY[activeKey]?.shortLabel || '市場')} 歷史資料暫未取得。</p></div>`;
   }
   const values = series?.observations || [];
+  const chartValues = marketChartObservations(series);
+  const chartDates = new Set(chartValues.map(item => item.year));
   const min = Math.min(...values.map(item => item.normalized));
   const max = Math.max(...values.map(item => item.normalized));
   const points = values.map((item, index) => {
@@ -269,7 +271,7 @@ function scenario2Market(state, embedded = false) {
   const startPoint = points.find(item => item.year === startYear) || points[0];
   const endPoint = points.find(item => item.year === endYear) || points[points.length - 1];
   const selectorLabel = tools.includes('stock') && tools.includes('etf') ? '市場指數／ETF例子' : tools.includes('etf') ? 'ETF例子' : '股票市場';
-  const disclosure = `${years[0]}–${years.at(-1)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察 · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
+  const disclosure = `${years[0]}–${years.at(-1)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察${series.frequency === 'monthly' ? '（圖表：季度結算及最新月份）' : ''} · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
   return `<div class="visual-stage visual-stage--market-simulator" data-market-simulator>
     <div class="market-simulator-heading">
       <strong class="visual-kicker">歷史上，市場價值點樣變化？</strong>
@@ -279,8 +281,8 @@ function scenario2Market(state, embedded = false) {
       ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`; }).join('')}
     </div>
     <svg class="market-path market-path--compact" viewBox="0 0 600 120" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
-      <polyline class="market-path__line" points="${points.map(point => `${point.x},${point.y}`).join(' ')}"/>
-      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" cx="${point.x}" cy="${point.y}" r="3.5"/>`).join('')}
+      <polyline class="market-path__line" points="${points.filter(point => chartDates.has(point.year)).map(point => `${point.x},${point.y}`).join(' ')}"/>
+      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" cx="${point.x}" cy="${point.y}" r="${chartDates.has(point.year) ? 3.5 : 0}"/>`).join('')}
       <circle class="market-marker market-marker--start" data-market-marker="start" cx="${startPoint?.x || 28}" cy="${startPoint?.y || 106}" r="6"/>
       <circle class="market-marker market-marker--end" data-market-marker="end" cx="${endPoint?.x || 572}" cy="${endPoint?.y || 106}" r="6"/>
     </svg>
