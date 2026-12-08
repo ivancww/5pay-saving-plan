@@ -34,7 +34,14 @@ try:
    page.locator('[data-value="cash"]').click(); page.locator('[data-value="fixed_deposit"]').click(); page.locator('[data-value="market"]').click()
    assert page.locator('[data-action="toggle-unified-tool"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-unified-tools"]').click(); assert page.locator('[data-action="select-unified-purpose"]').count()==4
-   page.locator('[data-action="select-unified-purpose"][data-value="future"]').click()
+   purposes=page.locator('[data-action="select-unified-purpose"]')
+   assert page.locator('[data-action="continue-unified-purpose"]').is_disabled()
+   for i in range(4): purposes.nth(i).click()
+   assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==4
+   purposes.nth(0).click(); assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-unified-purpose"]').click()
+   page.locator('[data-action="back"]').click(); assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-unified-purpose"]').click()
    assert page.locator('#page-title').inner_text() == '如果將時間加落去呢？'
    for key in ['fixed_deposit','market']: assert page.locator(f'details[data-optional="{key}"]').evaluate('(e)=>e.open')
    for instrument in ['hsi','tracker2800','spy']:
@@ -59,17 +66,43 @@ try:
    page.locator('[data-action="next"]').click(); assert page.locator('#page-title').inner_text()=='無須改變現有安排，新增儲蓄發掘更多可能性？'
    assert page.locator('#comparison-time-rail').count()==1; story=page.locator('[data-p4-design="unified"]')
    assert story.locator('.p4-colored-bar').count()==2; assert story.locator('.p4-bar-title strong:nth-child(2)').all_inner_texts()==['HK$ 750,000','HK$ 750,000']
+   fixed=story.locator('[data-optional="comparison-fixed"]'); market=story.locator('[data-optional="comparison-market"]')
+   assert not fixed.evaluate('(e)=>e.open') and not market.evaluate('(e)=>e.open')
+   fixed.locator('summary').click(); assert fixed.evaluate('(e)=>e.open') and not market.evaluate('(e)=>e.open')
+   market.locator('summary').click(); assert market.evaluate('(e)=>e.open')
    assert '☁️ 今期定期到期後' in story.inner_text() and '☁️ 市場冇水晶球' in story.inner_text()
    assert story.locator('.p4-simple-outcome strong').all_inner_texts()==['HK$ 950,000','HK$ 1,037,500']
    page.locator('#comparison-time-rail [data-value="8"]').click(); assert story.locator('.p4-bar-title strong:nth-child(2)').all_inner_texts()==['HK$ 400,000','HK$ 400,000']
    assert story.locator('.p4-simple-outcome strong').all_inner_texts()==['HK$ 600,000','HK$ 670,000']
    page.locator('[data-action="back"]').click(); assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
+   page.locator('#annual-contribution').fill('100000')
+   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click()
+   premium=page.locator('[data-phase-annual="1"]'); assert premium.input_value()=='100,000'
+   premium.fill('60000'); assert premium.input_value()=='60,000'
+   assert page.locator('[data-phase-total="1"]').inner_text()=='HK$ 300,000'
+   page.locator('[data-action="add-saving-phase"]').click()
+   assert page.locator('[data-phase-annual="2"]').input_value()=='100,000'
+   page.locator('[data-phase-annual="2"]').fill('40000')
+   assert page.locator('[data-phase-total="2"]').inner_text()=='HK$ 200,000'
+   page.locator('[data-action="next"]').click()
+   page.locator('#accumulation-time-rail [data-value="15"]').click()
+   assert 'HK$ 500,000' in page.locator('.anchor-metric').inner_text()
+   assert 'HK$ 405,000' in page.locator('.result-card').inner_text()
+   page.locator('[data-action="back"]').click()
+   assert page.locator('[data-phase-annual="1"]').input_value()=='60,000'
+   assert page.locator('[data-phase-annual="2"]').input_value()=='40,000'
+   page.locator('[data-action="back"]').click()
+   assert '每年新增儲蓄 HK$ 100,000' in page.locator('.p4-common-principal').inner_text()
+   page.locator('[data-action="back"]').click(); assert page.locator('#annual-contribution').input_value()=='100,000'
+   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click()
+   assert page.locator('[data-phase-annual="1"]').input_value()=='60,000'
+   assert page.locator('[data-phase-annual="2"]').input_value()=='40,000'
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'); assert not errors,errors
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
   page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="toggle-mindset"]').first.click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
-  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click()
+  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click()
   assert not page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
   page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
   assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>!e.open')
@@ -82,7 +115,15 @@ try:
   assert '今期定期到期後' not in story.inner_text()
   assert '市場冇水晶球' not in story.inner_text()
   assert page.locator('.p4-common-principal strong').inner_text()=='HK$ 200,000'
-  for step in ['P6','P7','P8']:
+  page.locator('[data-action="next"]').click()
+  premium=page.locator('[data-phase-annual="1"]'); assert premium.input_value()=='50,000'
+  premium.fill('80000'); assert premium.input_value()=='80,000'
+  assert page.locator('[data-phase-total="1"]').inner_text()=='HK$ 400,000'
+  page.locator('[data-action="next"]').click(); assert 'HK$ 400,000' in page.locator('.anchor-metric').inner_text()
+  page.locator('[data-action="back"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
+  page.locator('[data-action="back"]').click(); page.locator('[data-action="back"]').click(); assert page.locator('#annual-contribution').input_value()=='50,000'
+  page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
+  for step in ['P7','P8']:
    page.locator('[data-action="next"]').click()
    assert page.locator('.eyebrow').inner_text().startswith(step)
   ctx.close(); browser.close()

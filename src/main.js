@@ -1,5 +1,5 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
-import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, updateP3LiveDom } from './state.js';
+import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom } from './state.js';
 import { exportCustomerView } from './pdf.js';
 import { marketSimulatorResult, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
@@ -263,7 +263,10 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'continue-unified-tools' && state.pageId === 'P1' && state.session.selectedTools.length) { state.session.currentMethod = 'cash'; goTo(state, 'P2'); }
-  if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) { state.session.purpose = control.dataset.value; goTo(state, 'P3'); }
+  if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
+    toggleUnifiedPurpose(state.session, control.dataset.value);
+  }
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) goTo(state, 'P3');
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
   if (action === 'continue-investment-tools' && state.pageId === 'S2_TOOLS') {
     const path = investmentPath(state.session.investmentTools);
@@ -287,7 +290,7 @@ app.addEventListener('click', event => {
   if (action === 'continue-scenario2-to-saving' && ((state.pageId === 'S2_MARKET' && marketSimulationReady() && !state.session.investmentTools.some(key => key === 'fixed_deposit' || key === 'bond')) || (state.pageId === 'S2_MATURITY' && state.session.maturityResponse && !state.session.investmentTools.some(key => key === 'stock' || key === 'etf')) || (state.pageId === 'S2_MIXED' && state.session.mixedFocus))) goTo(state, scenarioRoute(official, 'scenario2_to_saving'));
   if (action === 'continue-scenario3-to-saving' && state.pageId === 'S3_TRADEOFF') goTo(state, scenarioRoute(official, 'scenario3_to_saving'));
   if (action === 'select-method') { state.session.currentMethod = control.dataset.value; goTo(state, 'P2'); }
-  if (action === 'select-purpose') { state.session.purpose = control.dataset.value; goTo(state, 'P3'); }
+  if (action === 'select-purpose') { state.session.purpose = control.dataset.value; state.session.purposes = null; goTo(state, 'P3'); }
   if (action === 'add-holding' && state.pageId === 'P3') {
     const method = control.dataset.holdingMethod;
     const items = Array.isArray(state.session.assumptions[method]) ? state.session.assumptions[method] : [];
