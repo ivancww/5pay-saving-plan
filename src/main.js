@@ -263,7 +263,11 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'continue-unified-tools' && state.pageId === 'P1' && state.session.selectedTools.length) { state.session.currentMethod = 'cash'; goTo(state, 'P2'); }
-  if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) { state.session.purpose = control.dataset.value; goTo(state, 'P3'); }
+  if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
+    const choices = state.session.purposes || [];
+    state.session.purposes = choices.includes(control.dataset.value) ? choices.filter(item => item !== control.dataset.value) : [...choices, control.dataset.value];
+  }
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && state.session.purposes?.length) goTo(state, 'P3');
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
   if (action === 'continue-investment-tools' && state.pageId === 'S2_TOOLS') {
     const path = investmentPath(state.session.investmentTools);
