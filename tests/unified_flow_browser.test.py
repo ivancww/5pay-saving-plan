@@ -75,6 +75,28 @@ try:
    page.locator('#comparison-time-rail [data-value="8"]').click(); assert story.locator('.p4-bar-title strong:nth-child(2)').all_inner_texts()==['HK$ 400,000','HK$ 400,000']
    assert story.locator('.p4-simple-outcome strong').all_inner_texts()==['HK$ 600,000','HK$ 670,000']
    page.locator('[data-action="back"]').click(); assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
+   page.locator('#annual-contribution').fill('100000')
+   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click()
+   premium=page.locator('[data-phase-annual="1"]'); assert premium.input_value()=='100,000'
+   premium.fill('60000'); assert premium.input_value()=='60,000'
+   assert page.locator('[data-phase-total="1"]').inner_text()=='HK$ 300,000'
+   page.locator('[data-action="add-saving-phase"]').click()
+   assert page.locator('[data-phase-annual="2"]').input_value()=='100,000'
+   page.locator('[data-phase-annual="2"]').fill('40000')
+   assert page.locator('[data-phase-total="2"]').inner_text()=='HK$ 200,000'
+   page.locator('[data-action="next"]').click()
+   page.locator('#accumulation-time-rail [data-value="15"]').click()
+   assert 'HK$ 500,000' in page.locator('.anchor-metric').inner_text()
+   assert 'HK$ 405,000' in page.locator('.result-card').inner_text()
+   page.locator('[data-action="back"]').click()
+   assert page.locator('[data-phase-annual="1"]').input_value()=='60,000'
+   assert page.locator('[data-phase-annual="2"]').input_value()=='40,000'
+   page.locator('[data-action="back"]').click()
+   assert '每年新增儲蓄 HK$ 100,000' in page.locator('.p4-common-principal').inner_text()
+   page.locator('[data-action="back"]').click(); assert page.locator('#annual-contribution').input_value()=='100,000'
+   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click()
+   assert page.locator('[data-phase-annual="1"]').input_value()=='60,000'
+   assert page.locator('[data-phase-annual="2"]').input_value()=='40,000'
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'); assert not errors,errors
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)

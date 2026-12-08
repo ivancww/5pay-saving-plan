@@ -2,7 +2,21 @@ import { activeSavingPhases, calculateExistingResourceProjection, currentInstrum
 import { formatMoneyInputElement, normalizeMoneyValue, readInputValue } from './money.js';
 
 export function createState({ currentAge = null } = {}) {
-  return { pageId: 'MINDSET', history: [], session: { scenario: 'unified', mindsets: [], selectedTools: [], purposes: [], optionalOpen: { fixed_deposit: false, market: false }, investmentTools: [], marketResponse: null, marketHistorySeries: 'hsi', marketPrincipal: null, marketStartYear: '2016', marketEndYear: '2025', maturityResponse: null, maturityHorizon: 5, mixedFocus: null, scenarioGoals: [], currentMethod: null, purpose: null, assumptions: {}, annualContribution: null, currentAge, ageError: false, policyYear: 15, strategyCode: 'none', withdrawalPolicyYear: null, withdrawalStrategyCode: null, savingPhases: [{ id: 1, strategyCode: null, withdrawalPolicyYear: null }] }, mode: 'use', customerView: false };
+  return { pageId: 'MINDSET', history: [], session: { scenario: 'unified', mindsets: [], selectedTools: [], purposes: null, optionalOpen: { fixed_deposit: false, market: false }, investmentTools: [], marketResponse: null, marketHistorySeries: 'hsi', marketPrincipal: null, marketStartYear: '2016', marketEndYear: '2025', maturityResponse: null, maturityHorizon: 5, mixedFocus: null, scenarioGoals: [], currentMethod: null, purpose: null, assumptions: {}, annualContribution: null, currentAge, ageError: false, policyYear: 15, strategyCode: 'none', withdrawalPolicyYear: null, withdrawalStrategyCode: null, savingPhases: [{ id: 1, strategyCode: null, withdrawalPolicyYear: null }] }, mode: 'use', customerView: false };
+}
+
+// Legacy sessions have a single purpose; an explicit array, including an empty
+// array, is authoritative once the customer has used multi-select.
+export function selectedPurposes(session = {}) {
+  return Array.isArray(session.purposes) ? session.purposes : (session.purpose ? [session.purpose] : []);
+}
+
+export function toggleUnifiedPurpose(session, value) {
+  const allowed = ['flexibility', 'growth_income', 'future', 'stability'];
+  if (!allowed.includes(value)) return;
+  const current = selectedPurposes(session).filter(item => allowed.includes(item));
+  session.purposes = current.includes(value) ? current.filter(item => item !== value) : [...current, value];
+  session.purpose = session.purposes[0] ?? null;
 }
 
 export function normalizeMoneyState(session) {

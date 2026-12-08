@@ -1,5 +1,5 @@
 import { activeSavingPhases, calculateExistingResourceProjection, calculateFairPrincipalComparison, calculateSavingPortfolio, currentInstrumentSummary, currentPath, supportedYears, phaseStrategyChoices, withdrawalPortfolio } from './calculation.js';
-import { ageAtPolicyYear, effectiveAnnualContribution, getCustomerAge } from './state.js';
+import { ageAtPolicyYear, effectiveAnnualContribution, getCustomerAge, selectedPurposes } from './state.js';
 import { MEDIA_TYPES, mediaCanRender, mediaFallbackLabel, normalizeMediaList } from './media.js';
 import { INVESTMENT_TOOLS, SCENARIO_GOALS } from './scenario-flow.js';
 import { formatMoneyInput, normalizeMoneyValue } from './money.js';
@@ -155,7 +155,7 @@ const UNIFIED_CHOICES = {
   P2: [['flexibility','靈活性'], ['growth_income','財富增長／收息'], ['future','為未來預備'], ['stability','穩定']]
 };
 function unifiedChoices(state, official, overrides, pageId) {
-  const selected = pageId === 'P1' ? (state.session.selectedTools || []) : (state.session.purposes || (state.session.purpose ? [state.session.purpose] : []));
+  const selected = pageId === 'P1' ? (state.session.selectedTools || []) : selectedPurposes(state.session);
   const options = UNIFIED_CHOICES[pageId].map(([key, label]) => {
     const id = `unified-${pageId.toLowerCase()}-${key}`;
     const local = overrides?.cards?.[id];
@@ -176,7 +176,7 @@ function unifiedP4(state, official) {
   const years = supportedYears(official, 'none');
   const year = years.includes(state.session.policyYear) ? state.session.policyYear : years[0];
   const rail = ageYearRail({id:'comparison-time-rail',items:years.map(year => ({year})),selected:year,state});
-  const annual = effectiveAnnualContribution(state.session);
+  const annual = normalizeMoneyValue(state.session.annualContribution);
   const deposit = normalizeMoneyValue(state.session.assumptions?.existingDeposit);
   const fair = calculateFairPrincipalComparison({existingDeposit:deposit,cashRate:state.session.assumptions?.cashRate,annualContribution:annual,projectionYears:year,official});
   const total = fair.bankAnnualPrincipal ?? null;
