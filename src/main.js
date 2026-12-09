@@ -399,7 +399,7 @@ function showMarketPoint(event) {
   const change = entry?.value ? `${((value / entry.value - 1) * 100).toFixed(2)}%` : '—';
   const tip = chart.querySelector('[data-market-tooltip]'); tip.textContent = `${dateText} · ${chart.dataset.label} · ${chart.dataset.valueLabel} ${value.toLocaleString('en-US')} · ${change}`; tip.hidden = false;
   const half = tip.offsetWidth / 2; const px = Number(point.getAttribute('cx')) / 600 * box.width; tip.style.left = `${Math.max(half, Math.min(box.width - half, px))}px`;
-  const cross = chart.querySelector('[data-crosshair]'); cross.hidden = false; cross.setAttribute('x1',point.getAttribute('cx')); cross.setAttribute('x2',point.getAttribute('cx'));
+  const cross = chart.querySelector('[data-crosshair]'); cross.removeAttribute('hidden'); cross.setAttribute('x1',point.getAttribute('cx')); cross.setAttribute('x2',point.getAttribute('cx'));
 }
 app.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || event.buttons) showMarketPoint(event); });
 app.addEventListener('pointerdown', showMarketPoint);
