@@ -76,6 +76,16 @@ try:
    page.locator('details[data-optional="market-simulator"] summary').click(); page.locator('[data-market-principal]').fill('100000')
    assert '歷史模擬結果' in page.locator('[data-market-result]').inner_text()
    page.locator('[data-market-end]').select_option('2023'); assert '2023' in page.locator('[data-market-result]').inner_text()
+   assert page.locator('[data-action="market-view-period"]').get_attribute('aria-pressed')=='true'
+   assert page.locator('.market-point').count()==8
+   page.locator('.market-path').hover(position={'x':10,'y':40})
+   assert page.locator('[data-market-tooltip]').is_visible()
+   assert page.locator('[data-crosshair]').evaluate('(e)=>!e.hasAttribute("hidden")')
+   assert 'SPY' in page.locator('[data-market-tooltip]').inner_text()
+   page.locator('[data-action="market-view-full"]').click()
+   assert page.locator('.market-point').count()==10 and page.locator('[data-market-end]').input_value()=='2023'
+   page.locator('[data-action="market-view-period"]').click()
+   assert page.locator('.market-point').count()==8
    page.locator('[data-action="select-market-history-series"][data-value="spy"]').click(); assert page.locator('details[data-optional="market-simulator"]').evaluate('(e)=>e.open')
    assert page.locator('[data-market-principal]').input_value()=='100,000'
    page.locator('details[data-optional="fixed_deposit"] > summary').click(); page.locator('details[data-optional="market"] > summary').click()

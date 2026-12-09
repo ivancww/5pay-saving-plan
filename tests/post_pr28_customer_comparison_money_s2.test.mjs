@@ -733,3 +733,14 @@ test('unified flow reads canonical Official Sheet copy while retaining User Edit
   assert.match(app.innerHTML, /平時多出嚟嘅錢，你通常會點安排？/);
   assert.match(app.innerHTML, /銀行存款/);
 });
+
+test('ETF-only chart uses its displayed series for tooltip calculations', () => {
+  const state = createState();
+  state.pageId = 'S2_MARKET';
+  state.session.scenario = 'scenario2';
+  state.session.investmentTools = ['etf'];
+  state.session.marketHistorySeries = 'hsi';
+  const app = { innerHTML: '' };
+  render(app, state, {flow:[{page_id:'S2_MARKET',title:'市場',subtitle:''}],page_content:[]});
+  assert.match(app.innerHTML, /data-market-chart data-series="tracker2800"/);
+});

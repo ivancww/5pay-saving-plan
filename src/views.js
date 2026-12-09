@@ -229,6 +229,8 @@ function marketSelection(state) {
   return { tools, keys, activeKey, series, years, startYear, endYear };
 }
 
+const marketDateLabel = (value, series) => series?.frequency === 'monthly' && String(value).endsWith('-01') && value !== series.dataThroughDate ? String(value).slice(0, 7) : value;
+
 const signedMoney = value => {
   const parsed = normalizeMoneyValue(Math.abs(Number(value)));
   return parsed == null ? '—' : `${Number(value) >= 0 ? '+' : '-'}HK$ ${Math.round(parsed).toLocaleString('en-US')}`;
@@ -256,11 +258,11 @@ export function marketSimulatorResult(state) {
   return `<div class="market-simulator-result__main"><span>歷史模擬結果</span><strong>${money(result.simulatedValue)}</strong></div>
     <dl class="market-result-list">
       <div><dt>投入本金</dt><dd>${money(result.principal)}</dd></div>
-      <div><dt>由</dt><dd>${esc(result.startYear)} → ${esc(result.endYear)}</dd></div>
+      <div><dt>由</dt><dd>${esc(marketDateLabel(result.startYear, series))} → ${esc(marketDateLabel(result.endYear, series))}</dd></div>
       <div><dt>盈利／虧損</dt><dd>${signedMoney(result.profitLoss)}</dd></div>
       <div><dt>歷史變化</dt><dd>${signedPercent(result.returnPercent)}</dd></div>
     </dl>
-    <p class="market-result-basis">${esc(basis)}</p>${expandableBreakdown('market', `<p>${esc(series?.label)} · 資料來源：${esc(series?.sourceName)}</p><p>${esc(result.startYear)} 年觀察值：${esc(result.startValue)}；${esc(result.endYear)} 年觀察值：${esc(result.endValue)}（${esc(series?.rawDataType)}）</p>${detailRow('起始金額', result.principal)}<p>歷史變化：${signedPercent(result.returnPercent)}</p>${detailRow('盈利／虧損', result.profitLoss)}${detailRow('期末價值', result.simulatedValue)}<p>歷史表現不保證未來回報。</p>`)}`;
+    <p class="market-result-basis">${esc(basis)}</p>${expandableBreakdown('market', `<p>${esc(series?.label)} · 資料來源：${esc(series?.sourceName)}</p><p>${esc(marketDateLabel(result.startYear, series))} 觀察值：${esc(result.startValue)}；${esc(marketDateLabel(result.endYear, series))} 觀察值：${esc(result.endValue)}（${esc(series?.rawDataType)}）</p>${detailRow('起始金額', result.principal)}<p>歷史變化：${signedPercent(result.returnPercent)}</p>${detailRow('盈利／虧損', result.profitLoss)}${detailRow('期末價值', result.simulatedValue)}<p>歷史表現不保證未來回報。</p>`)}`;
 }
 
 function scenario2Market(state, embedded = false) {
@@ -269,28 +271,31 @@ function scenario2Market(state, embedded = false) {
   if (!series) {
     return `<div class="visual-stage" data-market-simulator><div class="history-series-tabs market-selector" role="tablist" aria-label="市場指數／ETF例子">${keys.map(key => `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`).join('')}</div><p role="status">${esc(SCENARIO2_MARKET_HISTORY[activeKey]?.shortLabel || '市場')} 歷史資料暫未取得。</p></div>`;
   }
-  const values = series?.observations || [];
-  const chartValues = marketChartObservations(series);
+  const allValues = series?.observations || [];
+  const period = state.session.marketChartView === 'period' && startYear && endYear && startYear < endYear;
+  const filtered = period ? allValues.filter(item => item.year >= startYear && item.year <= endYear) : allValues;
+  const values = filtered.length ? filtered : allValues;
+  const chartValues = period ? values : marketChartObservations(series);
   const chartDates = new Set(chartValues.map(item => item.year));
   const min = Math.min(...values.map(item => item.normalized));
   const max = Math.max(...values.map(item => item.normalized));
   const points = values.map((item, index) => {
     const fraction = series.frequency === 'monthly'
-      ? (Date.parse(item.year) - Date.parse(values[0].year)) / (Date.parse(values.at(-1).year) - Date.parse(values[0].year))
+      ? (Date.parse(item.year) - Date.parse(values[0].year)) / (Date.parse(values.at(-1).year) - Date.parse(values[0].year) || 1)
       : index / Math.max(1, values.length - 1);
     const x = 28 + fraction * 544;
-    const y = 106 - ((item.normalized - min) / Math.max(1, max - min)) * 78;
+    const y = 106 - ((item.normalized - min) / Math.max(Number.EPSILON, max - min)) * 78;
     return { ...item, x: x.toFixed(1), y: y.toFixed(1) };
   });
-  const annualChanges = values.slice(1).map((item, i) => item.normalized / values[i].normalized - 1).filter(Number.isFinite);
+  const annualChanges = allValues.slice(1).map((item, i) => item.normalized / allValues[i].normalized - 1).filter(Number.isFinite);
   const averageChange = annualChanges.reduce((sum, value) => sum + value, 0) / (annualChanges.length || 1);
   const volatility = annualChanges.length > 1 ? Math.sqrt(annualChanges.reduce((sum, value) => sum + (value - averageChange) ** 2, 0) / (annualChanges.length - 1)) : null;
   let peak = 0, drawdown = 0;
-  for (const item of values) { peak = Math.max(peak, item.normalized); if (peak > 0) drawdown = Math.min(drawdown, item.normalized / peak - 1); }
+  for (const item of allValues) { peak = Math.max(peak, item.normalized); if (peak > 0) drawdown = Math.min(drawdown, item.normalized / peak - 1); }
   const startPoint = points.find(item => item.year === startYear) || points[0];
   const endPoint = points.find(item => item.year === endYear) || points[points.length - 1];
   const selectorLabel = tools.includes('stock') && tools.includes('etf') ? '市場指數／ETF例子' : tools.includes('etf') ? 'ETF例子' : '股票市場';
-  const disclosure = `${years[0]}–${years.at(-1)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察${series.frequency === 'monthly' ? '（圖表：季度結算及最新月份；過往月份以每月1日作標籤，最新月份標示實際交易日）' : ''} · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
+  const disclosure = `${marketDateLabel(years[0], series)}–${marketDateLabel(years.at(-1), series)} · ${years.length} 個${series.frequency === 'monthly' ? '月末' : '年度'}觀察${series.frequency === 'monthly' ? `（圖表：${period ? '參與期間以月度顯示' : '完整走勢以季度及最新月份顯示'}；缺少交易日的觀察只顯示月份）` : ''} · 歷史數據至 ${series.dataThroughDate} · 資料核對日期 ${series?.verifiedAt || '—'} · 歷史表現不代表未來 · 未計匯率影響。 ${series?.displayBasis || ''}`;
   return `<div class="visual-stage visual-stage--market-simulator" data-market-simulator>
     <div class="market-simulator-heading">
       <strong class="visual-kicker">歷史上，市場價值點樣變化？</strong>
@@ -299,24 +304,27 @@ function scenario2Market(state, embedded = false) {
     <div class="history-series-tabs market-selector" role="tablist" aria-label="${esc(selectorLabel)}">
       ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`; }).join('')}
     </div>
-    <svg class="market-path market-path--compact" viewBox="0 0 600 120" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
+    <div class="market-view-controls"><button type="button" data-action="market-view-full" aria-pressed="${!period}">完整走勢</button><button type="button" data-action="market-view-period" aria-pressed="${!!period}">參與期間</button></div>
+    <div class="market-chart-wrap" data-market-chart data-series="${esc(activeKey)}" data-entry="${esc(startYear)}" data-label="${esc(series.label)}" data-frequency="${esc(series.frequency || 'annual')}" data-value-label="${series.rawDataType?.includes('derived') ? '相對數值' : '收市值'}"><div class="market-tooltip" data-market-tooltip hidden></div><svg class="market-path market-path--compact" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
+      ${startPoint && endPoint ? `<rect class="market-selection" x="${Math.min(Number(startPoint.x),Number(endPoint.x))}" y="10" width="${Math.abs(Number(endPoint.x)-Number(startPoint.x))}" height="100"/>` : ''}
       <polyline class="market-path__line" points="${points.filter(point => chartDates.has(point.year)).map(point => `${point.x},${point.y}`).join(' ')}"/>
-      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" cx="${point.x}" cy="${point.y}" r="${chartDates.has(point.year) ? 3.5 : 0}"/>`).join('')}
+      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" data-value="${point.value}" cx="${point.x}" cy="${point.y}" r="${chartDates.has(point.year) ? 3.5 : 0}"/>`).join('')}
       <circle class="market-marker market-marker--start" data-market-marker="start" cx="${startPoint?.x || 28}" cy="${startPoint?.y || 106}" r="6"/>
       <circle class="market-marker market-marker--end" data-market-marker="end" cx="${endPoint?.x || 572}" cy="${endPoint?.y || 106}" r="6"/>
-    </svg>
+      <line data-crosshair x1="0" x2="0" y1="8" y2="110" hidden/>
+    </svg></div>
     ${embedded && series.frequency !== 'monthly' && volatility != null ? `<p class="p4-small-caveat">歷史年變化波幅（標準差）${(volatility * 100).toFixed(1)}%；年末觀察最大跌幅 ${(drawdown * 100).toFixed(1)}%。只按現有年度觀察計算，不包括年內高低位。</p>` : ''}
     ${embedded ? `<details data-optional="market-simulator" ${state.session.optionalOpen?.['market-simulator'] ? 'open' : ''}><summary>歷史模擬（可選）</summary>` : ''}<div class="market-simulator-controls">
       <label class="ava-label">本金<div class="money-input"><span>HK$</span><input data-market-principal data-money-input inputmode="numeric" type="text" value="${inputMoney(state.session.marketPrincipal)}" placeholder="100000"></div></label>
-      <label class="ava-label">參與日期<select class="ava-input" data-market-start>${years.map(year => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
-      <label class="ava-label">需要使用日期<select class="ava-input" data-market-end>${years.map(year => `<option value="${year}" ${year === endYear ? 'selected' : ''}>${year}</option>`).join('')}</select></label>
+      <label class="ava-label">參與日期<select class="ava-input" data-market-start>${years.map(year => `<option value="${year}" ${year === startYear ? 'selected' : ''}>${esc(marketDateLabel(year, series))}</option>`).join('')}</select></label>
+      <label class="ava-label">需要使用日期<select class="ava-input" data-market-end>${years.map(year => `<option value="${year}" ${year === endYear ? 'selected' : ''}>${esc(marketDateLabel(year, series))}</option>`).join('')}</select></label>
     </div>
     <div data-market-result>${marketSimulatorResult(state)}</div>
     ${embedded ? '</details>' : ''}${embedded ? '' : `<section class="market-reflection" aria-label="歷史結果反思">
       <strong>歷史行完，我哋可以睇到結果；但如果今日開始，未來需要用錢嗰一年，結果又可唔可以預先知道？</strong>
       <p>歷史數據可以計算過去，但未來市場結果無法預先確定。</p>
     </section>`}
-    <details class="market-source"><summary>資料來源 ⓘ</summary><small>${esc(series?.primarySource?.name || '已核對的歷史資料')} · 資料期間 ${years[0] || '—'}–${years[years.length - 1] || '—'}</small></details>
+    <details class="market-source"><summary>資料來源 ⓘ</summary><small>${esc(series?.primarySource?.name || '已核對的歷史資料')} · 資料期間 ${marketDateLabel(years[0], series) || '—'}–${marketDateLabel(years[years.length - 1], series) || '—'}</small></details>
     <p class="history-disclosure">${esc(disclosure)}</p>
     ${!embedded && simulateMarketHistory({ seriesKey: activeKey, principal: state.session.marketPrincipal, startYear, endYear }).available ? scenario2ResourceBridge(state, mixed ? 'continue-market-to-maturity' : 'continue-scenario2-to-saving') : ''}
   </div>`;
