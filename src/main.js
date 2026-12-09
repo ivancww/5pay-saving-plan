@@ -118,7 +118,7 @@ function nextPage() {
   }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
-  const next = flow.slice(current + 1).find(page => page.enabled !== false && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
+  const next = flow.slice(current + 1).find(page => page.enabled !== false && (page.page_id !== 'CONCERNS' || state.session.scenario === 'unified') && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
   if (next) goTo(state, next.page_id);
   draw();
 }
