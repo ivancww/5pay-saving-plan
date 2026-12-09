@@ -287,11 +287,11 @@ function scenario2Market(state, embedded = false) {
     const y = 106 - ((item.normalized - min) / Math.max(Number.EPSILON, max - min)) * 78;
     return { ...item, x: x.toFixed(1), y: y.toFixed(1) };
   });
-  const annualChanges = values.slice(1).map((item, i) => item.normalized / values[i].normalized - 1).filter(Number.isFinite);
+  const annualChanges = allValues.slice(1).map((item, i) => item.normalized / allValues[i].normalized - 1).filter(Number.isFinite);
   const averageChange = annualChanges.reduce((sum, value) => sum + value, 0) / (annualChanges.length || 1);
   const volatility = annualChanges.length > 1 ? Math.sqrt(annualChanges.reduce((sum, value) => sum + (value - averageChange) ** 2, 0) / (annualChanges.length - 1)) : null;
   let peak = 0, drawdown = 0;
-  for (const item of values) { peak = Math.max(peak, item.normalized); if (peak > 0) drawdown = Math.min(drawdown, item.normalized / peak - 1); }
+  for (const item of allValues) { peak = Math.max(peak, item.normalized); if (peak > 0) drawdown = Math.min(drawdown, item.normalized / peak - 1); }
   const startPoint = points.find(item => item.year === startYear) || points[0];
   const endPoint = points.find(item => item.year === endYear) || points[points.length - 1];
   const selectorLabel = tools.includes('stock') && tools.includes('etf') ? '市場指數／ETF例子' : tools.includes('etf') ? 'ETF例子' : '股票市場';
@@ -324,7 +324,7 @@ function scenario2Market(state, embedded = false) {
       <strong>歷史行完，我哋可以睇到結果；但如果今日開始，未來需要用錢嗰一年，結果又可唔可以預先知道？</strong>
       <p>歷史數據可以計算過去，但未來市場結果無法預先確定。</p>
     </section>`}
-    <details class="market-source"><summary>資料來源 ⓘ</summary><small>${esc(series?.primarySource?.name || '已核對的歷史資料')} · 資料期間 ${years[0] || '—'}–${years[years.length - 1] || '—'}</small></details>
+    <details class="market-source"><summary>資料來源 ⓘ</summary><small>${esc(series?.primarySource?.name || '已核對的歷史資料')} · 資料期間 ${marketDateLabel(years[0], series) || '—'}–${marketDateLabel(years[years.length - 1], series) || '—'}</small></details>
     <p class="history-disclosure">${esc(disclosure)}</p>
     ${!embedded && simulateMarketHistory({ seriesKey: activeKey, principal: state.session.marketPrincipal, startYear, endYear }).available ? scenario2ResourceBridge(state, mixed ? 'continue-market-to-maturity' : 'continue-scenario2-to-saving') : ''}
   </div>`;
