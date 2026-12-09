@@ -49,6 +49,13 @@ try:
    assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==4
    cards.nth(0).click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
    assert '而可以減少' in page.locator('.flow-body').inner_text()
+   if width == 390:
+    page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    page.locator('[data-edit-card="concern-inflation"][data-edit-part="headline"]').fill('自訂通脹顧慮')
+    page.locator('[data-edit-card="concerns-guide"][data-edit-part="headline"]').fill('自訂引導文字')
+    page.locator('[data-action="save-override"]').click()
+    assert '自訂通脹顧慮' in page.locator('.flow-body').inner_text()
+    assert '自訂引導文字' in page.locator('.flow-body').inner_text()
    page.locator('[data-action="continue-concerns"]').click()
    page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-concerns"]').click()
