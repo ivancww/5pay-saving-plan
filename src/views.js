@@ -175,7 +175,8 @@ const CONCERNS = [
 ];
 function concernsPage(state, official, overrides) {
   const selected = state.session.concerns || [];
-  const cards = CONCERNS.map(([key, title, note]) => {
+  const ordered = [...CONCERNS].sort((a, b) => { const rank = key => Number(pageContent(official, 'CONCERNS').find(item => item.content_id === `concern-${key}`)?.order) || CONCERNS.findIndex(item => item[0] === key) + 1; return rank(a[0]) - rank(b[0]); });
+  const cards = ordered.map(([key, title, note]) => {
     const id = `concern-${key}`;
     const row = pageContent(official, 'CONCERNS').find(item => item.content_id === id);
     const local = overrides.cards?.[id];
