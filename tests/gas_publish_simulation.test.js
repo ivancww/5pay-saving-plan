@@ -185,3 +185,32 @@ test('valid key/value metadata remains server-owned and is updated only by the s
   assert.match(result.last_updated, /^2026-|^20/);
   assert.notEqual(result.data.system.last_updated, undefined);
 });
+
+
+test('optional descriptions may be blank without weakening mandatory validation or authorization', () => {
+  const context = createContext(sheetData());
+  const before = get(context, 'bootstrap');
+  const data = editableData(before);
+  data.flow[0].subtitle = '';
+  data.page_content[0].subtext = '';
+  data.customer_view[0].subtitle = '';
+  const unauthorized = post(context, publishBody(data, before.data.revision, {adminSessionProof: 'bad'}));
+  assert.equal(unauthorized.success, false);
+  assert.match(unauthorized.error, /invalid session/);
+  assert.deepEqual(get(context, 'bootstrap').data.flow, before.data.flow);
+  const invalidTitle = structuredClone(data); invalidTitle.flow[0].title = '';
+  assert.match(post(context, publishBody(invalidTitle, before.data.revision)).error, /Invalid flow.title/);
+  const invalidHeadline = structuredClone(data); invalidHeadline.page_content[0].headline = '';
+  assert.match(post(context, publishBody(invalidHeadline, before.data.revision)).error, /Invalid page_content.headline/);
+  const invalidType = structuredClone(data); invalidType.flow[0].subtitle = 123;
+  assert.match(post(context, publishBody(invalidType, before.data.revision)).error, /Invalid flow.subtitle/);
+  const missing = structuredClone(data); delete missing.page_content[0].subtext;
+  assert.match(post(context, publishBody(missing, before.data.revision)).error, /Missing page_content.subtext/);
+  const long = structuredClone(data); long.page_content[0].subtext = 'a'.repeat(1001);
+  assert.match(post(context, publishBody(long, before.data.revision)).error, /Invalid page_content.subtext/);
+  const result = post(context, publishBody(data, before.data.revision));
+  assert.equal(result.success, true); assert.equal(result.read_after_write, true);
+  assert.equal(result.data.flow[0].subtitle, '');
+  assert.equal(result.data.page_content[0].subtext, '');
+  assert.equal(result.data.customer_view[0].subtitle, '');
+});

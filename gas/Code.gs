@@ -168,11 +168,11 @@ function validateDomainRow_(domain, row, index) {
   const text = (key, required, max) => { if (required && (typeof row[key] !== 'string' || !row[key].trim())) fail_(`Invalid ${domain}.${key} at row ${index + 1}`); if (row[key] !== undefined && (typeof row[key] !== 'string' || row[key].length > max)) fail_(`Invalid ${domain}.${key} at row ${index + 1}`); };
   const bool = key => { if (typeof row[key] !== 'boolean') fail_(`Invalid ${domain}.${key} at row ${index + 1}`); };
   const integer = (key, min) => { if (!Number.isInteger(row[key]) || row[key] < min) fail_(`Invalid ${domain}.${key} at row ${index + 1}`); };
-  if (domain === 'flow') { text('page_id', true, 20); text('page_type', true, 40); text('title', true, 500); text('subtitle', true, 1000); integer('order', 1); bool('enabled'); bool('skippable'); }
-  if (domain === 'page_content') { text('content_id', true, 40); text('page_id', true, 20); text('content_type', true, 60); text('headline', true, 500); text('subtext', true, 1000); text('action_key', true, 100); integer('order', 1); bool('enabled'); }
+  if (domain === 'flow') { text('page_id', true, 20); text('page_type', true, 40); text('title', true, 500); text('subtitle', false, 1000); integer('order', 1); bool('enabled'); bool('skippable'); }
+  if (domain === 'page_content') { text('content_id', true, 40); text('page_id', true, 20); text('content_type', true, 60); text('headline', true, 500); text('subtext', false, 1000); text('action_key', true, 100); integer('order', 1); bool('enabled'); }
   if (domain === 'routing') { text('route_id', true, 40); text('method_key', true, 100); text('reason_key', true, 100); text('visualization_type', true, 100); text('next_page', true, 20); bool('enabled'); }
   if (domain === 'current_methods') { text('method_key', true, 100); text('display_name', true, 200); text('model_type', true, 100); text('assumption_source', true, 100); text('future_rule', true, 100); text('visual_title', true, 500); bool('enabled'); }
-  if (domain === 'customer_view') { text('block_id', true, 40); text('block_type', true, 100); text('title', true, 500); text('subtitle', true, 1000); integer('order', 1); bool('enabled'); }
+  if (domain === 'customer_view') { text('block_id', true, 40); text('block_type', true, 100); text('title', true, 500); text('subtitle', false, 1000); integer('order', 1); bool('enabled'); }
   if (domain === 'withdrawal_strategies') {
     text('strategy_code', true, 100); text('display_name', true, 200); text('sheet_name', true, 40); integer('sort_order', 1); bool('enabled');
     if (!Object.prototype.hasOwnProperty.call(STRATEGY_SHEETS, row.strategy_code) || STRATEGY_SHEETS[row.strategy_code] !== row.sheet_name || !RETURN_SHEETS.includes(row.sheet_name)) fail_(`Invalid protected strategy mapping at row ${index + 1}`);
