@@ -184,7 +184,7 @@ function concernsPage(state, official, overrides) {
     return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-concern" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><span class="card-icon">${checked ? '✓' : '○'}</span><span><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><small>${esc(local?.subtext ?? row?.subtext ?? note)}</small></span></button>`;
   }).join('');
   const guide = pageContent(official, 'CONCERNS').find(item => item.content_id === 'concerns-guide');
-  return `<div class="conversation-grid">${cards}</div><p class="calculation-note">${esc(guide?.headline ?? '如果唔需要改變你現有嘅理財安排，而可以減少部分未來嘅不確定性，你會唔會想了解一下？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
+  return `<div class="conversation-grid">${cards}</div><p class="calculation-note" data-concerns-guide>${esc(overrides.cards?.['concerns-guide']?.headline ?? guide?.headline ?? '如果唔需要改變你現有嘅理財安排，而可以減少部分未來嘅不確定性，你會唔會想了解一下？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
 }
 function unifiedP3(state) {
   const session = state.session;
@@ -607,6 +607,7 @@ function unavailable(message) { return `<div class="ava-status ava-status--warni
 function renderEditPanel(app, state, page, title, subtitle) {
   const current = state.pageId;
   const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
+  if (current === 'CONCERNS') cards.push({id:'concerns-guide', headline:app.querySelector('[data-concerns-guide]')?.textContent || '', subtext:'', index:cards.length});
   const isLocal = current.startsWith('LOCAL_');
   const localPage = isLocal ? page : {};
   const type = localPage.page_type || 'content';
