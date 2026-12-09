@@ -393,7 +393,7 @@ function showMarketPoint(event) {
   const nodes = [...svg.querySelectorAll('[data-market-point-year]')];
   const point = nodes.reduce((best, item) => !best || Math.abs(Number(item.getAttribute('cx')) - x) < Math.abs(Number(best.getAttribute('cx')) - x) ? item : best, null);
   if (!point) return;
-  const series = normalizedMarketSeries(state.session.marketHistorySeries); const entry = series?.observations.find(item => item.year === chart.dataset.entry);
+  const series = normalizedMarketSeries(chart.dataset.series); const entry = series?.observations.find(item => item.year === chart.dataset.entry);
   const date = point.dataset.marketPointYear; const value = Number(point.dataset.value);
   const dateText = chart.dataset.frequency === 'monthly' && date.endsWith('-01') && date !== series?.dataThroughDate ? date.slice(0,7) : date;
   const change = entry?.value ? `${((value / entry.value - 1) * 100).toFixed(2)}%` : '—';
