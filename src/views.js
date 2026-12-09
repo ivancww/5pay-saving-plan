@@ -75,12 +75,12 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   if (state.customerView) { app.innerHTML = customerView(state, official, meta); return; }
   const page = official?.flow?.find(item => item.page_id === state.pageId) || { page_id: state.pageId, title: 'AVA Saving', subtitle: '' };
   const bondOnly = state.pageId === 'S2_MATURITY' && state.session.investmentTools?.includes('bond') && !state.session.investmentTools.includes('fixed_deposit');
-  const unifiedDefaults = {MINDSET:{title:'面對理財，你比較享受邊種感覺？',subtitle:''},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
+  const unifiedDefaults = {MINDSET:{title:'面對理財，你比較享受邊種感覺？',subtitle:''},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},CONCERNS:{title:'現有理財安排，你有冇以下顧慮？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
   // Only trust unified Sheet titles when the corresponding canonical choice rows
   // exist; older Official caches still contain the pre-unified P1–P4 copy.
   const officialUnified = official?.page_content?.some(item => item.content_id === 'unified-p1-cash' && item.enabled !== false);
   const fallbackHeading = unifiedDefaults[state.pageId] || null;
-  const stagedId = { MINDSET: 'MINDSET', P2: 'V113_PURPOSE' }[state.pageId];
+  const stagedId = { MINDSET: 'MINDSET', P2: 'V113_PURPOSE', CONCERNS: 'CONCERNS' }[state.pageId];
   const staged = official?.stagedFlow?.find(row => row.page_id === stagedId);
   let heading = scenarioHeading(state);
   if (state.session.scenario === 'unified') {
@@ -91,8 +91,8 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   const title = Object.prototype.hasOwnProperty.call(localPage, 'title') ? localPage.title : bondOnly ? '如果債券有到期日，下一步會點？' : heading?.title || page.title;
   const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle || page.subtitle;
   const synthetic = scenarioPage(state.pageId);
-  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ MINDSET:mindsetPage, P1:p1, P2:p2, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
-  const step = ['MINDSET', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'].indexOf(state.pageId);
+  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
+  const step = ['MINDSET', 'P1', 'P2', 'CONCERNS', 'P3', 'P4', 'P5', 'P6', 'P7'].indexOf(state.pageId);
   const displayId = state.session.scenario === 'unified' && step >= 0 ? `P${step + 1}` : page.page_id;
   app.innerHTML = `<div class="front-wrap" data-ava-mode="${state.mode}">
     ${state.history.length ? '<div class="page-control-row"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
@@ -166,6 +166,24 @@ function unifiedChoices(state, official, overrides, pageId) {
     return `<button class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="${pageId === 'P1' ? 'toggle-unified-tool' : 'select-unified-purpose'}" data-value="${key}" data-card-id="${id}" aria-pressed="${checked}" type="button"><span class="card-icon" aria-hidden="true">${checked ? '✓' : '○'}</span><span><strong>${esc(title)}</strong></span></button>`;
   }).join('');
   return `<div class="conversation-grid">${options}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="${pageId === 'P1' ? 'continue-unified-tools' : 'continue-unified-purpose'}" type="button" ${selected.length ? '' : 'disabled'}>${pageId === 'P1' ? '繼續 →' : '繼續下一步 →'}</button></div>`;
+}
+const CONCERNS = [
+  ['inflation','錢越使越唔值錢','通脹持續，積蓄嘅購買力逐漸下降。'],
+  ['market','投資市場波動大','資產價值上落，可能影響未來部署。'],
+  ['deposit','定期息口不斷改變','本金有保障，每次到期都要花時間比較息口及重新安排。'],
+  ['income','未來收入欠缺預算','有一定積蓄，未能預計將來有幾多錢可以用。']
+];
+function concernsPage(state, official, overrides) {
+  const selected = state.session.concerns || [];
+  const cards = CONCERNS.map(([key, title, note]) => {
+    const id = `concern-${key}`;
+    const row = pageContent(official, 'CONCERNS').find(item => item.content_id === id);
+    const local = overrides.cards?.[id];
+    const checked = selected.includes(key);
+    return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-concern" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><span class="card-icon">${checked ? '✓' : '○'}</span><span><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><small>${esc(local?.subtext ?? row?.subtext ?? note)}</small></span></button>`;
+  }).join('');
+  const guide = pageContent(official, 'CONCERNS').find(item => item.content_id === 'concerns-guide');
+  return `<div class="conversation-grid">${cards}</div><p class="calculation-note">${esc(guide?.headline ?? '如果唔需要改變你現有嘅理財安排，而可以減少部分未來嘅不確定性，你會唔會想了解一下？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
 }
 function unifiedP3(state) {
   const session = state.session;
@@ -587,7 +605,7 @@ function customerView(state, official, meta) {
 function unavailable(message) { return `<div class="ava-status ava-status--warning">${esc(message)}</div>`; }
 function renderEditPanel(app, state, page, title, subtitle) {
   const current = state.pageId;
-  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
+  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
   const isLocal = current.startsWith('LOCAL_');
   const localPage = isLocal ? page : {};
   const type = localPage.page_type || 'content';
