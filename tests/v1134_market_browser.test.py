@@ -48,6 +48,14 @@ try:
     assert f'{closing:,.10g}' in tip or format(closing,',') in tip,tip
     assert f'{(closing/initial-1)*100:.2f}%' in tip,tip
     assert page.locator('[data-crosshair]').evaluate('(e)=>!e.hasAttribute("hidden")')
+    cdp=ctx.new_cdp_session(page);box=chart.bounding_box(); y=box['y']+box['height']*.55
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']*.15,'y':y}]})
+    before=page.locator('[data-crosshair]').get_attribute('x1')
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':box['x']+box['width']*.75,'y':y}]})
+    after=page.locator('[data-crosshair]').get_attribute('x1')
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    assert before!=after, 'horizontal touch drag should move the crosshair'
+    cdp.detach()
     expected=round(100000*closing/initial)
     assert f'{expected:,}' in page.locator('[data-market-result]').inner_text()
     page.locator('[data-action="market-view-full"]').click();assert points.count()==len(data)
