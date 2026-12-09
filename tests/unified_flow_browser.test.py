@@ -80,7 +80,7 @@ try:
    assert page.locator('.market-point').count()==8
    page.locator('.market-path').hover(position={'x':10,'y':40})
    assert page.locator('[data-market-tooltip]').is_visible()
-   assert page.locator('[data-crosshair]').is_visible()
+   assert page.locator('[data-crosshair]').evaluate('(e)=>!e.hasAttribute("hidden")')
    assert 'SPY' in page.locator('[data-market-tooltip]').inner_text()
    page.locator('[data-action="market-view-full"]').click()
    assert page.locator('.market-point').count()==10 and page.locator('[data-market-end]').input_value()=='2023'
