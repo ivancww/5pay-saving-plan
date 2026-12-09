@@ -269,6 +269,8 @@ app.addEventListener('click', event => {
   if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : 'P3'); }
   if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
   if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, scenarioRoute(official, 'concerns_to_inputs'));
+  if (action === 'market-view-full') state.session.marketChartView = 'full';
+  if (action === 'market-view-period') state.session.marketChartView = 'period';
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
   if (action === 'continue-investment-tools' && state.pageId === 'S2_TOOLS') {
     const path = investmentPath(state.session.investmentTools);
@@ -277,8 +279,7 @@ app.addEventListener('click', event => {
   if (action === 'select-market-history-series' && (state.pageId === 'S2_MARKET' || (state.pageId === 'P3' && state.session.scenario === 'unified')) && SCENARIO2_MARKET_HISTORY[control.dataset.value]) {
     state.session.marketHistorySeries = control.dataset.value;
     const series = normalizedMarketSeries(control.dataset.value);
-    state.session.marketStartYear = series?.observations[0]?.year || null;
-    state.session.marketEndYear = series?.observations.at(-1)?.year || null;
+    for (const key of ['marketStartYear','marketEndYear']) { const previous = String(state.session[key] || ''); const rows = series?.observations || []; const match = rows.find(item => item.year === previous) || rows.find(item => item.year.slice(0,7) === previous.slice(0,7)); if (match) state.session[key] = match.year; }
   }
   if (action === 'select-market-history-year' && state.pageId === 'S2_MARKET' && /^20\d{2}$/.test(control.dataset.value)) state.session.marketHistoryYear = control.dataset.value;
   if (action === 'select-market-response' && state.pageId === 'S2_MARKET' && ['hold', 'reduce', 'wait'].includes(control.dataset.value)) state.session.marketResponse = control.dataset.value;
@@ -378,11 +379,30 @@ app.addEventListener('click', event => {
 app.addEventListener('change', event => {
   if (event.target.matches('[data-market-start]')) state.session.marketStartYear = event.target.value;
   if (event.target.matches('[data-market-end]')) state.session.marketEndYear = event.target.value;
-  if (event.target.matches('[data-market-start], [data-market-end]') && (state.pageId === 'S2_MARKET' || (state.pageId === 'P3' && state.session.scenario === 'unified'))) updateMarketSimulatorLive();
+  if (event.target.matches('[data-market-start], [data-market-end]') && (state.pageId === 'S2_MARKET' || (state.pageId === 'P3' && state.session.scenario === 'unified'))) { state.session.marketChartView = 'period'; draw(); }
   if (entryMode === ENTRY_MODES.admin && event.target.matches('[data-admin-record-select]')) {
     switchAdminRecord(app, event.target.dataset.adminRecordSelect, event.target.value);
   }
 });
+
+
+function showMarketPoint(event) {
+  const chart = event.target.closest('[data-market-chart]'); if (!chart) return;
+  const svg = chart.querySelector('svg'); const box = svg.getBoundingClientRect();
+  const x = Math.max(0, Math.min(600, (event.clientX - box.left) / box.width * 600));
+  const nodes = [...svg.querySelectorAll('[data-market-point-year]')];
+  const point = nodes.reduce((best, item) => !best || Math.abs(Number(item.getAttribute('cx')) - x) < Math.abs(Number(best.getAttribute('cx')) - x) ? item : best, null);
+  if (!point) return;
+  const series = normalizedMarketSeries(state.session.marketHistorySeries); const entry = series?.observations.find(item => item.year === chart.dataset.entry);
+  const date = point.dataset.marketPointYear; const value = Number(point.dataset.value);
+  const dateText = chart.dataset.frequency === 'monthly' && date.endsWith('-01') && date !== series?.dataThroughDate ? `${date.slice(0,7)}（實際交易日未提供）` : date;
+  const change = entry?.value ? `${((value / entry.value - 1) * 100).toFixed(2)}%` : '—';
+  const tip = chart.querySelector('[data-market-tooltip]'); tip.textContent = `${dateText} · ${chart.dataset.label} · ${value.toLocaleString('en-US')} · ${change}`; tip.hidden = false;
+  const half = tip.offsetWidth / 2; const px = Number(point.getAttribute('cx')) / 600 * box.width; tip.style.left = `${Math.max(half, Math.min(box.width - half, px))}px`;
+  const cross = chart.querySelector('[data-crosshair]'); cross.hidden = false; cross.setAttribute('x1',point.getAttribute('cx')); cross.setAttribute('x2',point.getAttribute('cx'));
+}
+app.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || event.buttons) showMarketPoint(event); });
+app.addEventListener('pointerdown', showMarketPoint);
 
 app.addEventListener('keydown', event => {
   if (entryMode === ENTRY_MODES.admin) handleAdminTabKeydown(app, event);

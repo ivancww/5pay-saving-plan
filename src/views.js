@@ -269,8 +269,11 @@ function scenario2Market(state, embedded = false) {
   if (!series) {
     return `<div class="visual-stage" data-market-simulator><div class="history-series-tabs market-selector" role="tablist" aria-label="市場指數／ETF例子">${keys.map(key => `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`).join('')}</div><p role="status">${esc(SCENARIO2_MARKET_HISTORY[activeKey]?.shortLabel || '市場')} 歷史資料暫未取得。</p></div>`;
   }
-  const values = series?.observations || [];
-  const chartValues = marketChartObservations(series);
+  const allValues = series?.observations || [];
+  const period = state.session.marketChartView === 'period' && startYear && endYear && startYear < endYear;
+  const filtered = period ? allValues.filter(item => item.year >= startYear && item.year <= endYear) : allValues;
+  const values = filtered.length ? filtered : allValues;
+  const chartValues = period ? values : marketChartObservations(series);
   const chartDates = new Set(chartValues.map(item => item.year));
   const min = Math.min(...values.map(item => item.normalized));
   const max = Math.max(...values.map(item => item.normalized));
@@ -299,12 +302,15 @@ function scenario2Market(state, embedded = false) {
     <div class="history-series-tabs market-selector" role="tablist" aria-label="${esc(selectorLabel)}">
       ${keys.map(key => { const item = normalizedMarketSeries(key); return `<button class="year-chip ${key === activeKey ? 'is-selected' : ''}" data-action="select-market-history-series" data-value="${key}" type="button" role="tab" aria-selected="${key === activeKey}">${esc(item?.shortLabel || SCENARIO2_MARKET_HISTORY[key]?.shortLabel || key)}</button>`; }).join('')}
     </div>
-    <svg class="market-path market-path--compact" viewBox="0 0 600 120" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
+    <div class="market-view-controls"><button type="button" data-action="market-view-full" aria-pressed="${!period}">完整走勢</button><button type="button" data-action="market-view-period" aria-pressed="${!!period}">參與期間</button></div>
+    <div class="market-chart-wrap" data-market-chart data-entry="${esc(startYear)}" data-label="${esc(series.label)}" data-frequency="${esc(series.frequency || 'annual')}"><div class="market-tooltip" data-market-tooltip hidden></div><svg class="market-path market-path--compact" viewBox="0 0 600 120" role="img" aria-label="${esc(series?.label || '市場歷史走勢')}：以起點等於100">
+      ${startPoint && endPoint ? `<rect class="market-selection" x="${Math.min(Number(startPoint.x),Number(endPoint.x))}" y="10" width="${Math.abs(Number(endPoint.x)-Number(startPoint.x))}" height="100"/>` : ''}
       <polyline class="market-path__line" points="${points.filter(point => chartDates.has(point.year)).map(point => `${point.x},${point.y}`).join(' ')}"/>
-      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" cx="${point.x}" cy="${point.y}" r="${chartDates.has(point.year) ? 3.5 : 0}"/>`).join('')}
+      ${points.map(point => `<circle class="market-point" data-market-point-year="${point.year}" data-value="${point.value}" cx="${point.x}" cy="${point.y}" r="${chartDates.has(point.year) ? 3.5 : 0}"/>`).join('')}
       <circle class="market-marker market-marker--start" data-market-marker="start" cx="${startPoint?.x || 28}" cy="${startPoint?.y || 106}" r="6"/>
       <circle class="market-marker market-marker--end" data-market-marker="end" cx="${endPoint?.x || 572}" cy="${endPoint?.y || 106}" r="6"/>
-    </svg>
+      <line data-crosshair x1="0" x2="0" y1="8" y2="110" hidden/>
+    </svg></div>
     ${embedded && series.frequency !== 'monthly' && volatility != null ? `<p class="p4-small-caveat">歷史年變化波幅（標準差）${(volatility * 100).toFixed(1)}%；年末觀察最大跌幅 ${(drawdown * 100).toFixed(1)}%。只按現有年度觀察計算，不包括年內高低位。</p>` : ''}
     ${embedded ? `<details data-optional="market-simulator" ${state.session.optionalOpen?.['market-simulator'] ? 'open' : ''}><summary>歷史模擬（可選）</summary>` : ''}<div class="market-simulator-controls">
       <label class="ava-label">本金<div class="money-input"><span>HK$</span><input data-market-principal data-money-input inputmode="numeric" type="text" value="${inputMoney(state.session.marketPrincipal)}" placeholder="100000"></div></label>
