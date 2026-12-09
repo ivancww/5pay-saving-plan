@@ -42,6 +42,23 @@ try:
    page.locator('[data-action="continue-unified-purpose"]').click()
    page.locator('[data-action="back"]').click(); assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-unified-purpose"]').click()
+   assert page.locator('#page-title').inner_text() == '現有理財安排，你有冇以下顧慮？'
+   assert page.locator('[data-action="continue-concerns"]').is_enabled()
+   cards=page.locator('[data-action="toggle-concern"]'); assert cards.count()==4
+   for i in range(4): cards.nth(i).click()
+   assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==4
+   cards.nth(0).click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
+   assert '而可以減少' in page.locator('.flow-body').inner_text()
+   if width == 390:
+    page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    page.locator('[data-edit-card="concern-inflation"][data-edit-part="headline"]').fill('自訂通脹顧慮')
+    page.locator('[data-edit-card="concerns-guide"][data-edit-part="headline"]').fill('自訂引導文字')
+    page.locator('[data-action="save-override"]').click()
+    assert '自訂通脹顧慮' in page.locator('.flow-body').inner_text()
+    assert '自訂引導文字' in page.locator('.flow-body').inner_text()
+   page.locator('[data-action="continue-concerns"]').click()
+   page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-concerns"]').click()
    assert page.locator('#page-title').inner_text() == '如果將時間加落去呢？'
    for key in ['fixed_deposit','market']: assert page.locator(f'details[data-optional="{key}"]').evaluate('(e)=>e.open')
    for instrument in ['hsi','tracker2800','spy']:
@@ -102,7 +119,7 @@ try:
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
   page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="toggle-mindset"]').first.click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
-  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click()
+  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click()
   assert not page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
   page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
   assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>!e.open')
@@ -123,7 +140,7 @@ try:
   page.locator('[data-action="back"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
   page.locator('[data-action="back"]').click(); page.locator('[data-action="back"]').click(); assert page.locator('#annual-contribution').input_value()=='50,000'
   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
-  for step in ['P7','P8']:
+  for step in ['P8','P9']:
    page.locator('[data-action="next"]').click()
    assert page.locator('.eyebrow').inner_text().startswith(step)
   ctx.close(); browser.close()

@@ -9,6 +9,7 @@ export const MINDSETS = [
 ];
 
 export const SCENARIO_FLOW = Object.freeze([
+  { page_id: 'CONCERNS', order: 2.5, page_type: 'conversation', title: '現有理財安排，你有冇以下顧慮？', subtitle: '', enabled: true },
   { page_id: 'MINDSET', order: 0.5, page_type: 'conversation', title: '面對理財，你比較享受邊種感覺？', subtitle: '', enabled: true },
   { page_id: 'START', order: 0, page_type: 'scenario', title: '而家想由邊度開始？', subtitle: '揀一個最接近你而家情況的選項。', enabled: true },
   { page_id: 'S2_TOOLS', order: 1.02, page_type: 'scenario', title: '你而家用緊邊啲工具？', subtitle: '可以揀多過一項。', enabled: true },
@@ -51,7 +52,7 @@ export function investmentPath(selected) {
 }
 
 const NEXT = Object.freeze({
-  mindset_to_tools: 'P1', scenario1: 'P1', scenario2: 'S2_TOOLS', scenario3: 'S3_GOALS',
+  concerns_to_inputs: 'P3', mindset_to_tools: 'P1', scenario1: 'P1', scenario2: 'S2_TOOLS', scenario3: 'S3_GOALS',
   scenario2_market: 'S2_MARKET', scenario2_maturity: 'S2_MATURITY', scenario2_mixed: 'S2_MIXED',
   scenario2_to_saving: 'P3', scenario3_goals: 'S3_TRADEOFF', scenario3_to_saving: 'P2'
 });

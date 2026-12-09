@@ -57,3 +57,6 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: Unified customer flow browser regression
         run: python3 tests/unified_flow_browser.test.py
+
+      - name: Live GAS and offline browser integration
+        run: python3 tests/v1133_live_browser.test.py

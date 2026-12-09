@@ -118,7 +118,7 @@ function nextPage() {
   }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
-  const next = flow.slice(current + 1).find(page => page.enabled !== false && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
+  const next = flow.slice(current + 1).find(page => page.enabled !== false && (page.page_id !== 'CONCERNS' || state.session.scenario === 'unified') && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
   if (next) goTo(state, next.page_id);
   draw();
 }
@@ -266,7 +266,9 @@ app.addEventListener('click', event => {
   if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
     toggleUnifiedPurpose(state.session, control.dataset.value);
   }
-  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) goTo(state, 'P3');
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : 'P3'); }
+  if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
+  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, scenarioRoute(official, 'concerns_to_inputs'));
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
   if (action === 'continue-investment-tools' && state.pageId === 'S2_TOOLS') {
     const path = investmentPath(state.session.investmentTools);

@@ -25,7 +25,7 @@ export function normalize(payload, version = {}) {
   return {
     ...data,
     revision,
-    stagedFlow: data.stagedFlow || (data.flow || []).filter(page => ['MINDSET', 'V113_PURPOSE'].includes(page.page_id) && page.enabled === false),
+    stagedFlow: data.stagedFlow || (data.flow || []).filter(page => ['MINDSET', 'V113_PURPOSE', 'CONCERNS'].includes(page.page_id) && page.enabled === false),
     version: { ...versionInfo, revision },
     flow: (data.flow || []).filter(page => page.enabled !== false).sort((a, b) => a.order - b.order),
     page_content: (data.page_content || []).filter(item => item.enabled !== false).sort((a, b) => a.order - b.order),
