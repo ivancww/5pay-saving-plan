@@ -60,3 +60,6 @@ jobs:
 
       - name: Live GAS and offline browser integration
         run: python3 tests/v1133_live_browser.test.py
+
+      - name: Monthly market chart browser integration
+        run: python3 tests/v1134_market_browser.test.py

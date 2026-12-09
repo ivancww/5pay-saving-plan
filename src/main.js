@@ -395,7 +395,7 @@ function showMarketPoint(event) {
   if (!point) return;
   const series = normalizedMarketSeries(state.session.marketHistorySeries); const entry = series?.observations.find(item => item.year === chart.dataset.entry);
   const date = point.dataset.marketPointYear; const value = Number(point.dataset.value);
-  const dateText = chart.dataset.frequency === 'monthly' && date.endsWith('-01') && date !== series?.dataThroughDate ? `${date.slice(0,7)}（實際交易日未提供）` : date;
+  const dateText = chart.dataset.frequency === 'monthly' && date.endsWith('-01') && date !== series?.dataThroughDate ? date.slice(0,7) : date;
   const change = entry?.value ? `${((value / entry.value - 1) * 100).toFixed(2)}%` : '—';
   const tip = chart.querySelector('[data-market-tooltip]'); tip.textContent = `${dateText} · ${chart.dataset.label} · ${chart.dataset.valueLabel} ${value.toLocaleString('en-US')} · ${change}`; tip.hidden = false;
   const half = tip.offsetWidth / 2; const px = Number(point.getAttribute('cx')) / 600 * box.width; tip.style.left = `${Math.max(half, Math.min(box.width - half, px))}px`;
