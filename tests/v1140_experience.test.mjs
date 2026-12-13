@@ -18,3 +18,9 @@ assert.match(gapResult({targetMonthly:30000,existingMonthly:10000}),/HK\$ 240,00
 assert.match(gapResult({targetMonthly:30000,existingMonthly:40000}),/已達到期望/);
 s.pageId='GAP'; render(app,s,official);assert.equal((app.innerHTML.match(/gap-track/g)||[]).length,2);assert.doesNotMatch(app.innerHTML,/\.webp|\.svg/);
 console.log('Lifestyle assets, state navigation and unknown-aware income comparison passed');
+const { targetAgeInvalid } = await import('../src/state.js');
+assert.equal(targetAgeInvalid({targetAge:null,currentAge:40}),false);
+assert.equal(targetAgeInvalid({targetAge:35,currentAge:null}),false);
+assert.equal(targetAgeInvalid({targetAge:35,currentAge:40}),true);
+assert.equal(targetAgeInvalid({targetAge:40,currentAge:40}),false);
+assert.equal(targetAgeInvalid({targetAge:121,currentAge:40}),true);

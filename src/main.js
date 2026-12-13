@@ -1,5 +1,5 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
-import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom } from './state.js';
+import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView } from './pdf.js';
 import { gapResult, marketSimulatorResult, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
@@ -111,6 +111,7 @@ function collectEditedOverrides(base) {
   return next;
 }
 function nextPage() {
+  if (state.pageId === 'P3' && targetAgeInvalid(state.session)) { state.session.targetAgeError = true; draw(); return; }
   if (state.pageId === 'P3' && getCustomerAge(state) == null) {
     state.session.ageError = true;
     draw();
@@ -218,6 +219,7 @@ app.addEventListener('input', event => {
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);
   updateField(target);
+  if (state.pageId === 'MINDSET' && target.dataset.field === 'targetAge') { const node = app.querySelector('[data-age-timeline]'); if (node) node.textContent = `${state.session.currentAge ?? '目前年齡未輸入'} → ${state.session.targetAge ?? '目標年齡未輸入'}`; }
   if (state.pageId === 'GAP') { const result = app.querySelector('[data-gap-result]'); if (result) result.innerHTML = gapResult(state.session, official, previewOverrides || overrides); }
   if (p3Editing) { updateP3Live(); return; }
   if (p5Editing) { updateP5Live(); return; }
@@ -256,7 +258,7 @@ app.addEventListener('click', event => {
   if (action === 'continue-gap' && state.pageId === 'GAP') goTo(state, scenarioRoute(official, 'v114_gap_to_inputs'));
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
-    if (action === 'continue-mindset' && state.session.mindsets?.length) goTo(state, scenarioRoute(official, 'mindset_to_tools'));
+    if (action === 'continue-mindset' && state.session.mindsets?.length) { state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.targetAgeError) goTo(state, scenarioRoute(official, 'mindset_to_tools')); }
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;

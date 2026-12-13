@@ -202,3 +202,11 @@ export function selectPhaseWithdrawalYear(session, phaseId, policyYear, official
   phase.withdrawalPolicyYear = year;
   session.savingPhases = phases.map(({ id, annualContribution, strategyCode, withdrawalPolicyYear }) => ({ id, annualContribution, strategyCode, withdrawalPolicyYear }));
 }
+
+export function targetAgeInvalid(session = {}) {
+  const value = session.targetAge;
+  if (value == null || value === '') return false;
+  const target = Number(value);
+  const current = session.currentAge == null || session.currentAge === '' ? null : Number(session.currentAge);
+  return !Number.isInteger(target) || target < 0 || target > 120 || (Number.isInteger(current) && target < current);
+}
