@@ -72,15 +72,15 @@ export function getExistingResourceFutureValue(current) {
 
 
 export function render(app, state, official, overrides = {}, meta = {}) {
-  if (state.customerView) { app.innerHTML = customerView(state, official, meta); return; }
+  if (state.customerView) { app.innerHTML = customerView(state, official, meta, overrides); return; }
   const page = official?.flow?.find(item => item.page_id === state.pageId) || { page_id: state.pageId, title: 'AVA Saving', subtitle: '' };
   const bondOnly = state.pageId === 'S2_MATURITY' && state.session.investmentTools?.includes('bond') && !state.session.investmentTools.includes('fixed_deposit');
-  const unifiedDefaults = {MINDSET:{title:'面對理財，你比較享受邊種感覺？',subtitle:''},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},CONCERNS:{title:'現有理財安排，你有冇以下顧慮？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
+  const unifiedDefaults = {LIFESTYLE:{title:'理想生活',subtitle:''},GAP:{title:'現實與期望落差',subtitle:''},MINDSET:{title:'面對理財，你比較享受邊種感覺？',subtitle:''},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},CONCERNS:{title:'現有理財安排，你有冇以下顧慮？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
   // Only trust unified Sheet titles when the corresponding canonical choice rows
   // exist; older Official caches still contain the pre-unified P1–P4 copy.
   const officialUnified = official?.page_content?.some(item => item.content_id === 'unified-p1-cash' && item.enabled !== false);
   const fallbackHeading = unifiedDefaults[state.pageId] || null;
-  const stagedId = { MINDSET: 'MINDSET', P2: 'V113_PURPOSE', CONCERNS: 'CONCERNS' }[state.pageId];
+  const stagedId = { LIFESTYLE: 'LIFESTYLE', GAP: 'GAP', MINDSET: 'MINDSET', P2: 'V113_PURPOSE', CONCERNS: 'CONCERNS' }[state.pageId];
   const staged = official?.stagedFlow?.find(row => row.page_id === stagedId);
   let heading = scenarioHeading(state);
   if (state.session.scenario === 'unified') {
@@ -91,8 +91,8 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   const title = Object.prototype.hasOwnProperty.call(localPage, 'title') ? localPage.title : bondOnly ? '如果債券有到期日，下一步會點？' : heading?.title || page.title;
   const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle || page.subtitle;
   const synthetic = scenarioPage(state.pageId);
-  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
-  const step = ['MINDSET', 'P1', 'P2', 'CONCERNS', 'P3', 'P4', 'P5', 'P6', 'P7'].indexOf(state.pageId);
+  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ LIFESTYLE:lifestylePage, GAP:gapPage, MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
+  const step = ['LIFESTYLE', 'MINDSET', 'P1', 'P2', 'CONCERNS', 'GAP', 'P3', 'P4', 'P5', 'P6', 'P7'].indexOf(state.pageId);
   const displayId = state.session.scenario === 'unified' && step >= 0 ? `P${step + 1}` : page.page_id;
   app.innerHTML = `<div class="front-wrap" data-ava-mode="${state.mode}">
     ${state.history.length ? '<div class="page-control-row"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
@@ -138,6 +138,33 @@ function start(state, official) {
   }).join('')}</div><p class="quiet-note">你可以先講，我哋只係用呢個選擇幫手接住之後嘅畫面。</p>`;
 }
 
+const LIFESTYLES = [
+  ['enjoy','享受生活'], ['work','工作自主'], ['family','照顧家人'], ['future','安心未來']
+];
+function lifestylePage(state, official, overrides) {
+  const selected = state.session.lifestyles || [];
+  const cards = [...LIFESTYLES].sort((a,b) => { const rank = key => Number(pageContent(official, 'LIFESTYLE').find(item => item.content_id === `lifestyle-${key}`)?.order) || LIFESTYLES.findIndex(item => item[0] === key) + 1; return rank(a[0]) - rank(b[0]); }).map(([key, label]) => {
+    const id = `lifestyle-${key}`;
+    const row = pageContent(official, 'LIFESTYLE').find(item => item.content_id === id);
+    const title = overrides.cards?.[id]?.headline ?? row?.headline ?? label;
+    const checked = selected.includes(key);
+    return `<button class="lifestyle-card ${checked ? 'is-selected' : ''}" data-action="toggle-lifestyle" data-value="${key}" data-card-id="${id}" aria-pressed="${checked}" type="button"><img src="./assets/lifestyle-${key}.webp" alt="" loading="eager"><span><strong>${esc(title)}</strong><i aria-hidden="true">${checked ? '✓' : '○'}</i></span></button>`;
+  }).join('');
+  return `<div class="lifestyle-grid">${cards}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-lifestyle" type="button">繼續下一步 →</button></div>`;
+}
+export function gapResult(session) {
+  const target = normalizeMoneyValue(session.targetMonthly), existing = normalizeMoneyValue(session.existingMonthly);
+  const max = Math.max(target ?? 0, existing ?? 0, 1);
+  const line = (label, amount, cls) => `<div class="gap-label"><span>${label}</span><strong>${amount == null ? '未知道' : money(amount)}</strong></div><div class="gap-track"><span class="gap-fill ${cls}" style="width:${amount == null ? 0 : Math.min(100, amount / max * 100)}%"></span></div>`;
+  let result = '輸入期望收入及現有安排預計收入，了解兩者差額。';
+  if (target != null && existing == null) result = '現有安排收入未知道，暫時未能計算差額。';
+  if (target != null && existing != null) { const d = target - existing; result = d > 0 ? `每月相差 ${money(d)} · 每年相差 ${money(d * 12)}` : `現有安排已達到期望${d < 0 ? `，每月多 ${money(-d)} · 每年多 ${money(-d * 12)}` : ''}。`; }
+  return `${line('期望每月收入',target,'gap-target')}${line('現有安排預計每月收入',existing,'gap-existing')}<p class="gap-result" aria-live="polite">${result}</p><p class="calculation-note">以上是你輸入的期望和估計，並非產品保證或預測收益。</p>`;
+}
+function gapPage(state) {
+  return `<div class="gap-inputs"><label class="ava-label">期望未來每月收入<div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label><label class="ava-label">現有安排預計每月收入（唔知道可留空）<div class="money-input"><span>HK$</span><input data-field="existingMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.existingMonthly)}"></div></label></div><div class="gap-comparison" data-gap-result>${gapResult(state.session)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-gap" type="button">繼續下一步 →</button></div>`;
+}
+
 function mindsetPage(state, official, overrides) {
   const selected = state.session.mindsets || [];
   const cards = MINDSETS.map(([key, title, note]) => {
@@ -147,7 +174,7 @@ function mindsetPage(state, official, overrides) {
     const checked = selected.includes(key);
     return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-mindset" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><span><strong>${esc(local?.headline ?? card?.headline ?? title)}</strong><small>${esc(local?.subtext ?? card?.subtext ?? note)}</small></span></button>`;
   });
-  return `<div class="conversation-grid">${cards.join('')}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset" ${selected.length ? '' : 'disabled'}>繼續 →</button></div>`;
+  return `<h2>未來期望</h2><div class="future-fields"><label class="ava-label">希望實現嘅年齡<input class="ava-input" type="number" min="0" max="120" data-field="targetAge" value="${esc(state.session.targetAge ?? '')}"></label><label class="ava-label">對你有咩特別意義？<input class="ava-input" data-field="goalReason" value="${esc(state.session.goalReason ?? '')}"></label></div><div class="conversation-grid">${cards.join('')}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset" ${selected.length ? '' : 'disabled'}>繼續 →</button></div>`;
 }
 
 const UNIFIED_CHOICES = {
@@ -181,7 +208,7 @@ function concernsPage(state, official, overrides) {
     const row = pageContent(official, 'CONCERNS').find(item => item.content_id === id);
     const local = overrides.cards?.[id];
     const checked = selected.includes(key);
-    return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-concern" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><span class="card-icon">${checked ? '✓' : '○'}</span><span><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><small>${esc(local?.subtext ?? row?.subtext ?? note)}</small></span></button>`;
+    return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-concern" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><img class="concern-icon" src="./assets/concern-${key}.svg" alt=""><span><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><small>${esc(local?.subtext ?? row?.subtext ?? note)}</small></span></button>`;
   }).join('');
   const guide = pageContent(official, 'CONCERNS').find(item => item.content_id === 'concerns-guide');
   return `<div class="conversation-grid">${cards}</div><p class="calculation-note" data-concerns-guide>${esc(overrides.cards?.['concerns-guide']?.headline ?? guide?.headline ?? '如果唔需要改變你現有嘅理財安排，而可以減少部分未來嘅不確定性，你會唔會想了解一下？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
@@ -590,7 +617,7 @@ function withdrawalMetrics(result, combined = true) {
 
 function combinedWithdrawalMetrics(result) { return withdrawalMetrics(result); }
 
-function customerView(state, official, meta) {
+function customerView(state, official, meta, overrides = {}) {
   const { phases, result } = withdrawalPortfolio(state.session, official);
   const method = official.current_methods?.find(x => x.method_key === state.session.currentMethod)?.display_name || '現有安排';
   const scenario = state.session.scenario;
@@ -608,13 +635,15 @@ function customerView(state, official, meta) {
   }).join('');
   const summary = phases.length > 1 ? `<h2>整體效果</h2><p class="calculation-note">按以上各期目前選擇合計</p>${combinedWithdrawalMetrics(result)}` : '';
 
-  return `<div class="customer-view" data-ava-mode="presentation"><div class="presentation-label">Customer Presentation · ${meta.stale ? '離線快取資料' : 'AVA Saving'}</div><h1>${scenario === 'scenario3' ? '你重視的方向' : '現有方法'} ＋ 新增安排<br><span>＝ 新嘅整體資源畫面</span></h1><p class="presentation-lead">${lead}</p><div class="customer-grid"><div class="customer-block"><span>${contextLabel}</span><strong>${context}</strong><small>${contextNote}</small></div><div class="customer-block customer-block--accent"><span>複利儲蓄安排 · ${phases.length} 期</span><strong>${result.available ? money(result.remainingValue) : '—'}</strong><small>${result.available ? `${phases.length}期合計戶口價值 · 按各期目前使用設定` : esc(result.message)}</small></div><div class="customer-block customer-block--phases"><span>各期供款安排</span>${contributions}${phases.length > 1 ? `<div class="customer-contribution-total"><span>合計供款</span><strong>${money(result.totalContribution)}</strong></div>` : ''}</div><div class="customer-block customer-block--phases"><span>各期使用安排</span>${arrangement}</div></div>${summary}<p class="disclosure">以上複利儲蓄安排數字按各期現有官方資料計算；客戶輸入的現有方法及任何假設會清楚分開展示。資料版本：${esc(official.version?.data_version || '未提供')}；生成日期：${generatedAt}。</p><div class="actions presentation-actions customer-summary-actions" data-summary-actions="right"><button class="ava-button ava-button--primary" data-action="print" type="button">匯出客戶頁 PDF</button><button class="ava-button ava-button--secondary" data-action="close-customer" type="button">返回對話</button></div></div>`;
+  const lifestyleSummary = LIFESTYLES.filter(([key]) => (state.session.lifestyles || []).includes(key)).map(([key,label]) => `<figure><img src="./assets/lifestyle-${key}.webp" alt=""><figcaption>${esc(overrides.cards?.[`lifestyle-${key}`]?.headline ?? pageContent(official, 'LIFESTYLE').find(row => row.content_id === `lifestyle-${key}`)?.headline ?? label)}</figcaption></figure>`).join('');
+  const personal = `<section class="customer-personal"><h2>你期望嘅生活</h2><div class="summary-lifestyles">${lifestyleSummary}</div><p>目標年齡：${esc(state.session.targetAge || '未填寫')} · 期望每月收入：${money(state.session.targetMonthly)}</p>${state.session.goalReason ? `<p>${esc(state.session.goalReason)}</p>` : ''}<p class="calculation-note">以上屬個人期望；以下為現有資料計算的安排，並非保證達成目標。保證與非保證利益請以正式產品文件為準。</p></section>`;
+  return `<div class="customer-view" data-ava-mode="presentation">${personal}<div class="presentation-label">Customer Presentation · ${meta.stale ? '離線快取資料' : 'AVA Saving'}</div><h1>${scenario === 'scenario3' ? '你重視的方向' : '現有方法'} ＋ 新增安排<br><span>＝ 新嘅整體資源畫面</span></h1><p class="presentation-lead">${lead}</p><div class="customer-grid"><div class="customer-block"><span>${contextLabel}</span><strong>${context}</strong><small>${contextNote}</small></div><div class="customer-block customer-block--accent"><span>複利儲蓄安排 · ${phases.length} 期</span><strong>${result.available ? money(result.remainingValue) : '—'}</strong><small>${result.available ? `${phases.length}期合計戶口價值 · 按各期目前使用設定` : esc(result.message)}</small></div><div class="customer-block customer-block--phases"><span>各期供款安排</span>${contributions}${phases.length > 1 ? `<div class="customer-contribution-total"><span>合計供款</span><strong>${money(result.totalContribution)}</strong></div>` : ''}</div><div class="customer-block customer-block--phases"><span>各期使用安排</span>${arrangement}</div></div>${summary}<p class="disclosure">以上複利儲蓄安排數字按各期現有官方資料計算；客戶輸入的現有方法及任何假設會清楚分開展示。資料版本：${esc(official.version?.data_version || '未提供')}；生成日期：${generatedAt}。</p><div class="actions presentation-actions customer-summary-actions" data-summary-actions="right"><button class="ava-button ava-button--primary" data-action="print" type="button">匯出客戶頁 PDF</button><button class="ava-button ava-button--secondary" data-action="close-customer" type="button">返回對話</button></div></div>`;
 }
 
 function unavailable(message) { return `<div class="ava-status ava-status--warning">${esc(message)}</div>`; }
 function renderEditPanel(app, state, page, title, subtitle) {
   const current = state.pageId;
-  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
+  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"], [data-action="toggle-lifestyle"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
   if (current === 'CONCERNS') cards.push({id:'concerns-guide', headline:app.querySelector('[data-concerns-guide]')?.textContent || '', subtext:'', index:cards.length});
   const isLocal = current.startsWith('LOCAL_');
   const localPage = isLocal ? page : {};

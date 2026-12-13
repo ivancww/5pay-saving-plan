@@ -9,6 +9,8 @@ export const MINDSETS = [
 ];
 
 export const SCENARIO_FLOW = Object.freeze([
+  { page_id: 'LIFESTYLE', order: 0.1, page_type: 'conversation', title: '理想生活', subtitle: '', enabled: true },
+  { page_id: 'GAP', order: 2.6, page_type: 'conversation', title: '現實與期望落差', subtitle: '', enabled: true },
   { page_id: 'CONCERNS', order: 2.5, page_type: 'conversation', title: '現有理財安排，你有冇以下顧慮？', subtitle: '', enabled: true },
   { page_id: 'MINDSET', order: 0.5, page_type: 'conversation', title: '面對理財，你比較享受邊種感覺？', subtitle: '', enabled: true },
   { page_id: 'START', order: 0, page_type: 'scenario', title: '而家想由邊度開始？', subtitle: '揀一個最接近你而家情況的選項。', enabled: true },

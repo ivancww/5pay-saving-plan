@@ -32,7 +32,7 @@ try:
   assert any('action=bootstrap' in u and status < 400 for u,status in responses), 'browser did not receive production bootstrap'
   cache=page.evaluate("JSON.parse(localStorage.getItem('ava-saving-official-cache-v1'))")
   assert any(x['page_id']=='CONCERNS' and x['enabled'] is False for x in cache['stagedFlow'])
-  page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
+  page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert page.locator('#page-title').inner_text()==flow['title']
@@ -52,11 +52,11 @@ try:
   page.locator('[data-action="save-override"]').click()
   page.evaluate("navigator.serviceWorker.ready")
   page.wait_for_function('navigator.serviceWorker.controller !== null')
-  page.reload();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
+  page.reload();page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()
-  context.set_offline(True);page.reload();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
+  context.set_offline(True);page.reload();page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()
