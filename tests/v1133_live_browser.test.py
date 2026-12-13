@@ -56,7 +56,7 @@ try:
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()
-  context.set_offline(True);page.reload();page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
+  context.set_offline(True);page.reload();page.wait_for_function("[...document.querySelectorAll(\".lifestyle-card img\")].length === 4 && [...document.querySelectorAll(\".lifestyle-card img\")].every(img => img.complete && img.naturalWidth > 0)");assert page.evaluate("Promise.all([\"inflation\",\"market\",\"deposit\",\"income\"].map(k => caches.match(\"./assets/concern-\" + k + \".svg\"))).then(results => results.every(Boolean))");page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()
