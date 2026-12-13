@@ -152,17 +152,20 @@ function lifestylePage(state, official, overrides) {
   }).join('');
   return `<div class="lifestyle-grid">${cards}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-lifestyle" type="button">繼續下一步 →</button></div>`;
 }
-export function gapResult(session) {
+function gapText(official, overrides, id, fallback) {
+  return overrides?.cards?.[id]?.headline ?? pageContent(official, 'GAP').find(item => item.content_id === id)?.headline ?? fallback;
+}
+export function gapResult(session, official = {}, overrides = {}) {
   const target = normalizeMoneyValue(session.targetMonthly), existing = normalizeMoneyValue(session.existingMonthly);
   const max = Math.max(target ?? 0, existing ?? 0, 1);
   const line = (label, amount, cls) => `<div class="gap-label"><span>${label}</span><strong>${amount == null ? '未知道' : money(amount)}</strong></div><div class="gap-track"><span class="gap-fill ${cls}" style="width:${amount == null ? 0 : Math.min(100, amount / max * 100)}%"></span></div>`;
   let result = '輸入期望收入及現有安排預計收入，了解兩者差額。';
   if (target != null && existing == null) result = '現有安排收入未知道，暫時未能計算差額。';
   if (target != null && existing != null) { const d = target - existing; result = d > 0 ? `每月相差 ${money(d)} · 每年相差 ${money(d * 12)}` : `現有安排已達到期望${d < 0 ? `，每月多 ${money(-d)} · 每年多 ${money(-d * 12)}` : ''}。`; }
-  return `${line('期望每月收入',target,'gap-target')}${line('現有安排預計每月收入',existing,'gap-existing')}<p class="gap-result" aria-live="polite">${result}</p><p class="calculation-note">以上是你輸入的期望和估計，並非產品保證或預測收益。</p>`;
+  return `${line('期望每月收入',target,'gap-target')}${line('現有安排預計每月收入',existing,'gap-existing')}<p class="gap-result" aria-live="polite">${result}</p><p class="calculation-note" data-gap-content="gap-disclosure">${esc(gapText(official, overrides, 'gap-disclosure', '以上是你輸入的期望和估計，並非產品保證或預測收益。'))}</p>`;
 }
-function gapPage(state) {
-  return `<div class="gap-inputs"><label class="ava-label">期望未來每月收入<div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label><label class="ava-label">現有安排預計每月收入（唔知道可留空）<div class="money-input"><span>HK$</span><input data-field="existingMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.existingMonthly)}"></div></label></div><div class="gap-comparison" data-gap-result>${gapResult(state.session)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-gap" type="button">繼續下一步 →</button></div>`;
+function gapPage(state, official, overrides) {
+  return `<div class="gap-inputs"><label class="ava-label"><span data-gap-content="gap-target">${esc(gapText(official, overrides, 'gap-target', '期望未來每月收入'))}</span><div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label><label class="ava-label"><span data-gap-content="gap-existing">${esc(gapText(official, overrides, 'gap-existing', '現有安排預計每月收入（唔知道可留空）'))}</span><div class="money-input"><span>HK$</span><input data-field="existingMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.existingMonthly)}"></div></label></div><div class="gap-comparison" data-gap-result>${gapResult(state.session, official, overrides)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-gap" type="button">繼續下一步 →</button></div>`;
 }
 
 function mindsetPage(state, official, overrides) {
@@ -645,6 +648,7 @@ function unavailable(message) { return `<div class="ava-status ava-status--warni
 function renderEditPanel(app, state, page, title, subtitle) {
   const current = state.pageId;
   const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"], [data-action="toggle-lifestyle"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
+  if (current === 'GAP') app.querySelectorAll('[data-gap-content]').forEach(node => cards.push({id:node.dataset.gapContent, headline:node.textContent || '', subtext:'', index:cards.length}));
   if (current === 'CONCERNS') cards.push({id:'concerns-guide', headline:app.querySelector('[data-concerns-guide]')?.textContent || '', subtext:'', index:cards.length});
   const isLocal = current.startsWith('LOCAL_');
   const localPage = isLocal ? page : {};

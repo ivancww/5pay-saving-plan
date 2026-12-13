@@ -217,7 +217,7 @@ app.addEventListener('input', event => {
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);
   updateField(target);
-  if (state.pageId === 'GAP') { const result = app.querySelector('[data-gap-result]'); if (result) result.innerHTML = gapResult(state.session); }
+  if (state.pageId === 'GAP') { const result = app.querySelector('[data-gap-result]'); if (result) result.innerHTML = gapResult(state.session, official, previewOverrides || overrides); }
   if (p3Editing) { updateP3Live(); return; }
   if (p5Editing) { updateP5Live(); return; }
   if (marketEditing) { updateMarketSimulatorLive(); return; }
