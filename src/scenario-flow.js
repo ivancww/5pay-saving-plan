@@ -54,6 +54,7 @@ export function investmentPath(selected) {
 }
 
 const NEXT = Object.freeze({
+  v114_lifestyle_to_mindset: 'MINDSET', v114_concerns_to_gap: 'GAP', v114_gap_to_inputs: 'P3',
   concerns_to_inputs: 'P3', mindset_to_tools: 'P1', scenario1: 'P1', scenario2: 'S2_TOOLS', scenario3: 'S3_GOALS',
   scenario2_market: 'S2_MARKET', scenario2_maturity: 'S2_MATURITY', scenario2_mixed: 'S2_MIXED',
   scenario2_to_saving: 'P3', scenario3_goals: 'S3_TRADEOFF', scenario3_to_saving: 'P2'

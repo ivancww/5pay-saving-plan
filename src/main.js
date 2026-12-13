@@ -251,8 +251,8 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'toggle-lifestyle' && state.pageId === 'LIFESTYLE' && ['enjoy','work','family','future'].includes(control.dataset.value)) { const choices = state.session.lifestyles || []; state.session.lifestyles = choices.includes(control.dataset.value) ? choices.filter(x => x !== control.dataset.value) : [...choices, control.dataset.value]; }
-  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, 'MINDSET');
-  if (action === 'continue-gap' && state.pageId === 'GAP') goTo(state, scenarioRoute(official, 'concerns_to_inputs'));
+  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, scenarioRoute(official, 'v114_lifestyle_to_mindset'));
+  if (action === 'continue-gap' && state.pageId === 'GAP') goTo(state, scenarioRoute(official, 'v114_gap_to_inputs'));
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
     if (action === 'continue-mindset' && state.session.mindsets?.length) goTo(state, scenarioRoute(official, 'mindset_to_tools'));
@@ -272,7 +272,7 @@ app.addEventListener('click', event => {
   }
   if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : 'P3'); }
   if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
-  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, 'GAP');
+  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, scenarioRoute(official, 'v114_concerns_to_gap'));
   if (action === 'market-view-full') state.session.marketChartView = 'full';
   if (action === 'market-view-period') state.session.marketChartView = 'period';
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
