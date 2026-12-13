@@ -162,7 +162,7 @@ try:
   page.locator('[data-action="back"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
   page.locator('[data-action="back"]').click(); page.locator('[data-action="back"]').click(); assert page.locator('#annual-contribution').input_value()=='50,000'
   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
-  for step in ['P8','P9']:
+  for step in ['P10','P11']:
    page.locator('[data-action="next"]').click()
    assert page.locator('.eyebrow').inner_text().startswith(step)
   ctx.close(); browser.close()
