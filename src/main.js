@@ -51,6 +51,7 @@ if (entryMode !== ENTRY_MODES.standalone) document.querySelector('link[rel="mani
 
 function draw(focus = null, resetRails = []) {
   normalizeMoneyState(state.session);
+  if (state.mode === 'use' && state.pageId === 'LIFESTYLE' && overrides.pages?.LIFESTYLE?.hidden) state.pageId = overrides.pages?.MINDSET?.hidden ? 'P1' : 'MINDSET';
   if (entryMode === ENTRY_MODES.unsupported) {
     app.innerHTML = '<div class="ava-status ava-status--warning" role="alert"><strong>此 AVA 入口未啟用。</strong><p>Saving 目前只支援 Frontstage 和 User/Edit 入口。</p></div>';
     return;
@@ -251,7 +252,7 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'toggle-lifestyle' && state.pageId === 'LIFESTYLE' && ['enjoy','work','family','future'].includes(control.dataset.value)) { const choices = state.session.lifestyles || []; state.session.lifestyles = choices.includes(control.dataset.value) ? choices.filter(x => x !== control.dataset.value) : [...choices, control.dataset.value]; }
-  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, scenarioRoute(official, 'v114_lifestyle_to_mindset'));
+  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, overrides.pages?.MINDSET?.hidden ? 'P1' : scenarioRoute(official, 'v114_lifestyle_to_mindset'));
   if (action === 'continue-gap' && state.pageId === 'GAP') goTo(state, scenarioRoute(official, 'v114_gap_to_inputs'));
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
@@ -270,9 +271,9 @@ app.addEventListener('click', event => {
   if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
     toggleUnifiedPurpose(state.session, control.dataset.value);
   }
-  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : 'P3'); }
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : (overrides.pages?.GAP?.hidden ? 'P3' : 'GAP')); }
   if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
-  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, scenarioRoute(official, 'v114_concerns_to_gap'));
+  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, overrides.pages?.GAP?.hidden ? 'P3' : scenarioRoute(official, 'v114_concerns_to_gap'));
   if (action === 'market-view-full') state.session.marketChartView = 'full';
   if (action === 'market-view-period') state.session.marketChartView = 'period';
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
