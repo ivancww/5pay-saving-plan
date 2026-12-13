@@ -70,6 +70,14 @@ try:
    page.locator('[data-field="targetMonthly"]').fill('30000'); assert '未能計算差額' in page.locator('[data-gap-result]').inner_text()
    page.locator('[data-field="existingMonthly"]').fill('10000'); assert 'HK$ 20,000' in page.locator('[data-gap-result]').inner_text() and 'HK$ 240,000' in page.locator('[data-gap-result]').inner_text()
    page.locator('[data-field="existingMonthly"]').fill('40000'); assert '已達到期望' in page.locator('[data-gap-result]').inner_text()
+   if width == 390:
+    page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    page.locator('[data-edit-card="gap-target"][data-edit-part="headline"]').fill('自訂期望收入')
+    page.locator('[data-action="save-override"]').click()
+    assert page.locator('[data-gap-content="gap-target"]').inner_text() == '自訂期望收入'
+    page.locator('[data-action="back"]').click(); page.locator('[data-action="continue-concerns"]').click()
+    assert page.locator('[data-gap-content="gap-target"]').inner_text() == '自訂期望收入'
+    assert page.locator('[data-field="existingMonthly"]').input_value() == '40,000'
    page.locator('[data-action="continue-gap"]').click()
    assert page.locator('#page-title').inner_text() == '如果將時間加落去呢？'
    for key in ['fixed_deposit','market']: assert page.locator(f'details[data-optional="{key}"]').evaluate('(e)=>e.open')
