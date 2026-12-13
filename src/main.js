@@ -112,6 +112,7 @@ function collectEditedOverrides(base) {
 }
 function nextPage() {
   if (state.pageId === 'P3' && targetAgeInvalid(state.session)) { state.session.targetAgeError = true; draw(); return; }
+  if (state.pageId === 'P3') state.session.targetAgeError = false;
   if (state.pageId === 'P3' && getCustomerAge(state) == null) {
     state.session.ageError = true;
     draw();
