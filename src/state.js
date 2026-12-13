@@ -2,7 +2,7 @@ import { activeSavingPhases, calculateExistingResourceProjection, currentInstrum
 import { formatMoneyInputElement, normalizeMoneyValue, readInputValue } from './money.js';
 
 export function createState({ currentAge = null } = {}) {
-  return { pageId: 'MINDSET', history: [], session: { scenario: 'unified', mindsets: [], selectedTools: [], purposes: null, concerns: [], optionalOpen: { fixed_deposit: false, market: false }, investmentTools: [], marketResponse: null, marketHistorySeries: 'hsi', marketPrincipal: null, marketStartYear: '2016', marketEndYear: '2025', maturityResponse: null, maturityHorizon: 5, mixedFocus: null, scenarioGoals: [], currentMethod: null, purpose: null, assumptions: {}, annualContribution: null, currentAge, ageError: false, policyYear: 15, strategyCode: 'none', withdrawalPolicyYear: null, withdrawalStrategyCode: null, savingPhases: [{ id: 1, strategyCode: null, withdrawalPolicyYear: null }] }, mode: 'use', customerView: false };
+  return { pageId: 'LIFESTYLE', history: [], session: { scenario: 'unified', lifestyles: [], targetAge: null, goalReason: '', targetMonthly: null, existingMonthly: null, mindsets: [], selectedTools: [], purposes: null, concerns: [], optionalOpen: { fixed_deposit: false, market: false }, investmentTools: [], marketResponse: null, marketHistorySeries: 'hsi', marketPrincipal: null, marketStartYear: '2016', marketEndYear: '2025', maturityResponse: null, maturityHorizon: 5, mixedFocus: null, scenarioGoals: [], currentMethod: null, purpose: null, assumptions: {}, annualContribution: null, currentAge, ageError: false, policyYear: 15, strategyCode: 'none', withdrawalPolicyYear: null, withdrawalStrategyCode: null, savingPhases: [{ id: 1, strategyCode: null, withdrawalPolicyYear: null }] }, mode: 'use', customerView: false };
 }
 
 // Legacy sessions have a single purpose; an explicit array, including an empty
@@ -201,4 +201,12 @@ export function selectPhaseWithdrawalYear(session, phaseId, policyYear, official
   if (!phase || !resolvePhaseWithdrawal(phase, session, official).years.includes(year)) return;
   phase.withdrawalPolicyYear = year;
   session.savingPhases = phases.map(({ id, annualContribution, strategyCode, withdrawalPolicyYear }) => ({ id, annualContribution, strategyCode, withdrawalPolicyYear }));
+}
+
+export function targetAgeInvalid(session = {}) {
+  const value = session.targetAge;
+  if (value == null || value === '') return false;
+  const target = Number(value);
+  const current = session.currentAge == null || session.currentAge === '' ? null : Number(session.currentAge);
+  return !Number.isInteger(target) || target < 0 || target > 120 || (Number.isInteger(current) && target < current);
 }

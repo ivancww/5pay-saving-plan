@@ -23,6 +23,13 @@ try:
   for width,height in [(320,800),(390,844),(412,914),(768,768),(360,800),(834,1194),(1194,834),(1800,1200)]:
    ctx=browser.new_context(viewport={'width':width,'height':height},service_workers='block'); page=ctx.new_page(); errors=[]
    page.on('pageerror',lambda e:errors.append(str(e))); page.route('**/exec?*',route_official); page.goto(f'http://127.0.0.1:{server.server_port}/')
+   assert page.locator('#page-title').inner_text() == '理想生活'
+   life=page.locator('[data-action="toggle-lifestyle"]'); assert life.count()==4
+   for i in range(4): life.nth(i).click()
+   life.nth(0).click(); assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="back"]').click()
+   assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-lifestyle"]').click()
    assert page.locator('#page-title').inner_text() == '面對理財，你比較享受邊種感覺？'
    choices=page.locator('[data-action="toggle-mindset"]')
    assert choices.count()==4
@@ -59,6 +66,19 @@ try:
    page.locator('[data-action="continue-concerns"]').click()
    page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-concerns"]').click()
+   assert page.locator('#page-title').inner_text() == '現實與期望落差'
+   page.locator('[data-field="targetMonthly"]').fill('30000'); assert '未能計算差額' in page.locator('[data-gap-result]').inner_text()
+   page.locator('[data-field="existingMonthly"]').fill('10000'); assert 'HK$ 20,000' in page.locator('[data-gap-result]').inner_text() and 'HK$ 240,000' in page.locator('[data-gap-result]').inner_text()
+   page.locator('[data-field="existingMonthly"]').fill('40000'); assert '已達到期望' in page.locator('[data-gap-result]').inner_text()
+   if width == 390:
+    page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    page.locator('[data-edit-card="gap-target"][data-edit-part="headline"]').fill('自訂期望收入')
+    page.locator('[data-action="save-override"]').click()
+    assert page.locator('[data-gap-content="gap-target"]').inner_text() == '自訂期望收入'
+    page.locator('[data-action="back"]').click(); page.locator('[data-action="continue-concerns"]').click()
+    assert page.locator('[data-gap-content="gap-target"]').inner_text() == '自訂期望收入'
+    assert page.locator('[data-field="existingMonthly"]').input_value() == '40,000'
+   page.locator('[data-action="continue-gap"]').click()
    assert page.locator('#page-title').inner_text() == '如果將時間加落去呢？'
    for key in ['fixed_deposit','market']: assert page.locator(f'details[data-optional="{key}"]').evaluate('(e)=>e.open')
    for instrument in ['hsi','tracker2800','spy']:
@@ -128,8 +148,8 @@ try:
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
-  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="toggle-mindset"]').first.click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
-  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click()
+  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="toggle-mindset"]').first.click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
+  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click(); page.locator('[data-action="continue-gap"]').click()
   assert not page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
   page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
   assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>!e.open')
@@ -150,7 +170,7 @@ try:
   page.locator('[data-action="back"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
   page.locator('[data-action="back"]').click(); page.locator('[data-action="back"]').click(); assert page.locator('#annual-contribution').input_value()=='50,000'
   page.locator('[data-action="next"]').click(); page.locator('[data-action="next"]').click(); assert page.locator('[data-phase-annual="1"]').input_value()=='80,000'
-  for step in ['P8','P9']:
+  for step in ['P10','P11']:
    page.locator('[data-action="next"]').click()
    assert page.locator('.eyebrow').inner_text().startswith(step)
   ctx.close(); browser.close()
