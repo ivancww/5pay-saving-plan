@@ -6,6 +6,7 @@ const official=applyLocalOverrides({flow:Array.from({length:7},(_,i)=>({page_id:
 const state=createState(); const app={innerHTML:''};
 assert.equal(state.pageId,'LIFESTYLE');
 render(app,state,official); for (const label of ['享受生活','自由自主','實現夢想','提升生活質素']) assert.match(app.innerHTML,new RegExp(label)); assert.equal((app.innerHTML.match(/data-action="toggle-lifestyle"/g)||[]).length,4); state.pageId='MINDSET'; render(app,state,official); assert.doesNotMatch(app.innerHTML,/data-action="toggle-mindset"/);
+state.session.lifestyles=['work']; state.pageId='P2'; render(app,state,official); assert.match(app.innerHTML,/自由自主/); assert.match(app.innerHTML,/對你和重要的人有甚麼意義/);
 state.pageId='GAP'; render(app,state,official); assert.match(app.innerHTML,/Sheet 目標總額/); assert.match(app.innerHTML,/data-field="targetMonthly"/); assert.match(app.innerHTML,/data-field="currentAge"/); assert.doesNotMatch(app.innerHTML,/data-field="existingMonthly"|data-gap-result/);
 state.session.selectedTools=['cash','fixed_deposit','market'];state.session.currentAge=40;state.session.targetAge=50;state.session.annualContribution=10000;state.session.targetCapital=250000;state.session.targetMonthly=20000;state.session.assumptions.existingDeposit=100000;
 state.pageId='P3'; render(app,state,official); assert.match(app.innerHTML,/Sheet 銀行/); assert.equal((app.innerHTML.match(/class="outcome-card/g)||[]).length,4); assert.match(app.innerHTML,/HK\$ 100,000/); assert.match(app.innerHTML,/距離期望總金額仍差 HK\$ 50,000/); assert.match(app.innerHTML,/未有足夠資料計算可持續每月收入/);

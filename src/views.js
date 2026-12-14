@@ -192,7 +192,9 @@ function unifiedChoices(state, official, overrides, pageId) {
     const checked = selected.includes(key);
     return `<button class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="${pageId === 'P1' ? 'toggle-unified-tool' : 'select-unified-purpose'}" data-value="${key}" data-card-id="${id}" aria-pressed="${checked}" type="button"><span class="card-icon" aria-hidden="true">${checked ? '✓' : '○'}</span><span><strong>${esc(title)}</strong></span></button>`;
   }).join('');
-  return `<div class="conversation-grid">${options}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="${pageId === 'P1' ? 'continue-unified-tools' : 'continue-unified-purpose'}" type="button" ${selected.length ? '' : 'disabled'}>${pageId === 'P1' ? '繼續 →' : '繼續下一步 →'}</button></div>`;
+  const life = LIFESTYLES.filter(([key]) => (state.session.lifestyles || []).includes(key)).map(([,label]) => label).join('、');
+  const emotional = pageId === 'P2' ? `<p class="guided-prompt">${life ? `你剛才提到「${esc(life)}」。` : '想一想未來的生活。'} 如果你的安排可以支持這些選擇，對你和重要的人有甚麼意義？</p>` : '';
+  return `${emotional}<div class="conversation-grid">${options}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="${pageId === 'P1' ? 'continue-unified-tools' : 'continue-unified-purpose'}" type="button" ${selected.length ? '' : 'disabled'}>${pageId === 'P1' ? '繼續 →' : '繼續下一步 →'}</button></div>`;
 }
 const CONCERNS = [
   ['inflation','購買力','今日嘅 $10,000，十年後仲可以買到同樣嘅嘢嗎？'],
