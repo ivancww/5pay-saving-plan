@@ -220,7 +220,7 @@ app.addEventListener('input', event => {
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);
   updateField(target);
-  if (state.pageId === 'MINDSET' && target.dataset.field === 'targetAge') { const node = app.querySelector('[data-age-timeline]'); if (node) node.textContent = `${state.session.currentAge ?? '目前年齡未輸入'} → ${state.session.targetAge ?? '目標年齡未輸入'}`; }
+  if (state.pageId === 'GAP' && target.dataset.field === 'targetAge') { const node = app.querySelector('[data-age-timeline]'); if (node) node.textContent = `${state.session.currentAge ?? '目前年齡未輸入'} → ${state.session.targetAge ?? '目標年齡未輸入'}`; }
   if (state.pageId === 'GAP') { const result = app.querySelector('[data-gap-result]'); if (result) result.innerHTML = gapResult(state.session, official, previewOverrides || overrides); }
   if (p3Editing) { updateP3Live(); return; }
   if (p5Editing) { updateP5Live(); return; }
@@ -256,10 +256,10 @@ app.addEventListener('click', event => {
   }
   if (action === 'toggle-lifestyle' && state.pageId === 'LIFESTYLE' && ['enjoy','work','family','future'].includes(control.dataset.value)) { const choices = state.session.lifestyles || []; state.session.lifestyles = choices.includes(control.dataset.value) ? choices.filter(x => x !== control.dataset.value) : [...choices, control.dataset.value]; }
   if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, overrides.pages?.MINDSET?.hidden ? 'P1' : scenarioRoute(official, 'v114_lifestyle_to_mindset'));
-  if (action === 'continue-gap' && state.pageId === 'GAP') goTo(state, scenarioRoute(official, 'v114_gap_to_inputs'));
+  if (action === 'continue-gap' && state.pageId === 'GAP') { state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.targetAgeError) goTo(state, scenarioRoute(official, 'v114_gap_to_inputs')); else draw(); }
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
-    if (action === 'continue-mindset' && state.session.mindsets?.length) { state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.targetAgeError) goTo(state, scenarioRoute(official, 'mindset_to_tools')); }
+    if (action === 'continue-mindset') goTo(state, scenarioRoute(official, 'mindset_to_tools'));
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;

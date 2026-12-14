@@ -30,11 +30,7 @@ try:
    page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="back"]').click()
    assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-lifestyle"]').click()
-   assert page.locator('#page-title').inner_text() == '面對理財，你比較享受邊種感覺？'
-   choices=page.locator('[data-action="toggle-mindset"]')
-   assert choices.count()==4
-   choices.nth(0).click(); choices.nth(2).click()
-   assert page.locator('[data-action="toggle-mindset"][aria-pressed="true"]').count()==2
+   assert page.locator('#page-title').inner_text() == '如果生活可以多一點選擇'
    page.locator('[data-action="continue-mindset"]').click()
    assert page.locator('#page-title').inner_text() == '平時多出嚟嘅錢，你通常會點安排？'
    assert page.locator('[data-action="toggle-unified-tool"]').count()==4
@@ -49,22 +45,20 @@ try:
    page.locator('[data-action="continue-unified-purpose"]').click()
    page.locator('[data-action="back"]').click(); assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-unified-purpose"]').click()
-   assert page.locator('#page-title').inner_text() == '現有理財安排，你有冇以下顧慮？'
+   assert page.locator('#page-title').inner_text() == '你有冇諗過以下情況？'
    assert page.locator('[data-action="continue-concerns"]').is_enabled()
-   cards=page.locator('[data-action="toggle-concern"]'); assert cards.count()==4
-   for i in range(4): cards.nth(i).click()
-   assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==4
-   cards.nth(0).click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
-   assert '而可以減少' in page.locator('.flow-body').inner_text()
+   cards=page.locator('[data-guided-card]'); assert cards.count()==4
+   assert page.locator('[data-action="toggle-concern"]').count()==0
+   assert '十年後' in cards.nth(0).inner_text()
    if width == 390:
     page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
-    page.locator('[data-edit-card="concern-inflation"][data-edit-part="headline"]').fill('自訂通脹顧慮')
-    page.locator('[data-edit-card="concerns-guide"][data-edit-part="headline"]').fill('自訂引導文字')
+    page.locator('[data-edit-card="v141-question-inflation"][data-edit-part="headline"]').fill('自訂通脹顧慮')
+    page.locator('[data-edit-card="v141-question-guide"][data-edit-part="headline"]').fill('自訂引導文字')
     page.locator('[data-action="save-override"]').click()
     assert '自訂通脹顧慮' in page.locator('.flow-body').inner_text()
     assert '自訂引導文字' in page.locator('.flow-body').inner_text()
    page.locator('[data-action="continue-concerns"]').click()
-   page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-concern"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="back"]').click(); assert page.locator('[data-guided-card]').count()==4
    page.locator('[data-action="continue-concerns"]').click()
    assert page.locator('#page-title').inner_text() == '現實與期望落差'
    page.locator('[data-field="targetMonthly"]').fill('30000'); assert '未能計算差額' in page.locator('[data-gap-result]').inner_text()
@@ -148,7 +142,7 @@ try:
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
-  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="toggle-mindset"]').first.click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
+  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
   page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click(); page.locator('[data-action="continue-gap"]').click()
   assert not page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
   page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
