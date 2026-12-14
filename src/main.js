@@ -1,6 +1,6 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
-import { exportCustomerView } from './pdf.js';
+import { exportCustomerView, exportPosterPng } from './pdf.js';
 import { gapResult, marketSimulatorResult, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
@@ -51,7 +51,7 @@ if (entryMode !== ENTRY_MODES.standalone) document.querySelector('link[rel="mani
 
 function draw(focus = null, resetRails = []) {
   normalizeMoneyState(state.session);
-  if (state.mode === 'use' && state.pageId === 'MINDSET' && overrides.pages?.MINDSET?.hidden) state.pageId = overrides.pages?.LIFESTYLE?.hidden ? 'P1' : 'LIFESTYLE';
+  if (state.mode === 'use' && state.pageId === 'LIFESTYLE' && overrides.pages?.LIFESTYLE?.hidden) state.pageId = overrides.pages?.MINDSET?.hidden ? 'P1' : 'MINDSET';
   if (entryMode === ENTRY_MODES.unsupported) {
     app.innerHTML = '<div class="ava-status ava-status--warning" role="alert"><strong>此 AVA 入口未啟用。</strong><p>Saving 目前只支援 Frontstage 和 User/Edit 入口。</p></div>';
     return;
@@ -199,7 +199,7 @@ async function restoreBackup(file) {
     const result = validatePortableBackup(JSON.parse(await file.text()));
     if (!result.valid) { window.alert(result.message); return; }
     overrides = result.data;
-    saveOverrides(overrides); state.pageId = 'MINDSET'; state.history = []; state.mode = 'use'; draw();
+    saveOverrides(overrides); state.pageId = 'LIFESTYLE'; state.history = []; state.mode = 'use'; draw();
   } catch { window.alert('備份檔案無法讀取。'); }
 }
 
@@ -256,11 +256,11 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'toggle-lifestyle' && state.pageId === 'LIFESTYLE' && ['enjoy','work','family','future'].includes(control.dataset.value)) { const choices = state.session.lifestyles || []; state.session.lifestyles = choices.includes(control.dataset.value) ? choices.filter(x => x !== control.dataset.value) : [...choices, control.dataset.value]; }
-  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, 'P1');
-  if (action === 'continue-gap' && state.pageId === 'GAP') { state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.targetAgeError) goTo(state, scenarioRoute(official, 'v114_gap_to_inputs')); else draw(); }
+  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, overrides.pages?.MINDSET?.hidden ? 'P1' : 'MINDSET');
+  if (action === 'continue-gap' && state.pageId === 'GAP') { const age = getCustomerAge(state); state.session.ageError = age == null || !Number.isInteger(age) || age > 120; state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.ageError && !state.session.targetAgeError) goTo(state, scenarioRoute(official, 'v114_gap_to_inputs')); else draw(); }
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
-    if (action === 'continue-mindset') goTo(state, overrides.pages?.LIFESTYLE?.hidden ? 'P1' : 'LIFESTYLE');
+    if (action === 'continue-mindset') goTo(state, 'P1');
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;
@@ -326,6 +326,7 @@ app.addEventListener('click', event => {
   if (action === 'customer-view') state.customerView = true;
   if (action === 'close-customer') state.customerView = false;
   if (action === 'print') exportCustomerView();
+  if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, outcome:targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
   if (action === 'backup') downloadPortableBackup(overrides);
   if (action === 'reconnect-media') window.alert('雲端媒體服務尚未連接，請先完成 AVA Platform 授權。');
   if (action === 'preview') { previewOverrides = collectEditedOverrides(overrides); state.mode = 'preview'; draw(); return; }
@@ -378,9 +379,9 @@ app.addEventListener('click', event => {
   }
   if (action === 'delete-page' && state.pageId.startsWith('LOCAL_')) {
     overrides.customPages = (overrides.customPages || []).filter(page => page.page_id !== state.pageId);
-    saveOverrides(overrides); state.pageId = 'MINDSET'; state.history = []; state.mode = 'use';
+    saveOverrides(overrides); state.pageId = 'LIFESTYLE'; state.history = []; state.mode = 'use';
   }
-  if (action === 'restore-defaults') { overrides = {}; saveOverrides(overrides); state.mode = 'use'; state.pageId = 'MINDSET'; state.history = []; }
+  if (action === 'restore-defaults') { overrides = {}; saveOverrides(overrides); state.mode = 'use'; state.pageId = 'LIFESTYLE'; state.history = []; }
   // A start selection already resets the dependent policy year, even on reselect.
   draw(null, action === 'select-withdrawal-start' ? [Number(control.dataset.phaseId || 1) === 1 ? 'withdrawal-explore-rail' : `withdrawal-explore-rail-${control.dataset.phaseId}`] : []);
 });

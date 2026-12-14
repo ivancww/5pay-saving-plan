@@ -725,7 +725,7 @@ test('unified flow reads canonical Official Sheet copy while retaining User Edit
   assert.match(app.innerHTML, /User Edit 銀行/);
   state.pageId = 'P2';
   render(app, state, officialUnified);
-  assert.match(app.innerHTML, /你希望呢啲安排，主要帶來咩效果？/);
+  assert.match(app.innerHTML, /如果未來可以更有選擇，你最在意甚麼？/);
   assert.match(app.innerHTML, /官方靈活性/);
   const stale = { ...officialUnified, page_content: [{ content_id: 'P1_C1', page_id: 'P1', action_key: 'cash', headline: '舊版銀行', enabled: true }] };
   state.pageId = 'P1';

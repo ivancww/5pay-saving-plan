@@ -7,7 +7,7 @@ v142-outcome-fixed-note,P3,text,5,今期條款可作參考；到期後的續期�
 v142-outcome-market,P3,text,6,股票／ETF,,,True
 v142-outcome-market-note,P3,text,7,價值會受市場波動影響，需要用錢時的價值不能預先確定，能否達成未來目標？,,,True
 v142-outcome-saving,P3,text,8,加入儲蓄計劃,,,True
-v142-mindset-rest,MINDSET,choice,1,多一點生活選擇,讓自己有時間做喜歡的事,rest,TRUE
-v142-mindset-thrill,MINDSET,choice,2,不用只靠工作收入,為未來多準備一個可能,thrill,TRUE
-v142-mindset-ease,MINDSET,choice,3,照顧重要的人,為家人和自己多一份準備,ease,TRUE
-v142-mindset-steady,MINDSET,choice,4,面對未來更安心,希望生活有更多預算,steady,TRUE
+v142-lifestyle-enjoy,LIFESTYLE,choice,1,享受生活,,enjoy,TRUE
+v142-lifestyle-work,LIFESTYLE,choice,2,自由自主,,work,TRUE
+v142-lifestyle-family,LIFESTYLE,choice,3,實現夢想,,family,TRUE
+v142-lifestyle-future,LIFESTYLE,choice,4,提升生活質素,,future,TRUE

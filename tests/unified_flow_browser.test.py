@@ -23,19 +23,17 @@ try:
   for width,height in [(320,800),(390,844),(412,914),(768,768),(360,800),(834,1194),(1194,834),(1800,1200)]:
    ctx=browser.new_context(viewport={'width':width,'height':height},service_workers='block'); page=ctx.new_page(); errors=[]
    page.on('pageerror',lambda e:errors.append(str(e))); page.route('**/exec?*',route_official); page.goto(f'http://127.0.0.1:{server.server_port}/')
-   assert page.locator('#page-title').inner_text() == '如果生活可以多一點選擇'
-   assert page.locator('.eyebrow').inner_text().startswith('P1')
-   page.locator('[data-action="toggle-mindset"]').first.click()
-   page.locator('[data-action="continue-mindset"]').click()
    assert page.locator('#page-title').inner_text() == '你想要的未來生活'
+   assert page.locator('.eyebrow').inner_text().startswith('P1')
    life=page.locator('[data-action="toggle-lifestyle"]'); assert life.count()==4
+   assert life.locator('strong').all_inner_texts()==['享受生活','自由自主','實現夢想','提升生活質素']
    for i in range(4): life.nth(i).click()
    life.nth(0).click(); assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
-   page.locator('[data-action="back"]').click()
-   assert page.locator('[data-action="toggle-mindset"][aria-pressed="true"]').count()==1
-   page.locator('[data-action="continue-mindset"]').click()
-   assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-lifestyle"]').click()
+   assert page.locator('[data-action="toggle-mindset"]').count()==0
+   assert '自由自主' in page.locator('.flow-body').inner_text()
+   page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="continue-mindset"]').click()
    assert page.locator('#page-title').inner_text() == '平時多出嚟嘅錢，你通常會點安排？'
    assert page.locator('[data-action="toggle-unified-tool"]').count()==4
    page.locator('[data-value="cash"]').click(); page.locator('[data-value="fixed_deposit"]').click(); page.locator('[data-value="market"]').click()
@@ -51,24 +49,21 @@ try:
    page.locator('[data-action="continue-unified-purpose"]').click()
    assert page.locator('#page-title').inner_text() == '你有冇諗過以下情況？'
    assert page.locator('[data-action="continue-concerns"]').is_enabled()
-   cards=page.locator('[data-guided-card]'); assert cards.count()==4
+   assert page.locator('[data-concerns-guide]').count()==1
    assert page.locator('[data-action="toggle-concern"]').count()==0
-   assert '十年後' in cards.nth(0).inner_text()
    if width == 390:
     page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
-    page.locator('[data-edit-card="v141-question-inflation"][data-edit-part="headline"]').fill('自訂通脹顧慮')
     page.locator('[data-edit-card="v141-question-guide"][data-edit-part="headline"]').fill('自訂引導文字')
     page.locator('[data-action="save-override"]').click()
-    assert '自訂通脹顧慮' in page.locator('.flow-body').inner_text()
     assert '自訂引導文字' in page.locator('.flow-body').inner_text()
    page.locator('[data-action="continue-concerns"]').click()
-   page.locator('[data-action="back"]').click(); assert page.locator('[data-guided-card]').count()==4
+   page.locator('[data-action="back"]').click(); assert page.locator('[data-concerns-guide]').count()==1
    page.locator('[data-action="continue-concerns"]').click()
    assert page.locator('#page-title').inner_text() == '你對未來有什麼期望？'
    assert page.locator('[data-field="existingMonthly"]').count()==0
    page.locator('[data-field="targetMonthly"]').fill('30000')
    page.locator('[data-field="targetCapital"]').fill('2000000')
-   page.locator('[data-field="targetAge"]').fill('55')
+   page.locator('[data-field="targetAge"]').fill('55'); page.locator('#customer-age').fill('40')
    if width == 390:
     page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
     page.locator('[data-edit-card="gap-target"][data-edit-part="headline"]').fill('自訂期望收入')
@@ -87,7 +82,7 @@ try:
    assert 'QQQ 歷史資料暫未取得' in page.locator('[data-market-simulator]').inner_text()
    page.locator('[data-action="select-market-history-series"][data-value="spy"]').click()
    assert page.locator('.market-path').is_visible(); assert page.locator('[data-action="select-market-history-series"]').count()==4
-   page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
+   page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
    assert page.locator('[data-target-age-outcome] .outcome-card').count()==4
    assert '55 歲時的效果' in page.locator('[data-target-age-outcome]').inner_text()
    page.locator('[data-holding-field="principal"]').first.fill('300000'); page.locator('[data-holding-field="termYears"]').first.fill('2'); page.locator('[data-holding-field="annualRate"]').first.fill('3')
@@ -151,16 +146,22 @@ try:
    assert page.locator('.summary-lifestyles img').count()==3
    assert page.locator('.customer-poster-outcome .outcome-card').count()==4
    assert page.locator('[data-action="print"]').is_visible()
+   if width == 390:
+    with page.expect_download() as downloaded: page.locator('[data-action="poster-save"]').click()
+    download=downloaded.value; assert download.suggested_filename=='AVA-Saving-Poster.png'
+    with open(download.path(),'rb') as picture: assert picture.read(8)==b'\x89PNG\r\n\x1a\n'
+    page.evaluate('navigator.canShare = () => true; navigator.share = async data => { window.__posterShared = data.files[0].type; }')
+    page.locator('[data-action="poster-share"]').click(); page.wait_for_function("window.__posterShared === 'image/png'")
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
-  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="continue-mindset"]').click(); page.locator('[data-action="continue-lifestyle"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
-  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click(); page.locator('[data-action="continue-gap"]').click()
-  assert not page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>e.open'); assert not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
-  page.locator('#customer-age').fill('40'); page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
-  assert page.locator('details[data-optional="fixed_deposit"]').evaluate('(e)=>!e.open')
-  assert page.locator('details[data-optional="market"]').evaluate('(e)=>!e.open')
+  page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
+  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click(); page.locator('#customer-age').fill('40'); page.locator('[data-action="continue-gap"]').click()
+  assert page.locator('details[data-optional="fixed_deposit"]').count()==0; assert page.locator('details[data-optional="market"]').count()==0
+  page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
+  assert page.locator('details[data-optional="fixed_deposit"]').count()==0
+  assert page.locator('details[data-optional="market"]').count()==0
   page.locator('[data-action="next"]').click()
   story=page.locator('[data-p4-design="unified"]')
   assert story.locator('.p4-colored-bar').count()==2
