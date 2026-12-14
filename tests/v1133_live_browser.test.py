@@ -38,24 +38,24 @@ try:
   assert any(x['page_id']=='CONCERNS' and x['enabled'] is False for x in cache['stagedFlow'])
   page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
-  page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
+  page.locator('[data-action="continue-unified-purpose"]').click()
   assert page.locator('#page-title').inner_text()=='你有冇諗過以下情況？'
   assert page.locator('[data-concerns-guide]').inner_text()==sentence
   assert page.locator('[data-concerns-guide]').inner_text()==sentence
   page.locator('[data-action="continue-concerns"]').click();page.locator('[data-action="back"]').click()
   assert page.locator('[data-concerns-guide]').count()==1
-  page.locator('.header-menu summary').click();page.locator('#edit-toggle').click();page.locator('.edit-panel details summary').click()
+  page.locator('#header-expand').click() if page.locator('.app-header').evaluate('(e)=>e.classList.contains("is-collapsed")') else None;page.locator('.header-menu summary').click();page.locator('#edit-toggle').click();page.locator('.edit-panel details summary').click()
   page.locator('[data-edit-card="v141-question-guide"][data-edit-part="headline"]').fill('測試引導')
   page.locator('[data-action="save-override"]').click()
   page.evaluate("navigator.serviceWorker.ready")
   page.wait_for_function('navigator.serviceWorker.controller !== null')
   page.reload();page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
-  page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
+  page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試引導' in page.locator('.flow-body').inner_text()
   context.set_offline(True);page.reload();page.wait_for_function("[...document.querySelectorAll(\".lifestyle-card img\")].length === 4 && [...document.querySelectorAll(\".lifestyle-card img\")].every(img => img.complete && img.naturalWidth > 0)");assert page.evaluate("Promise.all([\"inflation\",\"market\",\"deposit\",\"income\"].map(k => caches.match(\"./assets/concern-\" + k + \".svg\"))).then(results => results.every(Boolean))");page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
-  page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
+  page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試引導' in page.locator('.flow-body').inner_text()
   page.locator('[data-action="continue-concerns"]').click()
   page.locator('#customer-age').fill('40');page.locator('[data-field="targetAge"]').fill('55');page.locator('[data-field="targetMonthly"]').fill('30000');page.locator('[data-field="targetCapital"]').fill('2000000')
@@ -63,7 +63,7 @@ try:
   page.locator('#annual-contribution').fill('50000');page.locator('#existing-deposit').fill('200000')
   assert page.locator('[data-target-age-outcome] .outcome-card').count()==2
   assert '55 歲時的效果' in page.locator('[data-target-age-outcome]').inner_text()
-  page.locator('.header-menu').evaluate('(e)=>e.open=true');page.locator('#customer-view-button').click()
+  page.locator('#header-expand').click() if page.locator('.app-header').evaluate('(e)=>e.classList.contains("is-collapsed")') else None;page.locator('.header-menu').evaluate('(e)=>e.open=true');page.locator('#customer-view-button').click()
   assert 'HK$ 2,000,000' in page.locator('.customer-personal').inner_text()
   assert page.locator('.customer-poster-outcome .outcome-card').count()==2
   with page.expect_download() as downloaded: page.locator('[data-action="poster-save"]').click()

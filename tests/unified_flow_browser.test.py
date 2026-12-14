@@ -23,6 +23,8 @@ try:
   for width,height in [(320,800),(390,844),(412,914),(768,768),(360,800),(834,1194),(1194,834),(1800,1200)]:
    ctx=browser.new_context(viewport={'width':width,'height':height},service_workers='block'); page=ctx.new_page(); errors=[]
    page.on('pageerror',lambda e:errors.append(str(e))); page.route('**/exec?*',route_official); page.goto(f'http://127.0.0.1:{server.server_port}/')
+   assert page.locator('.app-header').evaluate('(e)=>e.classList.contains("is-collapsed")')
+   assert page.locator('#header-expand').get_attribute('aria-expanded')=='false'
    assert page.locator('#page-title').inner_text() == '你想要的未來生活'
    assert page.locator('.eyebrow').inner_text().startswith('P1')
    life=page.locator('[data-action="toggle-lifestyle"]'); assert life.count()==4
@@ -32,27 +34,27 @@ try:
    page.locator('[data-action="continue-lifestyle"]').click()
    assert page.locator('[data-action="toggle-mindset"]').count()==0
    assert '自由自主' in page.locator('.flow-body').inner_text()
+   assert page.locator('.context-card img').count()==3
+   assert '工作變成選擇' in page.locator('.flow-body').inner_text()
    page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="continue-mindset"]').click()
    assert page.locator('#page-title').inner_text() == '平時多出嚟嘅錢，你通常會點安排？'
    assert page.locator('[data-action="toggle-unified-tool"]').count()==4
    page.locator('[data-value="cash"]').click(); page.locator('[data-value="fixed_deposit"]').click(); page.locator('[data-value="market"]').click()
    assert page.locator('[data-action="toggle-unified-tool"][aria-pressed="true"]').count()==3
-   page.locator('[data-action="continue-unified-tools"]').click(); assert page.locator('[data-action="select-unified-purpose"]').count()==4
-   purposes=page.locator('[data-action="select-unified-purpose"]')
-   assert page.locator('[data-action="continue-unified-purpose"]').is_disabled()
-   for i in range(4): purposes.nth(i).click()
-   assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==4
-   purposes.nth(0).click(); assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="continue-unified-tools"]').click()
+   assert page.locator('[data-action="select-unified-purpose"]').count()==0
+   assert page.locator('.bridge-images img').count()==3
+   assert '銀行存款' in page.locator('.bridge-tools').inner_text()
    page.locator('[data-action="continue-unified-purpose"]').click()
-   page.locator('[data-action="back"]').click(); assert page.locator('[data-action="select-unified-purpose"][aria-pressed="true"]').count()==3
+   page.locator('[data-action="back"]').click(); assert page.locator('.bridge-images img').count()==3
    page.locator('[data-action="continue-unified-purpose"]').click()
    assert page.locator('#page-title').inner_text() == '你有冇諗過以下情況？'
    assert page.locator('[data-action="continue-concerns"]').is_enabled()
    assert page.locator('[data-concerns-guide]').count()==1
    assert page.locator('[data-action="toggle-concern"]').count()==0
    if width == 390:
-    page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    page.locator('#header-expand').click() if page.locator('.app-header').evaluate('(e)=>e.classList.contains("is-collapsed")') else None; page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
     page.locator('[data-edit-card="v141-question-guide"][data-edit-part="headline"]').fill('自訂引導文字')
     page.locator('[data-action="save-override"]').click()
     assert '自訂引導文字' in page.locator('.flow-body').inner_text()
@@ -65,7 +67,7 @@ try:
    page.locator('[data-field="targetCapital"]').fill('2000000')
    page.locator('[data-field="targetAge"]').fill('55'); page.locator('#customer-age').fill('40')
    if width == 390:
-    page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    page.locator('#header-expand').click() if page.locator('.app-header').evaluate('(e)=>e.classList.contains("is-collapsed")') else None; page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
     page.locator('[data-edit-card="gap-target"][data-edit-part="headline"]').fill('自訂期望收入')
     page.locator('[data-action="save-override"]').click()
     assert page.locator('[data-gap-content="gap-target"]').inner_text() == '自訂期望收入'
@@ -86,6 +88,7 @@ try:
    assert page.locator('[data-target-age-outcome] .outcome-card').count()==4
    assert '55 歲時的效果' in page.locator('[data-target-age-outcome]').inner_text()
    page.locator('[data-holding-field="principal"]').first.fill('300000'); page.locator('[data-holding-field="termYears"]').first.fill('2'); page.locator('[data-holding-field="annualRate"]').first.fill('3')
+   assert 'HK$ 318,270' in page.locator('[data-target-age-outcome]').inner_text()
    page.locator('[data-action="add-holding"]').click(); assert page.locator('[data-holding-field="principal"]').count()==2
    assert page.locator('details[data-optional="market"]').evaluate('(e)=>e.open')
    page.locator('details[data-optional="market-simulator"] summary').click(); page.locator('[data-market-principal]').fill('100000')
@@ -140,7 +143,7 @@ try:
    assert page.locator('[data-phase-annual="1"]').input_value()=='60,000'
    assert page.locator('[data-phase-annual="2"]').input_value()=='40,000'
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'); assert not errors,errors
-   page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#customer-view-button').click()
+   page.locator('#header-expand').click() if page.locator('.app-header').evaluate('(e)=>e.classList.contains("is-collapsed")') else None; page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#customer-view-button').click()
    assert page.locator('.customer-personal').inner_text().find('HK$ 2,000,000') >= 0
    assert page.locator('.customer-personal').inner_text().find('HK$ 30,000') >= 0
    assert page.locator('.summary-lifestyles img').count()==3
@@ -157,7 +160,7 @@ try:
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')
   page.goto(f'http://127.0.0.1:{server.server_port}/'); page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="continue-mindset"]').click(); assert page.locator('#page-title').inner_text()=='自訂標題'; assert page.locator('[data-value="cash"] strong').inner_text()=='自訂銀行'
-  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="select-unified-purpose"]').first.click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click(); page.locator('#customer-age').fill('40'); page.locator('[data-action="continue-gap"]').click()
+  page.locator('[data-value="cash"]').click(); page.locator('[data-action="continue-unified-tools"]').click(); page.locator('[data-action="continue-unified-purpose"]').click(); page.locator('[data-action="continue-concerns"]').click(); page.locator('#customer-age').fill('40'); page.locator('[data-action="continue-gap"]').click()
   assert page.locator('details[data-optional="fixed_deposit"]').count()==0; assert page.locator('details[data-optional="market"]').count()==0
   page.locator('#annual-contribution').fill('50000'); page.locator('#existing-deposit').fill('200000')
   assert page.locator('details[data-optional="fixed_deposit"]').count()==0

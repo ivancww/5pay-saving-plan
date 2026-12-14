@@ -40,6 +40,8 @@ if (avaReturnLink) {
   avaReturnLink.href = contextHref || './';
   if (!contextHref) avaReturnLink.title = '未提供 AVA 返回內容；返回 Saving 首頁';
 }
+const headerExpand = document.querySelector('#header-expand');
+headerExpand?.addEventListener('click', () => { const header = headerExpand.closest('.app-header'); const collapsed = header.classList.toggle('is-collapsed'); headerExpand.setAttribute('aria-expanded', String(!collapsed)); headerExpand.setAttribute('aria-label', collapsed ? '展開頂欄' : '收起頂欄'); });
 const editToggle = document.querySelector('#edit-toggle');
 if (entryMode === ENTRY_MODES.frontend) {
   if (editToggle) editToggle.hidden = true;
@@ -275,7 +277,7 @@ app.addEventListener('click', event => {
   if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
     toggleUnifiedPurpose(state.session, control.dataset.value);
   }
-  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : (overrides.pages?.GAP?.hidden ? 'P3' : 'GAP')); }
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2') { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : (overrides.pages?.GAP?.hidden ? 'P3' : 'GAP')); }
   if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
   if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, overrides.pages?.GAP?.hidden ? 'P3' : scenarioRoute(official, 'v114_concerns_to_gap'));
   if (action === 'market-view-full') state.session.marketChartView = 'full';
@@ -387,6 +389,7 @@ app.addEventListener('click', event => {
 });
 
 app.addEventListener('change', event => {
+  if (event.target.matches('[data-preview-strategy]')) { state.session.previewStrategyCode = event.target.value || null; draw(); return; }
   if (event.target.matches('[data-market-start]')) state.session.marketStartYear = event.target.value;
   if (event.target.matches('[data-market-end]')) state.session.marketEndYear = event.target.value;
   if (event.target.matches('[data-market-start], [data-market-end]') && (state.pageId === 'S2_MARKET' || (state.pageId === 'P3' && state.session.scenario === 'unified'))) { state.session.marketChartView = 'period'; draw(); }
