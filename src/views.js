@@ -175,7 +175,7 @@ function mindsetPage(state, official, overrides) {
   const futureText = (id, fallback) => overrides.cards?.[id]?.headline ?? pageContent(official, 'MINDSET').find(row => row.content_id === id)?.headline ?? fallback;
   const selected = state.session.mindsets || [];
   const cards = MINDSETS.map(([key, title, note]) => {
-    const id = `unified-mindset-${key}`;
+    const id = `v142-mindset-${key}`;
     const card = pageContent(official, 'MINDSET').find(item => item.content_id === id);
     const local = overrides.cards?.[id];
     const checked = selected.includes(key);
