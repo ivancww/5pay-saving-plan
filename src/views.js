@@ -206,13 +206,13 @@ const CONCERNS = [
 ];
 function concernsPage(state, official, overrides) {
   const cards = CONCERNS.map(([key, title, question]) => {
-    const id = `concern-${key}`;
+    const id = `v141-question-${key}`;
     const row = pageContent(official, 'CONCERNS').find(item => item.content_id === id);
     const local = overrides.cards?.[id];
     return `<article class="ava-card guided-card" data-guided-card data-card-id="${id}"><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><p>${esc(local?.subtext ?? row?.subtext ?? question)}</p></article>`;
   }).join('');
-  const guide = pageContent(official, 'CONCERNS').find(item => item.content_id === 'concerns-guide');
-  return `<div class="conversation-grid">${cards}</div><p class="guided-prompt" data-concerns-guide>${esc(overrides.cards?.['concerns-guide']?.headline ?? guide?.headline ?? '你現有嘅安排，可以帶來你期望嘅效果嗎？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
+  const guide = pageContent(official, 'CONCERNS').find(item => item.content_id === 'v141-question-guide');
+  return `<div class="conversation-grid">${cards}</div><p class="guided-prompt" data-concerns-guide>${esc(overrides.cards?.['v141-question-guide']?.headline ?? guide?.headline ?? '你現有嘅安排，可以帶來你期望嘅效果嗎？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
 }
 function unifiedP3(state) {
   const session = state.session;
@@ -648,7 +648,7 @@ function renderEditPanel(app, state, page, title, subtitle) {
   const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"], [data-action="toggle-lifestyle"], [data-guided-card]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small, p')?.textContent || '', index }));
   if (current === 'MINDSET') app.querySelectorAll('[data-future-content]').forEach(node => cards.push({id:node.dataset.futureContent, headline:node.textContent || '', subtext:'', index:cards.length}));
   if (current === 'GAP') app.querySelectorAll('[data-gap-content]').forEach(node => cards.push({id:node.dataset.gapContent, headline:node.textContent || '', subtext:'', index:cards.length}));
-  if (current === 'CONCERNS') cards.push({id:'concerns-guide', headline:app.querySelector('[data-concerns-guide]')?.textContent || '', subtext:'', index:cards.length});
+  if (current === 'CONCERNS') cards.push({id:'v141-question-guide', headline:app.querySelector('[data-concerns-guide]')?.textContent || '', subtext:'', index:cards.length});
   const isLocal = current.startsWith('LOCAL_');
   const localPage = isLocal ? page : {};
   const type = localPage.page_type || 'content';
