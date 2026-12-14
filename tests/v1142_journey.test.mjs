@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { createState } from '../src/state.js';
+import { render, targetAgeOutcome } from '../src/views.js';
+import { applyLocalOverrides } from '../src/data.js';
+const official=applyLocalOverrides({flow:Array.from({length:7},(_,i)=>({page_id:`P${i+1}`,order:i+1,enabled:true})),page_content:[{page_id:'GAP',content_id:'v142-goal-capital',headline:'Sheet 目標總額',enabled:true},{page_id:'P3',content_id:'v142-outcome-bank',headline:'Sheet 銀行',enabled:true}],return_tables:{'自動滾存':[{policy_year:10,multiplier:2}]},strategyMap:{none:'自動滾存'},strategies:[],current_methods:[]});
+const state=createState(); const app={innerHTML:''};
+assert.equal(state.pageId,'MINDSET');
+state.pageId='GAP'; render(app,state,official); assert.match(app.innerHTML,/Sheet 目標總額/); assert.match(app.innerHTML,/data-field="targetMonthly"/); assert.doesNotMatch(app.innerHTML,/data-field="existingMonthly"|data-gap-result/);
+state.session.currentAge=40;state.session.targetAge=50;state.session.annualContribution=10000;state.session.targetCapital=250000;state.session.targetMonthly=20000;state.session.assumptions.existingDeposit=100000;
+state.pageId='P3'; render(app,state,official); assert.match(app.innerHTML,/Sheet 銀行/); assert.equal((app.innerHTML.match(/class="outcome-card/g)||[]).length,4); assert.match(app.innerHTML,/HK\$ 100,000/); assert.match(app.innerHTML,/距離期望總金額仍差 HK\$ 50,000/); assert.match(app.innerHTML,/未有足夠資料計算可持續每月收入/);
+const noRow=targetAgeOutcome({...state.session,targetAge:51},official);assert.doesNotMatch(noRow,/官方總值 HK\$/);
+assert.match(targetAgeOutcome(state.session,official,{cards:{'v142-outcome-bank':{headline:'User 銀行'}}}),/User 銀行/);
+state.customerView=true;render(app,state,official);assert.match(app.innerHTML,/期望總金額：HK\$ 250,000/);assert.match(app.innerHTML,/期望每月收入：HK\$ 20,000/);assert.match(app.innerHTML,/邁向目標的可能性/);

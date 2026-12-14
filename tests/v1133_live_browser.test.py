@@ -32,7 +32,7 @@ try:
   assert any('action=bootstrap' in u and status < 400 for u,status in responses), 'browser did not receive production bootstrap'
   cache=page.evaluate("JSON.parse(localStorage.getItem('ava-saving-official-cache-v1'))")
   assert any(x['page_id']=='CONCERNS' and x['enabled'] is False for x in cache['stagedFlow'])
-  page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
+  page.locator('[data-action="continue-mindset"]').click();page.locator('[data-action="continue-lifestyle"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert page.locator('#page-title').inner_text()=='你有冇諗過以下情況？'
@@ -43,17 +43,17 @@ try:
    assert cards.nth(i).locator('p').inner_text()==records['v141-question-'+k]['subtext']
   page.locator('[data-action="continue-concerns"]').click();page.locator('[data-action="back"]').click()
   assert page.locator('[data-guided-card]').count()==4
-  page.locator('#edit-toggle').click();page.locator('.edit-panel details summary').click()
+  page.locator('.header-menu summary').click();page.locator('#edit-toggle').click();page.locator('.edit-panel details summary').click()
   page.locator('[data-edit-card="v141-question-inflation"][data-edit-part="headline"]').fill('測試儲存')
   page.locator('[data-edit-card="v141-question-guide"][data-edit-part="headline"]').fill('測試引導')
   page.locator('[data-action="save-override"]').click()
   page.evaluate("navigator.serviceWorker.ready")
   page.wait_for_function('navigator.serviceWorker.controller !== null')
-  page.reload();page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
+  page.reload();page.locator('[data-action="continue-mindset"]').click();page.locator('[data-action="continue-lifestyle"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()
-  context.set_offline(True);page.reload();page.wait_for_function("[...document.querySelectorAll(\".lifestyle-card img\")].length === 4 && [...document.querySelectorAll(\".lifestyle-card img\")].every(img => img.complete && img.naturalWidth > 0)");assert page.evaluate("Promise.all([\"inflation\",\"market\",\"deposit\",\"income\"].map(k => caches.match(\"./assets/concern-\" + k + \".svg\"))).then(results => results.every(Boolean))");page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
+  context.set_offline(True);page.reload();page.locator('[data-action="continue-mindset"]').click();page.wait_for_function("[...document.querySelectorAll(\".lifestyle-card img\")].length === 4 && [...document.querySelectorAll(\".lifestyle-card img\")].every(img => img.complete && img.naturalWidth > 0)");assert page.evaluate("Promise.all([\"inflation\",\"market\",\"deposit\",\"income\"].map(k => caches.match(\"./assets/concern-\" + k + \".svg\"))).then(results => results.every(Boolean))");page.locator('[data-action="continue-lifestyle"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()

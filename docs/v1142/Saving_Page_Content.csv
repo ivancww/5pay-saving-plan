@@ -1,0 +1,9 @@
+content_id,page_id,content_type,order,headline,subtext,action_key,enabled
+v142-goal-age,GAP,text,1,希望實現嘅年齡（可留空）,,,True
+v142-goal-capital,GAP,text,2,期望未來總金額（可留空）,,,True
+v142-outcome-bank,P3,text,3,銀行存款,,,True
+v142-outcome-fixed,P3,text,4,定期存款,,,True
+v142-outcome-fixed-note,P3,text,5,今期條款可作參考；到期後的續期利率和條件尚未確定，能否達成未來目標？,,,True
+v142-outcome-market,P3,text,6,股票／ETF,,,True
+v142-outcome-market-note,P3,text,7,價值會受市場波動影響，需要用錢時的價值不能預先確定，能否達成未來目標？,,,True
+v142-outcome-saving,P3,text,8,加入儲蓄計劃,,,True

@@ -9,6 +9,6 @@ const session = {currentAge:40,targetAge:50,annualContribution:10000,assumptions
 const outcome = targetAgeOutcome(session, official);
 assert.match(outcome, /50 歲時/);
 assert.match(outcome, /儲蓄計劃官方總值 HK\$ 100,000/);
-assert.match(outcome, /銀行累積：HK\$ 200,000/);
-assert.match(targetAgeOutcome({...session,targetAge:51},official), /未有目標年齡對應年份/);
+assert.match(outcome, /HK\$ 200,000/);
+assert.match(targetAgeOutcome({...session,targetAge:51},official), /沒有該目標年齡對應年份/);
 assert.match(targetAgeOutcome({...session,targetAge:null},official), /輸入目前年齡/);

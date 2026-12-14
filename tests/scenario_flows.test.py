@@ -28,7 +28,7 @@ const count=(text,pattern)=>(text.match(pattern)||[]).length;
 assert.equal(getCustomerAge(createState()),null);
 assert.deepEqual(['scenario1','scenario2','scenario3'].map(key=>scenarioRoute(official,key)),['P1','S2_TOOLS','S3_GOALS']);
 const start=createState();
-assert.equal(start.pageId,'LIFESTYLE'); assert.equal(start.session.scenario,'unified');
+assert.equal(start.pageId,'MINDSET'); assert.equal(start.session.scenario,'unified');
 start.session.scenario='scenario1';
 assert.equal(count(html(start,'START'),/data-action="select-scenario"/g),3);
 assert.match(html(start,'P1'),/data-action="select-method"/);

@@ -251,3 +251,6 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .guided-card strong { color: #155c87; font-size: 1.15rem; }
 .guided-card p { color: #153c55; font-size: clamp(1.15rem, 2vw, 1.4rem); line-height: 1.6; margin: .7rem 0 0; }
 .guided-prompt { color: #155c87; font-size: 1.25rem; font-weight: 700; margin: 1.5rem 0; }
+
+/* Customer journey outcomes and compact header */
+.header-menu{position:relative}.header-menu summary{list-style:none;display:flex;align-items:center}.header-menu summary::-webkit-details-marker{display:none}.header-menu__items{position:absolute;right:0;top:100%;display:grid;min-width:145px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:6px;z-index:20}.header-menu__items button{text-align:left}.outcome-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.outcome-card{background:#fff;border:1px solid #d5e6ee;border-radius:14px;padding:18px}.outcome-card h3{margin:0 0 8px;color:#245b79}.outcome-card p{line-height:1.55}.outcome-card--saving{background:#ecf7f7}@media(max-width:600px){.outcome-grid{grid-template-columns:1fr}.app-header{padding-top:8px;padding-bottom:8px}.brand-copy .journey-title{display:none}}

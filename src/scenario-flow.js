@@ -2,10 +2,10 @@
 // and Saving_Routing. Official rows may supply presentation metadata or routes;
 // customer selections and conceptual illustrations never become Official data.
 export const MINDSETS = [
-  ['rest', '🛋️ 躺平賺', '省心累積'],
-  ['thrill', '🎢 緊張刺激', '享受市場變化'],
-  ['ease', '☕ 輕鬆面對', '保持彈性'],
-  ['steady', '🛡️ 追求安穩', '希望有預算、有把握']
+  ['rest', '多一點生活選擇', '讓自己有時間做喜歡的事'],
+  ['thrill', '不用只靠工作收入', '為未來多準備一個可能'],
+  ['ease', '照顧重要的人', '為家人和自己多一份準備'],
+  ['steady', '面對未來更安心', '希望生活有更多預算']
 ];
 
 export const SCENARIO_FLOW = Object.freeze([
