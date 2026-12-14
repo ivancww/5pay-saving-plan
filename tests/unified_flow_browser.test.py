@@ -150,7 +150,7 @@ try:
     with page.expect_download() as downloaded: page.locator('[data-action="poster-save"]').click()
     download=downloaded.value; assert download.suggested_filename=='AVA-Saving-Poster.png'
     with open(download.path(),'rb') as picture: assert picture.read(8)==b'\x89PNG\r\n\x1a\n'
-    page.evaluate('navigator.canShare = () => true; navigator.share = async data => { window.__posterShared = data.files[0].type; }')
+    page.evaluate('() => { navigator.canShare = () => true; navigator.share = async data => { window.__posterShared = data.files[0].type; }; }')
     page.locator('[data-action="poster-share"]').click(); page.wait_for_function("window.__posterShared === 'image/png'")
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
    ctx.close()
