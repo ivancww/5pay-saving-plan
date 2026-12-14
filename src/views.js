@@ -214,20 +214,23 @@ function unifiedP3(state, official, overrides) {
   const tools = session.selectedTools || [];
   return `<div class="ava-card input-card"><div class="input-section input-section--new"><h3>每年儲蓄</h3><label class="ava-label" for="annual-contribution">每年儲蓄金額</label><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" type="text" value="${inputMoney(session.annualContribution)}" placeholder="例如 100000"></div></div>${tools.includes('cash') ? `<div class="input-section input-section--existing"><h3>目前銀行存款</h3><label class="ava-label" for="existing-deposit">銀行存款金額</label><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" type="text" value="${inputMoney(session.assumptions?.existingDeposit)}" placeholder="例如 200000"></div><details data-optional="bank-rate" ${open['bank-rate'] ? 'open' : ''}><summary>銀行年息（可選）</summary><label class="ava-label field-inline" for="cash-rate">銀行年息 <span><input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(session.assumptions?.cashRate ?? '')}"> %</span></label></details></div>` : ''}${tools.includes('fixed_deposit') ? `<details class="unified-optional" data-optional="fixed_deposit" ${open.fixed_deposit ? 'open' : ''}><summary>定期存款</summary>${holdingEditor('fixedDeposits', '定期存款', '年期', session.assumptions?.fixedDeposits, '定期本金')}</details>` : ''}${tools.includes('market') ? `<details class="unified-optional" data-optional="market" ${open.market ? 'open' : ''}><summary>股票／ETF</summary>${scenario2Market(state, true)}</details>` : ''}</div><section class="gap-comparison" data-target-age-outcome>${targetAgeOutcome(session, official, overrides)}</section><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">了解可以怎樣安排 →</button></div>`;
 }
+function unifiedBankDeposit(session) {
+  return Array.isArray(session.selectedTools) && !session.selectedTools.includes('cash') ? null : session.assumptions?.existingDeposit;
+}
 export function targetAgeOutcome(session, official = {}, overrides = {}) {
   const label = (id, fallback) => esc(overrides.cards?.[id]?.headline ?? pageContent(official, 'P3').find(row => row.content_id === id)?.headline ?? fallback);
   const age = Number(session.currentAge), targetAge = Number(session.targetAge);
   const validAge = session.currentAge != null && session.currentAge !== '' && session.targetAge != null && session.targetAge !== '' && Number.isInteger(age) && Number.isInteger(targetAge) && targetAge > age;
   const year = validAge ? targetAge - age : null;
-  const outcome = validAge ? calculateFairPrincipalComparison({ existingDeposit: session.assumptions?.existingDeposit, cashRate: session.assumptions?.cashRate, annualContribution: session.annualContribution, projectionYears: year, official }) : {};
+  const outcome = validAge ? calculateFairPrincipalComparison({ existingDeposit: unifiedBankDeposit(session), cashRate: session.assumptions?.cashRate, annualContribution: session.annualContribution, projectionYears: year, official }) : {};
   const capital = normalizeMoneyValue(session.targetCapital);
   const compare = value => capital == null || value == null ? '' : value < capital ? `<p>距離期望總金額仍差 ${money(capital - value)}。</p>` : `<p>已達期望總金額，多出 ${money(value - capital)}。</p>`;
   const bank = outcome.bankTotal == null ? '輸入目前年齡、較後的目標年齡及每年儲蓄金額後顯示。' : `${money(outcome.bankTotal)}（按輸入的銀行年息假設，未輸入按 0% 計；每年儲蓄於年末存入）。`;
   const saving = outcome.available ? `儲蓄計劃官方總值 ${money(outcome.savingPlanValue)}；連同銀行資金合計 ${money(outcome.savingTotal)}。` : validAge && normalizeMoneyValue(session.annualContribution) > 0 ? '官方表格沒有該目標年齡對應年份的數值，未能顯示結果。' : '輸入資料後，如官方表格提供對應年份，才會顯示結果。';
-  const selected = session.selectedTools || [];
-  const showBank = selected.includes('cash') || normalizeMoneyValue(session.assumptions?.existingDeposit) != null;
-  const showFixed = selected.includes('fixed_deposit') || (session.assumptions?.fixedDeposits || []).some(x => normalizeMoneyValue(x.principal) != null);
-  const showMarket = selected.includes('market') || normalizeMoneyValue(session.marketPrincipal) != null;
+  const selected = session.selectedTools;
+  const showBank = Array.isArray(selected) ? selected.includes('cash') : normalizeMoneyValue(session.assumptions?.existingDeposit) != null;
+  const showFixed = Array.isArray(selected) ? selected.includes('fixed_deposit') : (session.assumptions?.fixedDeposits || []).some(x => normalizeMoneyValue(x.principal) != null);
+  const showMarket = Array.isArray(selected) ? selected.includes('market') : normalizeMoneyValue(session.marketPrincipal) != null;
   const ageHeading = validAge ? `${esc(targetAge)} 歲時的效果` : '目標年齡的效果';
   return `<h2>${ageHeading}</h2><div class="outcome-grid">${showBank ? `<article class="outcome-card"><h3 data-journey-content="v142-outcome-bank">${label('v142-outcome-bank','銀行存款')}</h3><p>${bank}</p>${compare(outcome.bankTotal)}</article>` : ''}${showFixed ? `<article class="outcome-card"><h3 data-journey-content="v142-outcome-fixed">${label('v142-outcome-fixed','定期存款')}</h3><p data-journey-content="v142-outcome-fixed-note">${label('v142-outcome-fixed-note','今期條款可作參考；到期後的續期利率和條件尚未確定，能否達成未來目標？')}</p></article>` : ''}${showMarket ? `<article class="outcome-card"><h3 data-journey-content="v142-outcome-market">${label('v142-outcome-market','股票／ETF')}</h3><p data-journey-content="v142-outcome-market-note">${label('v142-outcome-market-note','價值會受市場波動影響，需要用錢時的價值不能預先確定，能否達成未來目標？')}</p></article>` : ''}<article class="outcome-card outcome-card--saving"><h3 data-journey-content="v142-outcome-saving">${label('v142-outcome-saving','加入儲蓄計劃')}</h3><p>${saving}</p>${compare(outcome.savingTotal)}</article></div><p class="calculation-note">以上是模擬及客戶期望；銀行假設並非未來利率保證。儲蓄計劃數值按現有官方資料及每年儲蓄計算，未分開保證及非保證利益，詳情以正式產品文件為準。${normalizeMoneyValue(session.targetMonthly) == null ? '' : `期望每月收入 ${money(session.targetMonthly)}；此頁未有足夠資料計算可持續每月收入。`}</p>`;
 }
@@ -237,7 +240,7 @@ function unifiedP4(state, official) {
   const year = years.includes(state.session.policyYear) ? state.session.policyYear : years[0];
   const rail = ageYearRail({id:'comparison-time-rail',items:years.map(year => ({year})),selected:year,state});
   const annual = normalizeMoneyValue(state.session.annualContribution);
-  const deposit = normalizeMoneyValue(state.session.assumptions?.existingDeposit);
+  const deposit = normalizeMoneyValue(unifiedBankDeposit(state.session));
   const fair = calculateFairPrincipalComparison({existingDeposit:deposit,cashRate:state.session.assumptions?.cashRate,annualContribution:annual,projectionYears:year,official});
   const total = fair.bankAnnualPrincipal ?? null;
   const first = fair.savingContributionPrincipal ?? null;
