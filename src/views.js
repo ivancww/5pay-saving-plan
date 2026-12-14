@@ -75,7 +75,7 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   if (state.customerView) { app.innerHTML = customerView(state, official, meta, overrides); return; }
   const page = official?.flow?.find(item => item.page_id === state.pageId) || { page_id: state.pageId, title: 'AVA Saving', subtitle: '' };
   const bondOnly = state.pageId === 'S2_MATURITY' && state.session.investmentTools?.includes('bond') && !state.session.investmentTools.includes('fixed_deposit');
-  const unifiedDefaults = {LIFESTYLE:{title:'理想生活',subtitle:''},GAP:{title:'現實與期望落差',subtitle:''},MINDSET:{title:'面對理財，你比較享受邊種感覺？',subtitle:''},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},CONCERNS:{title:'現有理財安排，你有冇以下顧慮？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
+  const unifiedDefaults = {LIFESTYLE:{title:'理想生活',subtitle:''},GAP:{title:'現實與期望落差',subtitle:''},MINDSET:{title:'如果生活可以多一點選擇',subtitle:'假如多一份收入，或者有更多時間做喜歡的事，你會想了解當中有什麼可能嗎？'},P1:{title:'平時多出嚟嘅錢，你通常會點安排？',subtitle:''},P2:{title:'你希望呢啲安排，主要帶來咩效果？',subtitle:''},CONCERNS:{title:'你有冇諗過以下情況？',subtitle:''},P3:{title:'如果將時間加落去呢？',subtitle:''},P4:{title:'無須改變現有安排，新增儲蓄發掘更多可能性？',subtitle:'保留原有理財工具，透過不同資金安排，探索未來可能帶來嘅效果。'}};
   // Only trust unified Sheet titles when the corresponding canonical choice rows
   // exist; older Official caches still contain the pre-unified P1–P4 copy.
   const officialUnified = official?.page_content?.some(item => item.content_id === 'unified-p1-cash' && item.enabled !== false);
@@ -84,7 +84,7 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   const staged = official?.stagedFlow?.find(row => row.page_id === stagedId);
   let heading = scenarioHeading(state);
   if (state.session.scenario === 'unified') {
-    heading = staged || fallbackHeading;
+    heading = ['MINDSET','CONCERNS'].includes(state.pageId) ? fallbackHeading : (staged || fallbackHeading);
     if (!stagedId && officialUnified && fallbackHeading) heading = page;
   }
   const localPage = overrides.pages?.[state.pageId] || {};
@@ -158,14 +158,14 @@ function gapText(official, overrides, id, fallback) {
 export function gapResult(session, official = {}, overrides = {}) {
   const target = normalizeMoneyValue(session.targetMonthly), existing = normalizeMoneyValue(session.existingMonthly);
   const max = Math.max(target ?? 0, existing ?? 0, 1);
-  const line = (label, amount, cls) => `<div class="gap-label"><span>${label}</span><strong>${amount == null ? '未知道' : money(amount)}</strong></div><div class="gap-track"><span class="gap-fill ${cls}" style="width:${amount == null ? 0 : Math.min(100, amount / max * 100)}%"></span></div>`;
+  const line = (label, amount, cls) => `<div class="gap-label"><span>${label}</span><strong>${amount == null ? (cls === 'gap-target' ? '未有預算' : '未知道') : money(amount)}</strong></div><div class="gap-track"><span class="gap-fill ${cls}" style="width:${amount == null ? 0 : Math.min(100, amount / max * 100)}%"></span></div>`;
   let result = '輸入期望收入及現有安排預計收入，了解兩者差額。';
   if (target != null && existing == null) result = '現有安排收入未知道，暫時未能計算差額。';
   if (target != null && existing != null) { const d = target - existing; result = d > 0 ? `每月相差 ${money(d)} · 每年相差 ${money(d * 12)}` : `現有安排已達到期望${d < 0 ? `，每月多 ${money(-d)} · 每年多 ${money(-d * 12)}` : ''}。`; }
   return `${line('期望每月收入',target,'gap-target')}${line('現有安排預計每月收入',existing,'gap-existing')}<p class="gap-result" aria-live="polite">${result}</p><p class="calculation-note" data-gap-content="gap-disclosure">${esc(gapText(official, overrides, 'gap-disclosure', '以上是你輸入的期望和估計，並非產品保證或預測收益。'))}</p>`;
 }
 function gapPage(state, official, overrides) {
-  return `<div class="gap-inputs"><label class="ava-label"><span data-gap-content="gap-target">${esc(gapText(official, overrides, 'gap-target', '期望未來每月收入'))}</span><div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label><label class="ava-label"><span data-gap-content="gap-existing">${esc(gapText(official, overrides, 'gap-existing', '現有安排預計每月收入（唔知道可留空）'))}</span><div class="money-input"><span>HK$</span><input data-field="existingMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.existingMonthly)}"></div></label></div><div class="gap-comparison" data-gap-result>${gapResult(state.session, official, overrides)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-gap" type="button">繼續下一步 →</button></div>`;
+  return `<div class="future-fields"><label class="ava-label">希望實現嘅年齡（可留空）<input class="ava-input" type="number" min="0" max="120" step="1" data-field="targetAge" value="${esc(state.session.targetAge ?? '')}"></label></div><p data-age-timeline>${esc(state.session.currentAge ?? '目前年齡未輸入')} → ${esc(state.session.targetAge ?? '目標年齡未輸入')}</p>${state.session.targetAgeError ? '<p role="alert">目標年齡須為 0 至 120 歲，並不可早於目前年齡。</p>' : ''}<div class="gap-inputs"><label class="ava-label"><span data-gap-content="gap-target">${esc(gapText(official, overrides, 'gap-target', '期望未來每月收入'))}</span><div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label><label class="ava-label"><span data-gap-content="gap-existing">${esc(gapText(official, overrides, 'gap-existing', '現有安排預計每月收入（唔知道可留空）'))}</span><div class="money-input"><span>HK$</span><input data-field="existingMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.existingMonthly)}"></div></label></div><div class="gap-comparison" data-gap-result>${gapResult(state.session, official, overrides)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-gap" type="button">繼續下一步 →</button></div>`;
 }
 
 function mindsetPage(state, official, overrides) {
@@ -178,7 +178,7 @@ function mindsetPage(state, official, overrides) {
     const checked = selected.includes(key);
     return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-mindset" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><span><strong>${esc(local?.headline ?? card?.headline ?? title)}</strong><small>${esc(local?.subtext ?? card?.subtext ?? note)}</small></span></button>`;
   });
-  return `<h2 data-future-content="future-heading">${esc(futureText('future-heading','未來期望'))}</h2><div class="future-fields"><label class="ava-label"><span data-future-content="future-age">${esc(futureText('future-age','希望實現嘅年齡'))}</span><input class="ava-input" type="number" min="0" max="120" step="1" data-field="targetAge" value="${esc(state.session.targetAge ?? '')}"></label><label class="ava-label"><span data-future-content="future-income">${esc(futureText('future-income','期望未來每月收入'))}</span><div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label></div><p data-age-timeline>${esc(state.session.currentAge ?? '目前年齡未輸入')} → ${esc(state.session.targetAge ?? '目標年齡未輸入')}</p>${state.session.targetAgeError ? '<p role="alert">目標年齡須為 0 至 120 歲，並不可早於目前年齡。</p>' : ''}<p data-future-content="future-prompt">${esc(futureText('future-prompt','呢個理想生活對你有咩特別意義？'))}</p><div class="conversation-grid">${cards.join('')}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset" ${selected.length ? '' : 'disabled'}>繼續 →</button></div>`;
+  return `<p>想像一下，如果未來多一份收入，你會想為生活帶來甚麼改變？可以隨意分享，亦可以先探索一下。</p><div class="conversation-grid">${cards.join('')}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset">繼續 →</button></div>`;
 }
 
 const UNIFIED_CHOICES = {
@@ -199,23 +199,20 @@ function unifiedChoices(state, official, overrides, pageId) {
   return `<div class="conversation-grid">${options}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="${pageId === 'P1' ? 'continue-unified-tools' : 'continue-unified-purpose'}" type="button" ${selected.length ? '' : 'disabled'}>${pageId === 'P1' ? '繼續 →' : '繼續下一步 →'}</button></div>`;
 }
 const CONCERNS = [
-  ['inflation','錢越使越唔值錢','通脹持續，積蓄嘅購買力逐漸下降。'],
-  ['market','投資市場波動大','資產價值上落，可能影響未來部署。'],
-  ['deposit','定期息口不斷改變','本金有保障，每次到期都要花時間比較息口及重新安排。'],
-  ['income','未來收入欠缺預算','有一定積蓄，未能預計將來有幾多錢可以用。']
+  ['inflation','購買力','今日嘅 $10,000，十年後仲可以買到同樣嘅嘢嗎？'],
+  ['market','市場波動','當你需要用錢嘅時候，如果市場剛好下跌，你會點樣安排？'],
+  ['deposit','息口變化','如果將來定期息口下降，你預期嘅利息收入又會有咩改變？'],
+  ['income','未來收入','如果有一日唔再依賴工作，你現有嘅資產可以每月為你帶來幾多收入？']
 ];
 function concernsPage(state, official, overrides) {
-  const selected = state.session.concerns || [];
-  const ordered = [...CONCERNS].sort((a, b) => { const rank = key => Number(pageContent(official, 'CONCERNS').find(item => item.content_id === `concern-${key}`)?.order) || CONCERNS.findIndex(item => item[0] === key) + 1; return rank(a[0]) - rank(b[0]); });
-  const cards = ordered.map(([key, title, note]) => {
+  const cards = CONCERNS.map(([key, title, question]) => {
     const id = `concern-${key}`;
     const row = pageContent(official, 'CONCERNS').find(item => item.content_id === id);
     const local = overrides.cards?.[id];
-    const checked = selected.includes(key);
-    return `<button type="button" class="ava-card ava-card--interactive ${checked ? 'is-selected' : ''}" data-action="toggle-concern" data-card-id="${id}" data-value="${key}" aria-pressed="${checked}"><img class="concern-icon" src="./assets/concern-${key}.svg" alt=""><span><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><small>${esc(local?.subtext ?? row?.subtext ?? note)}</small></span></button>`;
+    return `<article class="ava-card guided-card" data-guided-card data-card-id="${id}"><strong>${esc(local?.headline ?? row?.headline ?? title)}</strong><p>${esc(local?.subtext ?? row?.subtext ?? question)}</p></article>`;
   }).join('');
   const guide = pageContent(official, 'CONCERNS').find(item => item.content_id === 'concerns-guide');
-  return `<div class="conversation-grid">${cards}</div><p class="calculation-note" data-concerns-guide>${esc(overrides.cards?.['concerns-guide']?.headline ?? guide?.headline ?? '如果唔需要改變你現有嘅理財安排，而可以減少部分未來嘅不確定性，你會唔會想了解一下？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
+  return `<div class="conversation-grid">${cards}</div><p class="guided-prompt" data-concerns-guide>${esc(overrides.cards?.['concerns-guide']?.headline ?? guide?.headline ?? '你現有嘅安排，可以帶來你期望嘅效果嗎？')}</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
 }
 function unifiedP3(state) {
   const session = state.session;
@@ -648,7 +645,7 @@ function customerView(state, official, meta, overrides = {}) {
 function unavailable(message) { return `<div class="ava-status ava-status--warning">${esc(message)}</div>`; }
 function renderEditPanel(app, state, page, title, subtitle) {
   const current = state.pageId;
-  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"], [data-action="toggle-lifestyle"]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small')?.textContent || '', index }));
+  const cards = [...app.querySelectorAll(`[data-action="select-method"], [data-action="select-purpose"], [data-action="select-scenario"], [data-action="toggle-investment-tool"], [data-action="toggle-mindset"], [data-action="toggle-unified-tool"], [data-action="select-unified-purpose"], [data-action="toggle-concern"], [data-action="toggle-lifestyle"], [data-guided-card]`)].map((button, index) => ({ id: button.dataset.cardId, headline: button.querySelector('strong')?.textContent || '', subtext: button.querySelector('small, p')?.textContent || '', index }));
   if (current === 'MINDSET') app.querySelectorAll('[data-future-content]').forEach(node => cards.push({id:node.dataset.futureContent, headline:node.textContent || '', subtext:'', index:cards.length}));
   if (current === 'GAP') app.querySelectorAll('[data-gap-content]').forEach(node => cards.push({id:node.dataset.gapContent, headline:node.textContent || '', subtext:'', index:cards.length}));
   if (current === 'CONCERNS') cards.push({id:'concerns-guide', headline:app.querySelector('[data-concerns-guide]')?.textContent || '', subtext:'', index:cards.length});
