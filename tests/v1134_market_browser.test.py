@@ -20,7 +20,7 @@ def route_official(route):
  data={'bootstrap':bootstrap,'content':{k:bootstrap[k] for k in ['flow','page_content','routing','current_methods','withdrawal_strategies']},'returns':tables,'version':{},'market_history':{'rows':rows}}.get(action,{})
  route.fulfill(status=200,content_type='application/json',body=json.dumps({'ok':True,'data':data}))
 def navigate(page):
- page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="toggle-mindset"]').first.click();page.locator('[data-action="continue-mindset"]').click()
+ page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
  page.locator('[data-action="toggle-unified-tool"][data-value="market"]').click();page.locator('[data-action="continue-unified-tools"]').click()
  page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click();page.locator('[data-action="continue-concerns"]').click();page.locator('[data-action="continue-gap"]').click()
  if not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open'): page.locator('details[data-optional="market"] > summary').click()
