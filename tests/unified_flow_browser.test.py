@@ -145,6 +145,13 @@ try:
    assert page.locator('[data-phase-annual="1"]').input_value()=='60,000'
    assert page.locator('[data-phase-annual="2"]').input_value()=='40,000'
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'); assert not errors,errors
+   page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#customer-view-button').click()
+   assert page.locator('.customer-personal').inner_text().find('HK$ 2,000,000') >= 0
+   assert page.locator('.customer-personal').inner_text().find('HK$ 30,000') >= 0
+   assert page.locator('.summary-lifestyles img').count()==3
+   assert page.locator('.customer-poster-outcome .outcome-card').count()==4
+   assert page.locator('[data-action="print"]').is_visible()
+   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
    ctx.close()
   ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block'); page=ctx.new_page(); page.route('**/exec?*',route_official)
   page.add_init_script('localStorage.setItem("ava-saving-user-overrides-v1", JSON.stringify({pages:{P1:{title:"自訂標題"}},cards:{"unified-p1-cash":{headline:"自訂銀行"}}}))')

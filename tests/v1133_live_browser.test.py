@@ -57,6 +57,15 @@ try:
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="select-unified-purpose"]').first.click();page.locator('[data-action="continue-unified-purpose"]').click()
   assert '測試儲存' in page.locator('.flow-body').inner_text() and '測試引導' in page.locator('.flow-body').inner_text()
+  page.locator('[data-action="continue-concerns"]').click()
+  page.locator('[data-field="targetAge"]').fill('55');page.locator('[data-field="targetMonthly"]').fill('30000');page.locator('[data-field="targetCapital"]').fill('2000000')
+  page.locator('[data-action="continue-gap"]').click()
+  page.locator('#customer-age').fill('40');page.locator('#annual-contribution').fill('50000');page.locator('#existing-deposit').fill('200000')
+  assert page.locator('[data-target-age-outcome] .outcome-card').count()==4
+  assert '55 歲時的效果' in page.locator('[data-target-age-outcome]').inner_text()
+  page.locator('.header-menu').evaluate('(e)=>e.open=true');page.locator('#customer-view-button').click()
+  assert 'HK$ 2,000,000' in page.locator('.customer-personal').inner_text()
+  assert page.locator('.customer-poster-outcome .outcome-card').count()==4
   browser.close()
 finally: server.shutdown()
 print('Live GAS, staged flow, selections, local overrides and offline reopen passed')
