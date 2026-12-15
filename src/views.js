@@ -144,6 +144,7 @@ function start(state, official) {
 const LIFESTYLES = [
   ['enjoy','享受生活'], ['work','自由自主'], ['family','實現夢想'], ['future','提升生活質素']
 ];
+export function lifestyleLabels(official = {}, overrides = {}) { return Object.fromEntries(LIFESTYLES.map(([key, fallback]) => [key, journeyText(official, overrides, 'LIFESTYLE', `v142-lifestyle-${key}`, fallback)])); }
 function lifestylePage(state, official, overrides) {
   const selected = state.session.lifestyles || [];
   const cards = [...LIFESTYLES].sort((a,b) => { const rank = key => Number(pageContent(official, 'LIFESTYLE').find(item => item.content_id === `lifestyle-${key}`)?.order) || LIFESTYLES.findIndex(item => item[0] === key) + 1; return rank(a[0]) - rank(b[0]); }).map(([key, label]) => {
@@ -176,8 +177,9 @@ function gapPage(state, official, overrides) {
 
 const LIFESTYLE_PROMPTS = {enjoy:'如果生活可以留更多時間畀自己，你最想怎樣享受每一天？',work:'如果工作變成選擇而非必須，你最想保留甚麼自由？',family:'如果有資源實現一直想做的事，你最想先完成哪個夢想？',future:'未來想維持怎樣的生活質素，才令你覺得安心？'};
 function mindsetPage(state, official, overrides) {
+  const labels = lifestyleLabels(official, overrides);
   const selected = LIFESTYLES.filter(([key]) => (state.session.lifestyles || []).includes(key));
-  const content = selected.length ? selected.map(([key,label]) => `<article class="context-card"><img src="./assets/lifestyle-${key}.webp" alt=""><div><strong>${esc(label)}</strong><p data-journey-content="v142-p02-${key}">${esc(journeyText(official, overrides, 'MINDSET', `v142-p02-${key}`, LIFESTYLE_PROMPTS[key]))}</p></div></article>`).join('') : '<p>你想像中的未來生活，最希望有哪些選擇？</p>';
+  const content = selected.length ? selected.map(([key]) => `<article class="context-card"><img src="./assets/lifestyle-${key}.webp" alt=""><div><strong>${esc(labels[key])}</strong><p data-journey-content="v142-p02-${key}">${esc(journeyText(official, overrides, 'MINDSET', `v142-p02-${key}`, LIFESTYLE_PROMPTS[key]))}</p></div></article>`).join('') : '<p>你想像中的未來生活，最希望有哪些選擇？</p>';
   return `<div class="context-grid">${content}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset">繼續 →</button></div>`;
 }
 
@@ -268,8 +270,9 @@ function p2(state, official, overrides) { if (state.session.scenario === 'unifie
   const names = {cash:'銀行存款',fixed_deposit:'定期存款',market:'股票／ETF',saving_plan:'儲蓄計劃'};
   const tools = (state.session.selectedTools || []).map(k => names[k]).filter(Boolean).map(esc);
   const life = LIFESTYLES.filter(([key]) => (state.session.lifestyles || []).includes(key));
+  const labels = lifestyleLabels(official, overrides);
   const txt = (id, fallback) => esc(journeyText(official, overrides, 'P2', id, fallback));
-  return `<section class="journey-bridge"><div class="bridge-tools"><span data-journey-content="v142-p04-current">${txt('v142-p04-current','你現有的安排')}</span><strong>${tools.join(' · ') || '尚未選擇'}</strong></div><div class="bridge-arrow" aria-hidden="true">↓</div><div class="bridge-destination"><span data-journey-content="v142-p04-future">${txt('v142-p04-future','你想要的未來')}</span><div class="bridge-images">${life.length ? life.map(([key,label]) => `<figure><img src="./assets/lifestyle-${key}.webp" alt=""><figcaption>${esc(label)}</figcaption></figure>`).join('') : '<p>你心目中的生活</p>'}</div></div><p data-journey-content="v142-p04-question">${txt('v142-p04-question','你現有的安排，可以帶你去到想要的未來嗎？')}</p></section><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-unified-purpose">繼續下一步 →</button></div>`;
+  return `<section class="journey-bridge"><div class="bridge-tools"><span data-journey-content="v142-p04-current">${txt('v142-p04-current','你現有的安排')}</span><strong>${tools.join(' · ') || '尚未選擇'}</strong></div><div class="bridge-arrow" aria-hidden="true">↓</div><div class="bridge-destination"><span data-journey-content="v142-p04-future">${txt('v142-p04-future','你想要的未來')}</span><div class="bridge-images">${life.length ? life.map(([key]) => `<figure><img src="./assets/lifestyle-${key}.webp" alt=""><figcaption>${esc(labels[key])}</figcaption></figure>`).join('') : '<p>你心目中的生活</p>'}</div></div><p data-journey-content="v142-p04-question">${txt('v142-p04-question','你現有的安排，可以帶你去到想要的未來嗎？')}</p></section><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-unified-purpose">繼續下一步 →</button></div>`;
  } return `<div class="conversation-grid">${pageContent(official, 'P2').map(card => choice(card, 'purpose')).join('')}</div>`; }
 function choice(card, kind) { return `<button class="ava-card ava-card--interactive" data-action="select-${kind}" data-value="${esc(card.action_key)}" data-card-id="${esc(card.content_id || card.action_key)}" type="button"><span class="card-icon" aria-hidden="true">${kind === 'method' ? '○' : '✦'}</span><span><strong>${esc(card.headline)}</strong><small>${esc(card.subtext)}</small></span></button>`; }
 

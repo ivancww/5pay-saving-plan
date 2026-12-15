@@ -1,7 +1,7 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
-import { gapResult, marketSimulatorResult, targetAgeOutcome, render } from './views.js';
+import { gapResult, lifestyleLabels, marketSimulatorResult, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
@@ -328,7 +328,7 @@ app.addEventListener('click', event => {
   if (action === 'customer-view') state.customerView = true;
   if (action === 'close-customer') state.customerView = false;
   if (action === 'print') exportCustomerView();
-  if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, outcome:targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
+  if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, labels:lifestyleLabels(official || {}, previewOverrides || overrides), outcome:targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
   if (action === 'backup') downloadPortableBackup(overrides);
   if (action === 'reconnect-media') window.alert('雲端媒體服務尚未連接，請先完成 AVA Platform 授權。');
   if (action === 'preview') { previewOverrides = collectEditedOverrides(overrides); state.mode = 'preview'; draw(); return; }

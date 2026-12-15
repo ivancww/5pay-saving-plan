@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createState } from '../src/state.js';
-import { render, targetAgeOutcome } from '../src/views.js';
+import { lifestyleLabels, render, targetAgeOutcome } from '../src/views.js';
 import { applyLocalOverrides } from '../src/data.js';
 const official=applyLocalOverrides({flow:Array.from({length:7},(_,i)=>({page_id:`P${i+1}`,order:i+1,enabled:true})),page_content:[{page_id:'GAP',content_id:'v142-goal-capital',headline:'Sheet 目標總額',enabled:true},{page_id:'P3',content_id:'v142-outcome-bank',headline:'Sheet 銀行',enabled:true}],return_tables:{'自動滾存':[{policy_year:10,multiplier:2}]},strategyMap:{none:'自動滾存'},strategies:[],current_methods:[]});
 const state=createState(); const app={innerHTML:''};
@@ -28,3 +28,9 @@ state.pageId='P2';render(app,state,configured);assert.match(app.innerHTML,/Sheet
 
 const withTitle={...configured,page_content:[...configured.page_content,{page_id:'P2',content_id:'v142-title-P2',headline:'Sheet 橋樑標題',subtext:'Sheet 副題',enabled:true}]};
 state.pageId='P2';render(app,state,withTitle);assert.match(app.innerHTML,/Sheet 橋樑標題/);assert.match(app.innerHTML,/Sheet 副題/);render(app,state,withTitle,{pages:{P2:{title:'User 橋樑標題'}}});assert.match(app.innerHTML,/User 橋樑標題/);
+
+const lifestyleConfig={...official,page_content:[...official.page_content,{page_id:'LIFESTYLE',content_id:'v142-lifestyle-work',headline:'Sheet 自主生活',enabled:true}]};
+assert.equal(lifestyleLabels(lifestyleConfig).work,'Sheet 自主生活');
+state.customerView=false;state.session.lifestyles=['work'];state.pageId='MINDSET';render(app,state,lifestyleConfig);assert.match(app.innerHTML,/Sheet 自主生活/);
+state.pageId='P2';render(app,state,lifestyleConfig);assert.match(app.innerHTML,/Sheet 自主生活/);
+assert.equal(lifestyleLabels(lifestyleConfig,{cards:{'v142-lifestyle-work':{headline:'User 自主生活'}}}).work,'User 自主生活');
