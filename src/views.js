@@ -88,9 +88,11 @@ export function render(app, state, official, overrides = {}, meta = {}) {
     heading = ['MINDSET','LIFESTYLE','P2','CONCERNS','GAP','P3','P4'].includes(state.pageId) ? fallbackHeading : (staged || fallbackHeading);
     if (!stagedId && officialUnified && fallbackHeading && !['P2','P3','P4'].includes(state.pageId)) heading = page;
   }
+  const configuredHeading = state.session.scenario === 'unified' && pageContent(official, state.pageId).find(row => row.content_id === `v142-title-${state.pageId}`);
+  if (configuredHeading) heading = { title: configuredHeading.headline, subtitle: configuredHeading.subtext };
   const localPage = overrides.pages?.[state.pageId] || {};
   const title = Object.prototype.hasOwnProperty.call(localPage, 'title') ? localPage.title : bondOnly ? '如果債券有到期日，下一步會點？' : heading?.title || page.title;
-  const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle || page.subtitle;
+  const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle ?? page.subtitle;
   const synthetic = scenarioPage(state.pageId);
   const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ LIFESTYLE:lifestylePage, GAP:gapPage, MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
   const step = ['LIFESTYLE', 'MINDSET', 'P1', 'P2', 'CONCERNS', 'GAP', 'P3', 'P4', 'P5', 'P6', 'P7'].indexOf(state.pageId);

@@ -25,3 +25,6 @@ assert.doesNotMatch(targetAgeOutcome({...selected,targetAge:51},o),/每月等值
 const configured={...official,page_content:[...official.page_content,{page_id:'MINDSET',content_id:'v142-p02-work',headline:'Sheet 自訂問題',enabled:true},{page_id:'P2',content_id:'v142-p04-question',headline:'Sheet 自訂橋樑',enabled:true}]};
 state.customerView=false;state.pageId='MINDSET';render(app,state,configured);assert.match(app.innerHTML,/Sheet 自訂問題/);render(app,state,configured,{cards:{'v142-p02-work':{headline:'User 問題'}}});assert.match(app.innerHTML,/User 問題/);
 state.pageId='P2';render(app,state,configured);assert.match(app.innerHTML,/Sheet 自訂橋樑/);
+
+const withTitle={...configured,page_content:[...configured.page_content,{page_id:'P2',content_id:'v142-title-P2',headline:'Sheet 橋樑標題',subtext:'Sheet 副題',enabled:true}]};
+state.pageId='P2';render(app,state,withTitle);assert.match(app.innerHTML,/Sheet 橋樑標題/);assert.match(app.innerHTML,/Sheet 副題/);render(app,state,withTitle,{pages:{P2:{title:'User 橋樑標題'}}});assert.match(app.innerHTML,/User 橋樑標題/);
