@@ -10,7 +10,7 @@ with urlopen(endpoint+'?action=content',timeout=60) as response:
 assert payload['ok'] is True
 data=payload['data']
 ids={row['content_id']:row for row in data['page_content']}
-for key in ['v142-goal-age','v142-goal-capital','v142-outcome-bank','v142-outcome-fixed','v142-outcome-fixed-note','v142-outcome-market','v142-outcome-market-note','v142-outcome-saving','v142-lifestyle-enjoy','v142-lifestyle-work','v142-lifestyle-family','v142-lifestyle-future']:
+for key in ['v142-goal-age','v142-goal-capital','v142-outcome-bank','v142-outcome-fixed','v142-outcome-fixed-note','v142-outcome-market','v142-outcome-market-note','v142-outcome-saving','v142-lifestyle-enjoy','v142-lifestyle-work','v142-lifestyle-family','v142-lifestyle-future','v142-p02-enjoy','v142-p02-work','v142-p02-family','v142-p02-future','v142-p04-current','v142-p04-future','v142-p04-question','v142-p05-question','v142-p06-age']:
  assert key in ids, key
 assert [ids['v142-lifestyle-'+key]['headline'] for key in ['enjoy','work','family','future']]==['享受生活','自由自主','實現夢想','提升生活質素']
 flow=next(x for x in data['flow'] if x['page_id']=='CONCERNS')
@@ -36,7 +36,7 @@ try:
   assert any('action=bootstrap' in u and status < 400 for u,status in responses), 'browser did not receive production bootstrap'
   cache=page.evaluate("JSON.parse(localStorage.getItem('ava-saving-official-cache-v1'))")
   assert any(x['page_id']=='CONCERNS' and x['enabled'] is False for x in cache['stagedFlow'])
-  page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
+  page.locator('[data-action="toggle-lifestyle"][data-value="work"]').click();page.locator('[data-action="continue-lifestyle"]').click();assert page.locator('[data-journey-content="v142-p02-work"]').inner_text()==ids['v142-p02-work']['headline'];page.locator('[data-action="continue-mindset"]').click()
   page.locator('[data-action="toggle-unified-tool"]').first.click();page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="continue-unified-purpose"]').click()
   assert page.locator('#page-title').inner_text()=='你有冇諗過以下情況？'

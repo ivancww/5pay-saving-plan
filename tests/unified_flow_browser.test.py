@@ -36,6 +36,11 @@ try:
    assert '自由自主' in page.locator('.flow-body').inner_text()
    assert page.locator('.context-card img').count()==3
    assert '工作變成選擇' in page.locator('.flow-body').inner_text()
+   assert page.locator('[data-journey-content="v142-p02-work"]').count()==1
+   if width == 390:
+    page.locator('#header-expand').click(); page.locator('.header-menu').evaluate('(e)=>e.open=true'); page.locator('#edit-toggle').click(); page.locator('.edit-panel details summary').click()
+    assert page.locator('[data-edit-card^="v142-p02-"][data-edit-part="headline"]').count()==4
+    page.locator('[data-action="save-override"]').click()
    page.locator('[data-action="back"]').click(); assert page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"]').count()==3
    page.locator('[data-action="continue-lifestyle"]').click(); page.locator('[data-action="continue-mindset"]').click()
    assert page.locator('#page-title').inner_text() == '平時多出嚟嘅錢，你通常會點安排？'
@@ -153,6 +158,8 @@ try:
     with page.expect_download() as downloaded: page.locator('[data-action="poster-save"]').click()
     download=downloaded.value; assert download.suggested_filename=='AVA-Saving-Poster.png'
     with open(download.path(),'rb') as picture: assert picture.read(8)==b'\x89PNG\r\n\x1a\n'
+    Path('artifacts').mkdir(exist_ok=True); download.save_as('artifacts/poster-synthetic.png')
+    page.screenshot(path='artifacts/customer-screen-mobile.png',full_page=True)
     page.evaluate('() => { navigator.canShare = () => true; navigator.share = async data => { window.__posterShared = data.files[0].type; }; }')
     page.locator('[data-action="poster-share"]').click(); page.wait_for_function("window.__posterShared === 'image/png'")
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

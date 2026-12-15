@@ -11,3 +11,12 @@ v142-lifestyle-enjoy,LIFESTYLE,choice,1,享受生活,,enjoy,TRUE
 v142-lifestyle-work,LIFESTYLE,choice,2,自由自主,,work,TRUE
 v142-lifestyle-family,LIFESTYLE,choice,3,實現夢想,,family,TRUE
 v142-lifestyle-future,LIFESTYLE,choice,4,提升生活質素,,future,TRUE
+v142-p02-enjoy,MINDSET,text,1,如果生活可以留更多時間畀自己，你最想怎樣享受每一天？,,,TRUE
+v142-p02-work,MINDSET,text,2,如果工作變成選擇而非必須，你最想保留甚麼自由？,,,TRUE
+v142-p02-family,MINDSET,text,3,如果有資源實現一直想做的事，你最想先完成哪個夢想？,,,TRUE
+v142-p02-future,MINDSET,text,4,未來想維持怎樣的生活質素，才令你覺得安心？,,,TRUE
+v142-p04-current,P2,text,5,你現有的安排,,,TRUE
+v142-p04-future,P2,text,6,你想要的未來,,,TRUE
+v142-p04-question,P2,text,7,你現有的安排，可以帶你去到想要的未來嗎？,,,TRUE
+v142-p05-question,CONCERNS,text,8,當需要用錢時，現有安排能否配合你想要的生活？,,,TRUE
+v142-p06-age,GAP,text,9,目前年歲,,,TRUE

@@ -65,3 +65,11 @@ jobs:
 
       - name: Monthly market chart browser integration
         run: python3 tests/v1134_market_browser.test.py
+
+      - name: Save synthetic visual review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saving-pr56-visual-review
+          path: artifacts/
+          if-no-files-found: ignore
