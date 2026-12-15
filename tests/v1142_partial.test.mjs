@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { gapResult, targetAgeOutcome } from '../src/views.js';
+const result = gapResult({targetMonthly: 30000, existingMonthly: 10000, targetCapital: 2000000, existingCapital: 500000});
+assert.match(result, /每月相差 HK\$ 20,000/);
+assert.match(result, /總金額相差 HK\$ 1,500,000/);
+assert.match(gapResult({targetCapital: 2000000}), /預計總金額未知道/);
+const official = {strategyMap: {none:'none'},return_tables:{none:[{policy_year:10,multiplier:2}]},strategies:[]};
+const session = {currentAge:40,targetAge:50,annualContribution:10000,assumptions:{existingDeposit:100000}};
+const outcome = targetAgeOutcome(session, official);
+assert.match(outcome, /50 歲時/);
+assert.match(outcome, /儲蓄計劃官方總值 HK\$ 100,000/);
+assert.match(outcome, /HK\$ 200,000/);
+assert.match(targetAgeOutcome({...session,targetAge:51},official), /沒有該目標年齡對應年份/);
+assert.match(targetAgeOutcome({...session,targetAge:null},official), /輸入目前年齡/);

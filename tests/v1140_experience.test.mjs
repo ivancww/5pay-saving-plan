@@ -16,7 +16,7 @@ assert.match(gapResult({targetMonthly:30000,existingMonthly:null}),/未能計算
 assert.match(gapResult({targetMonthly:30000,existingMonthly:0}),/HK\$ 360,000/);
 assert.match(gapResult({targetMonthly:30000,existingMonthly:10000}),/HK\$ 240,000/);
 assert.match(gapResult({targetMonthly:30000,existingMonthly:40000}),/已達到期望/);
-s.pageId='GAP'; render(app,s,official);assert.equal((app.innerHTML.match(/gap-track/g)||[]).length,2);assert.doesNotMatch(app.innerHTML,/\.webp|\.svg/);
+s.pageId='GAP'; render(app,s,official);assert.equal((app.innerHTML.match(/gap-track/g)||[]).length,0);assert.doesNotMatch(app.innerHTML,/\.webp|\.svg/);
 console.log('Lifestyle assets, state navigation and unknown-aware income comparison passed');
 const { targetAgeInvalid } = await import('../src/state.js');
 assert.equal(targetAgeInvalid({targetAge:null,currentAge:40}),false);

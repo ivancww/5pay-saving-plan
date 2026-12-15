@@ -32,6 +32,7 @@ jobs:
           node --test tests/post_pr28_customer_comparison_money_s2.test.mjs
           node --test tests/v1132_review.test.mjs
           node --test tests/v1140_experience.test.mjs
+          node --test tests/v1142_journey.test.mjs tests/v1142_partial.test.mjs
           node --test tests/mandatory_update.test.mjs
           node --test tests/market_cloud.test.mjs
           node --test tests/market_rollover.test.mjs
@@ -64,3 +65,11 @@ jobs:
 
       - name: Monthly market chart browser integration
         run: python3 tests/v1134_market_browser.test.py
+
+      - name: Save synthetic visual review evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saving-pr56-visual-review
+          path: artifacts/
+          if-no-files-found: ignore

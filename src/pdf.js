@@ -2,3 +2,68 @@ export function exportCustomerView() {
   document.body.classList.add('printing-customer-view');
   window.setTimeout(() => { window.print(); window.setTimeout(() => document.body.classList.remove('printing-customer-view'), 800); }, 40);
 }
+
+const POSTER_LIFESTYLES = {
+  enjoy: ['享受生活', './assets/lifestyle-enjoy.webp'],
+  work: ['自由自主', './assets/lifestyle-work.webp'],
+  family: ['實現夢想', './assets/lifestyle-family.webp'],
+  future: ['提升生活質素', './assets/lifestyle-future.webp']
+};
+const posterMoney = value => value == null || value === '' || !Number.isFinite(Number(value)) ? '未填寫' : `HK$ ${Math.round(Number(value)).toLocaleString('en-US')}`;
+function posterLines(ctx, text, maxWidth) {
+  const lines = []; let line = '';
+  for (const char of String(text)) {
+    if (char === '\n') { if (line) lines.push(line); line = ''; continue; }
+    const next = line + char;
+    if (line && ctx.measureText(next).width > maxWidth) { lines.push(line); line = char; } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function posterImage(src) {
+  return new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src; });
+}
+export async function exportPosterPng({session, outcome, labels = {}, share = false}) {
+  const canvas = document.createElement('canvas'); canvas.width = 1200;
+  const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('此裝置不支援圖片匯出');
+  const choices = (session.lifestyles || []).filter(key => POSTER_LIFESTYLES[key]);
+  const images = await Promise.all(choices.map(key => posterImage(POSTER_LIFESTYLES[key][1])));
+  const temp = document.createElement('div'); temp.innerHTML = outcome;
+  const sections = [...temp.querySelectorAll('.outcome-card')].map(card => ({ title: card.querySelector('h3')?.textContent.trim() || '', body: [...card.querySelectorAll('p')].map(p => p.textContent.trim()).filter(Boolean) }));
+  const disclosure = temp.querySelector('.calculation-note')?.textContent.trim() || '';
+  ctx.font = '23px sans-serif';
+  const cards = sections.map(section => ({...section, lines:section.body.flatMap(text => posterLines(ctx,text,490))}));
+  const rows = [];
+  for (let i=0;i<cards.length;i+=2) rows.push(Math.max(180,...cards.slice(i,i+2).map(card=>95+card.lines.length*34)));
+  const disclaimerLines=posterLines(ctx,disclosure,1060);
+  const imageRows=Math.ceil(choices.length/2);
+  canvas.height=Math.max(900, 395 + imageRows*245 + rows.reduce((a,b)=>a+b+18,0) + disclaimerLines.length*30 + 110);
+  ctx.fillStyle='#edf5f8'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#17445d'; ctx.font='bold 27px sans-serif'; ctx.fillText('AVA SAVING  ·  個人規劃',60,65);
+  ctx.font='bold 50px sans-serif'; ctx.fillText('你期望的未來生活',60,130);
+  ctx.font='25px sans-serif'; ctx.fillText(`目前 ${session.currentAge ?? '—'} 歲  ·  目標 ${session.targetAge ?? '—'} 歲`,60,175);
+  const rounded=(x,y,w,h,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
+  rounded(60,200,1080,110,18,'#ffffff');
+  ctx.fillStyle='#547080'; ctx.font='22px sans-serif'; ctx.fillText('期望每月收入',85,238);ctx.fillText('期望未來總金額',620,238);
+  ctx.fillStyle='#154c6d';ctx.font='bold 28px sans-serif';ctx.fillText(posterMoney(session.targetMonthly),85,280);ctx.fillText(posterMoney(session.targetCapital),620,280);
+  let y=340;
+  choices.forEach((key,index)=>{
+    const x=60+(index%2)*550,top=y+Math.floor(index/2)*245;
+    rounded(x,top,520,220,16,'#ffffff');
+    if(images[index]) {ctx.save();ctx.beginPath();ctx.roundRect(x+8,top+8,504,164,10);ctx.clip();const im=images[index], scale=Math.max(504/im.width,164/im.height), w=im.width*scale,h=im.height*scale;ctx.drawImage(im,x+8+(504-w)/2,top+8,w,h);ctx.restore();}
+    ctx.fillStyle='#17445d';ctx.font='bold 24px sans-serif';ctx.fillText(labels[key] ?? POSTER_LIFESTYLES[key][0],x+18,top+204);
+  });
+  y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('目標年齡的規劃效果',60,y+30);y+=55;
+  cards.forEach((card,index)=>{const row=Math.floor(index/2),x=60+(index%2)*550;let top=y;for(let i=0;i<row;i++)top+=rows[i]+18;rounded(x,top,520,rows[row],16,index===cards.length-1?'#e1f1f3':'#ffffff');ctx.fillStyle='#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle='#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
+  y+=rows.reduce((a,b)=>a+b+18,0)+20;ctx.fillStyle='#5e737e';ctx.font='21px sans-serif';disclaimerLines.forEach((line,n)=>ctx.fillText(line,60,y+n*30));
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('圖片編碼失敗');
+  const file = new File([blob], 'AVA-Saving-Poster.png', {type:'image/png'});
+  if (share && navigator.canShare?.({files:[file]}) && navigator.share) {
+    try { await navigator.share({files:[file],title:'我的未來生活'}); return 'shared'; }
+    catch (error) { if (error.name === 'AbortError') return 'cancelled'; }
+  }
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return 'downloaded';
+}

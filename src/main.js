@@ -1,7 +1,7 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
-import { exportCustomerView } from './pdf.js';
-import { gapResult, marketSimulatorResult, render } from './views.js';
+import { exportCustomerView, exportPosterPng } from './pdf.js';
+import { gapResult, lifestyleLabels, marketSimulatorResult, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
@@ -40,6 +40,8 @@ if (avaReturnLink) {
   avaReturnLink.href = contextHref || './';
   if (!contextHref) avaReturnLink.title = '未提供 AVA 返回內容；返回 Saving 首頁';
 }
+const headerExpand = document.querySelector('#header-expand');
+headerExpand?.addEventListener('click', () => { const header = headerExpand.closest('.app-header'); const collapsed = header.classList.toggle('is-collapsed'); headerExpand.setAttribute('aria-expanded', String(!collapsed)); headerExpand.setAttribute('aria-label', collapsed ? '展開頂欄' : '收起頂欄'); });
 const editToggle = document.querySelector('#edit-toggle');
 if (entryMode === ENTRY_MODES.frontend) {
   if (editToggle) editToggle.hidden = true;
@@ -216,6 +218,7 @@ app.addEventListener('input', event => {
   if (p3Editing) {
     handleP3InputEvent({ state: state.session, session: state.session, target, querySelector: selector => document.querySelector(selector) });
     if (target.matches('[data-market-principal]')) { state.session.marketPrincipal = readInputValue(target); updateMarketSimulatorLive(); }
+    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = targetAgeOutcome(state.session, official || {}, previewOverrides || overrides);
     return;
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);
@@ -255,11 +258,11 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'toggle-lifestyle' && state.pageId === 'LIFESTYLE' && ['enjoy','work','family','future'].includes(control.dataset.value)) { const choices = state.session.lifestyles || []; state.session.lifestyles = choices.includes(control.dataset.value) ? choices.filter(x => x !== control.dataset.value) : [...choices, control.dataset.value]; }
-  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, overrides.pages?.MINDSET?.hidden ? 'P1' : scenarioRoute(official, 'v114_lifestyle_to_mindset'));
-  if (action === 'continue-gap' && state.pageId === 'GAP') { state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.targetAgeError) goTo(state, scenarioRoute(official, 'v114_gap_to_inputs')); else draw(); }
+  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, overrides.pages?.MINDSET?.hidden ? 'P1' : 'MINDSET');
+  if (action === 'continue-gap' && state.pageId === 'GAP') { const age = getCustomerAge(state); state.session.ageError = age == null || !Number.isInteger(age) || age > 120; state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.ageError && !state.session.targetAgeError) goTo(state, scenarioRoute(official, 'v114_gap_to_inputs')); else draw(); }
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
-    if (action === 'continue-mindset') goTo(state, scenarioRoute(official, 'mindset_to_tools'));
+    if (action === 'continue-mindset') goTo(state, 'P1');
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;
@@ -274,7 +277,7 @@ app.addEventListener('click', event => {
   if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
     toggleUnifiedPurpose(state.session, control.dataset.value);
   }
-  if (action === 'continue-unified-purpose' && state.pageId === 'P2' && selectedPurposes(state.session).length) { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : (overrides.pages?.GAP?.hidden ? 'P3' : 'GAP')); }
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2') { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : (overrides.pages?.GAP?.hidden ? 'P3' : 'GAP')); }
   if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
   if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, overrides.pages?.GAP?.hidden ? 'P3' : scenarioRoute(official, 'v114_concerns_to_gap'));
   if (action === 'market-view-full') state.session.marketChartView = 'full';
@@ -325,6 +328,7 @@ app.addEventListener('click', event => {
   if (action === 'customer-view') state.customerView = true;
   if (action === 'close-customer') state.customerView = false;
   if (action === 'print') exportCustomerView();
+  if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, labels:lifestyleLabels(official || {}, previewOverrides || overrides), outcome:targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
   if (action === 'backup') downloadPortableBackup(overrides);
   if (action === 'reconnect-media') window.alert('雲端媒體服務尚未連接，請先完成 AVA Platform 授權。');
   if (action === 'preview') { previewOverrides = collectEditedOverrides(overrides); state.mode = 'preview'; draw(); return; }
@@ -385,6 +389,7 @@ app.addEventListener('click', event => {
 });
 
 app.addEventListener('change', event => {
+  if (event.target.matches('[data-preview-strategy]')) { state.session.previewStrategyCode = event.target.value || null; draw(); return; }
   if (event.target.matches('[data-market-start]')) state.session.marketStartYear = event.target.value;
   if (event.target.matches('[data-market-end]')) state.session.marketEndYear = event.target.value;
   if (event.target.matches('[data-market-start], [data-market-end]') && (state.pageId === 'S2_MARKET' || (state.pageId === 'P3' && state.session.scenario === 'unified'))) { state.session.marketChartView = 'period'; draw(); }
