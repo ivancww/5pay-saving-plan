@@ -31,3 +31,10 @@ p09-passive,9,P7,被動收入,,全部,,29,,TRUE
 p09-target,9,P7,你預期想要的效果,,全部,,30,,TRUE
 p09-bank,9,P7,只放銀行,,全部,,31,,TRUE
 p09-bank-saving,9,P7,銀行＋ Saving Plan,,全部,,32,,TRUE
+p09-gap-met,9,P7,達到預期,,全部,,33,,TRUE
+p09-gap-over,9,P7,超出預期,,全部,,34,,TRUE
+p09-gap-short,9,P7,距離預期相差,,全部,,35,,TRUE
+p09-note-budget,9,P7,兩個累積情境使用相同每年儲蓄及時間；,,全部,,36,,TRUE
+p09-note-rate,9,P7,銀行息率按輸入假設。,,全部,,37,,TRUE
+p09-note-zero,9,P7,未輸入銀行息率，銀行部分以不計息情境顯示。,,全部,,38,,TRUE
+p09-note-saving,9,P7,Saving Plan 使用官方總值，包含非保證利益。,,全部,,39,,TRUE

@@ -32,7 +32,7 @@ jobs:
           node --test tests/post_pr28_customer_comparison_money_s2.test.mjs
           node --test tests/v1132_review.test.mjs
           node --test tests/v1140_experience.test.mjs
-          node --test tests/v1142_journey.test.mjs tests/v1142_partial.test.mjs
+          node --test tests/v1142_journey.test.mjs tests/v1142_partial.test.mjs tests/journey_sync.test.mjs
           node --test tests/mandatory_update.test.mjs
           node --test tests/market_cloud.test.mjs
           node --test tests/market_rollover.test.mjs

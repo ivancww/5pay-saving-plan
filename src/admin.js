@@ -70,7 +70,7 @@ export async function publishOfficial(adminSessionProof, data, expectedRevision,
   return payload;
 }
 export const ADMIN_DOMAIN_META = Object.freeze({
-  journey: { label: '旅程呈現', description: '管理頁面、對話、條件、圖片及排序', sheet: '旅程呈現' },
+  journey: { label: '旅程呈現', description: '頁面標題及往後的下一頁可設定，無效或倒退會用預設；頁面啟用與排序不改變流程。生活圖、對話、信心及顧慮卡可設定文字；生活圖、對話、信心及顧慮卡支援排序與停用。條件只支援「全部」或「選擇 指定鍵值」，只作用於對話及顧慮卡；圖片只接受內置四張生活圖。比較文字可改，固定按鈕及計算說明以程式為準。', sheet: '旅程呈現' },
   flow: { label: '流程頁面', description: '設定 Saving P1–P7 的頁面順序、標題及可用狀態', sheet: 'Saving_Flow' },
   page_content: { label: '頁面內容', description: '管理對話內容、按鈕動作及顯示狀態', sheet: 'Saving_Page_Content' },
   routing: { label: '導向設定', description: '管理方法、原因與下一頁的導向關係', sheet: 'Saving_Routing' },

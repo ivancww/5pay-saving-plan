@@ -112,8 +112,8 @@ function collectEditedOverrides(base) {
   });
   return next;
 }
-const v150PageIds = new Set(['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5']);
-function nextJourney(page, fallback) { const row=official?.journey?.find(x=>/^page\d+$/.test(x.record_id) && x.page_id===page && x.enabled!==false); return row && v150PageIds.has(row.next_page) && row.next_page!==page ? row.next_page : fallback; }
+const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5'];
+function nextJourney(page, fallback) { const row=official?.journey?.find(x=>/^page\d+$/.test(x.record_id) && x.page_id===page && x.enabled!==false); const from=v150Pages.indexOf(page), to=v150Pages.indexOf(row?.next_page); return from>=0 && to>from ? row.next_page : fallback; }
 function selectTargetYear() {
   const years=supportedYears(official,'none'); const desired=Number(state.session.targetAge)-Number(state.session.currentAge);
   const valid=state.session.targetAge != null && state.session.targetAge !== '' && Number.isInteger(desired) && desired > 0;
