@@ -185,3 +185,35 @@ test('valid key/value metadata remains server-owned and is updated only by the s
   assert.match(result.last_updated, /^2026-|^20/);
   assert.notEqual(result.data.system.last_updated, undefined);
 });
+
+test('journey settings publish and read back without changing other domains', () => {
+  const sheets = sheetData();
+  const headers = ['record_id','page_number','page_id','subject','content','condition','image_ref','sort_order','next_page','enabled'];
+  const original = ['card-work',1,'LIFESTYLE','自由自主','','全部','./assets/lifestyle-work.webp',13,'',true];
+  sheets['旅程呈現'] = new Sheet('旅程呈現', [headers, original]);
+  const context = createContext(sheets);
+  const before = get(context, 'bootstrap');
+  assert.equal(before.data.journey[0].subject, '自由自主');
+  const edited = { ...before.data.journey[0], subject: '自主生活', sort_order: 9 };
+  const result = post(context, publishBody({ journey: [edited] }, before.data.revision));
+  assert.equal(result.success, true, result.error);
+  assert.equal(result.read_after_write, true);
+  const after = get(context, 'bootstrap');
+  assert.deepEqual(after.data.journey, [edited]);
+  for (const domain of domains) assert.deepEqual(after.data[domain], before.data[domain]);
+  assert.notEqual(after.data.revision, before.data.revision);
+});
+
+test('invalid or stale journey writes leave the sheet unchanged', () => {
+  const sheets = sheetData();
+  const headers = ['record_id','page_number','page_id','subject','content','condition','image_ref','sort_order','next_page','enabled'];
+  sheets['旅程呈現'] = new Sheet('旅程呈現', [headers, ['page01',1,'LIFESTYLE','原標題','','全部','',1,'MINDSET',true]]);
+  const context = createContext(sheets);
+  const before = get(context, 'bootstrap');
+  const row = before.data.journey[0];
+  const invalid = post(context, publishBody({ journey: [{ ...row, enabled: 'yes' }] }, before.data.revision));
+  assert.equal(invalid.success, false);
+  const stale = post(context, publishBody({ journey: [{ ...row, subject: '變更' }] }, 'stale'));
+  assert.equal(stale.success, false);
+  assert.deepEqual(get(context, 'bootstrap').data.journey, before.data.journey);
+});
