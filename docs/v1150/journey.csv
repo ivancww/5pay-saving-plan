@@ -1,0 +1,28 @@
+record_id,page_number,page_id,subject,content,condition,image_ref,sort_order,next_page,enabled
+page01,1,LIFESTYLE,你理想中的未來係邊種？,,全部,,1,MINDSET,TRUE
+page02,2,MINDSET,這樣的生活，對你有甚麼意義？,從你剛才選擇的生活出發。,全部,,2,P1,TRUE
+page03,3,P1,而家用緊邊啲方法，去實現你理想中的未來？,,全部,,3,P2,TRUE
+page04,4,P2,你認為而家的方法，可以帶你到達理想中的生活嗎？,,全部,,4,GAP,TRUE
+page05,5,GAP,你對未來有什麼期望？,每月收入和未來總金額可以同時設定。,全部,,5,CONCERNS,TRUE
+page06,6,CONCERNS,現有方法的不確定性,,全部,,6,P3,TRUE
+page07,7,P3,現在用緊的方法，同你想要的預期效果,,全部,,7,P4,TRUE
+page08,8,P4,如果新增一種方法，會否更容易達成或接近目標？,,全部,,8,P7,TRUE
+page09,9,P7,結合新增方法帶來的效果,,全部,,9,P6,TRUE
+page10,10,P6,透過持續累積，讓資產增長更接近你的目標,,全部,,10,P5,TRUE
+page11,11,P5,多期儲蓄及整體效果,,全部,,11,,TRUE
+card-enjoy,1,LIFESTYLE,享受生活,,全部,./assets/lifestyle-enjoy.webp,12,,TRUE
+card-work,1,LIFESTYLE,自由自主,,全部,./assets/lifestyle-work.webp,13,,TRUE
+card-family,1,LIFESTYLE,實現夢想,,全部,./assets/lifestyle-family.webp,14,,TRUE
+card-future,1,LIFESTYLE,提升生活質素,,全部,./assets/lifestyle-future.webp,15,,TRUE
+prompt-enjoy,2,MINDSET,享受生活,如果生活可以留更多時間畀自己，你最想怎樣享受每一天？,選擇 enjoy,,16,,TRUE
+prompt-work,2,MINDSET,自由自主,如果工作變成選擇而非必須，你最想保留甚麼自由？,選擇 work,,17,,TRUE
+prompt-family,2,MINDSET,實現夢想,如果有資源實現一直想做的事，你最想先完成哪個夢想？,選擇 family,,18,,TRUE
+prompt-future,2,MINDSET,提升生活質素,未來想維持怎樣的生活質素，才令你覺得安心？,選擇 future,,19,,TRUE
+confidence-confident,4,P2,有信心可以達到,,全部,,20,,TRUE
+confidence-partial,4,P2,應該可以，但未必完全達到,,全部,,21,,TRUE
+confidence-uncertain,4,P2,暫時未有把握,,全部,,22,,TRUE
+confidence-uncalculated,4,P2,未有認真計算過,,全部,,23,,TRUE
+goal-guide,5,GAP,引導,如果有一種方法，可以令未來效果更容易預計、減少市場波動的影響，同時有增長潛力，會否更符合你的期望？,全部,,24,,TRUE
+concern-cash,6,CONCERNS,銀行存款,低利息及物價上升可能影響未來購買力。,選擇 cash,,25,,TRUE
+concern-fixed_deposit,6,CONCERNS,定期存款,到期後續期息率、新舊資金條件及加減息可能改變結果。,選擇 fixed_deposit,,26,,TRUE
+concern-market,6,CONCERNS,股票／ETF,需要用錢時，市場未必按預期走。,選擇 market,,27,,TRUE

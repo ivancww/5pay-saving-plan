@@ -1,7 +1,7 @@
 import { ENDPOINT } from './data.js';
 
 export const ADMIN_DOMAINS = Object.freeze([
-  'flow', 'page_content', 'routing', 'current_methods', 'withdrawal_strategies', 'customer_view'
+  'flow', 'page_content', 'routing', 'current_methods', 'withdrawal_strategies', 'customer_view', 'journey'
 ]);
 
 const APP_ID = '5pay';
@@ -70,6 +70,7 @@ export async function publishOfficial(adminSessionProof, data, expectedRevision,
   return payload;
 }
 export const ADMIN_DOMAIN_META = Object.freeze({
+  journey: { label: '旅程呈現', description: '管理頁面、對話、條件、圖片及排序', sheet: '旅程呈現' },
   flow: { label: '流程頁面', description: '設定 Saving P1–P7 的頁面順序、標題及可用狀態', sheet: 'Saving_Flow' },
   page_content: { label: '頁面內容', description: '管理對話內容、按鈕動作及顯示狀態', sheet: 'Saving_Page_Content' },
   routing: { label: '導向設定', description: '管理方法、原因與下一頁的導向關係', sheet: 'Saving_Routing' },
@@ -79,6 +80,7 @@ export const ADMIN_DOMAIN_META = Object.freeze({
 });
 
 export const ADMIN_FIELD_DEFINITIONS = Object.freeze({
+  journey: [['record_id','識別碼','text',true],['page_number','頁數','number'],['page_id','頁面','text'],['subject','主題','text'],['content','對話','textarea'],['condition','顯示條件','text'],['image_ref','圖片 reference','text'],['sort_order','排序','number'],['next_page','下一頁','text'],['enabled','啟用','checkbox']],
   flow: [
     ['page_id', '頁面編號', 'text', true], ['order', '顯示順序', 'number'], ['page_type', '頁面類型', 'select'],
     ['title', '頁面標題', 'text'], ['subtitle', '頁面副標題', 'textarea'], ['enabled', '啟用頁面', 'checkbox'], ['skippable', '允許略過', 'checkbox']
@@ -124,6 +126,7 @@ function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function valuesForDomain(official = {}) {
   const source = official.admin || official;
   return {
+    journey: Array.isArray(source.journey) ? source.journey : [],
     flow: Array.isArray(source.flow) ? source.flow : [],
     page_content: Array.isArray(source.page_content) ? source.page_content : [],
     routing: Array.isArray(source.routing) ? source.routing : [],
@@ -133,7 +136,7 @@ function valuesForDomain(official = {}) {
   };
 }
 
-function identityKey(domain, row) { return row.page_id || row.content_id || row.route_id || row.method_key || row.strategy_code || row.block_id || `${domain}-record`; }
+function identityKey(domain, row) { return row.record_id || row.page_id || row.content_id || row.route_id || row.method_key || row.strategy_code || row.block_id || `${domain}-record`; }
 function optionsFor(domain, key, rows, value) {
   const configured = ENUM_OPTIONS[domain]?.[key] || [];
   const observed = rows.map(row => row[key]).filter(item => item !== undefined && item !== null && item !== '');
@@ -176,6 +179,7 @@ export function renderAdmin(app, official, state = {}) {
   const values = valuesForDomain(official);
   const active = ADMIN_DOMAINS.includes(state.activeDomain) ? state.activeDomain : 'flow';
   app.__adminOriginal = clone(values);
+  if (!values.journey.length) delete app.__adminOriginal.journey;
   app.__adminSelectedRecord = Object.fromEntries(ADMIN_DOMAINS.map(domain => [domain, 0]));
   app.dataset.adminActive = active;
   app.dataset.adminDirty = 'false';
@@ -192,6 +196,7 @@ export function readAdminPayload(app) {
   const data = {};
   ADMIN_DOMAINS.forEach(domain => {
     const records = [...app.querySelectorAll(`[data-admin-row][data-admin-domain="${domain}"]`)];
+    if (!records.length && domain === 'journey') return;
     if (!records.length) throw new Error(`${domain} 必須有 rows array。`);
     data[domain] = records.map(record => {
       let row;

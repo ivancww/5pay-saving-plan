@@ -23,11 +23,11 @@ function posterLines(ctx, text, maxWidth) {
 function posterImage(src) {
   return new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src; });
 }
-export async function exportPosterPng({session, outcome, labels = {}, share = false}) {
+export async function exportPosterPng({session, outcome, labels = {}, images: imageRefs = {}, share = false}) {
   const canvas = document.createElement('canvas'); canvas.width = 1200;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('此裝置不支援圖片匯出');
   const choices = (session.lifestyles || []).filter(key => POSTER_LIFESTYLES[key]);
-  const images = await Promise.all(choices.map(key => posterImage(POSTER_LIFESTYLES[key][1])));
+  const images = await Promise.all(choices.map(key => posterImage(imageRefs[key] ?? POSTER_LIFESTYLES[key][1])));
   const temp = document.createElement('div'); temp.innerHTML = outcome;
   const sections = [...temp.querySelectorAll('.outcome-card')].map(card => ({ title: card.querySelector('h3')?.textContent.trim() || '', body: [...card.querySelectorAll('p')].map(p => p.textContent.trim()).filter(Boolean) }));
   const disclosure = temp.querySelector('.calculation-note')?.textContent.trim() || '';
