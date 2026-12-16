@@ -241,10 +241,10 @@ function concernsPage(state, official) {
   return `${cards ? `<div class="conversation-grid">${cards}</div>` : '<p>你現有的安排可以繼續，亦可以留意未來條件的變化。</p>'}<p class="calculation-note">各種方法各有作用，可以按需要配合。</p><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-concerns">繼續下一步</button></div>`;
 }
 
-function unifiedP3(state) {
+function unifiedP3(state, official, overrides) {
   const session = state.session; const tools = session.selectedTools || [];
   const open = session.optionalOpen || {};
-  return `<div class="ava-card input-card"><div class="input-section"><h3>每年儲蓄</h3><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" value="${inputMoney(session.annualContribution)}"></div></div><div class="input-section"><h3>目前銀行存款</h3><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" value="${inputMoney(session.assumptions?.existingDeposit)}"></div><label class="ava-label">銀行年息 <input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(session.assumptions?.cashRate ?? '')}"> %</label></div>${tools.includes('market') ? `<details class="unified-optional" data-optional="market" ${open.market ? 'open' : ''}><summary>股票／ETF 歷史模擬</summary>${scenario2Market(state, true)}</details>` : ''}</div>${tools.includes('fixed_deposit') ? '<p class="calculation-note">定期到期後的續期利率及條件可能改變。</p>' : ''}${tools.includes('market') ? '<p class="calculation-note">股票／ETF 的未來價值會受市場波動影響。</p>' : ''}<section class="gap-comparison" data-target-age-outcome>${v150BankOutcome(session)}</section><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
+  return `<div class="ava-card input-card"><div class="input-section"><h3>每年儲蓄</h3><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" value="${inputMoney(session.annualContribution)}"></div></div><div class="input-section"><h3>目前銀行存款</h3><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" value="${inputMoney(session.assumptions?.existingDeposit)}"></div><label class="ava-label">銀行年息 <input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(session.assumptions?.cashRate ?? '')}"> %</label></div>${tools.includes('market') ? `<details class="unified-optional" data-optional="market" ${open.market ? 'open' : ''}><summary>股票／ETF 歷史模擬</summary>${scenario2Market(state, true)}</details>` : ''}</div>${tools.includes('fixed_deposit') ? '<p class="calculation-note">定期到期後的續期利率及條件可能改變。</p>' : ''}${tools.includes('market') ? '<p class="calculation-note">股票／ETF 的未來價值會受市場波動影響。</p>' : ''}<section class="gap-comparison" data-target-age-outcome>${targetAgeOutcome(session, official, overrides, {showAll: true})}</section><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
 }
 export function v150BankOutcome(session) {
   const current = Number(session.currentAge), target = Number(session.targetAge);
@@ -260,7 +260,7 @@ function unifiedBankDeposit(session) {
 function unifiedCashRate(session) {
   return session.assumptions?.cashRate;
 }
-export function targetAgeOutcome(session, official = {}, overrides = {}) {
+export function targetAgeOutcome(session, official = {}, overrides = {}, {showAll = false} = {}) {
   const label = (id, fallback) => esc(overrides.cards?.[id]?.headline ?? pageContent(official, 'P3').find(row => row.content_id === id)?.headline ?? fallback);
   const age = Number(session.currentAge), targetAge = Number(session.targetAge);
   const validAge = session.currentAge != null && session.currentAge !== '' && session.targetAge != null && session.targetAge !== '' && Number.isInteger(age) && Number.isInteger(targetAge) && targetAge > age;
@@ -271,9 +271,9 @@ export function targetAgeOutcome(session, official = {}, overrides = {}) {
   const bank = outcome.bankTotal == null ? '輸入目前年齡、較後的目標年齡及每年儲蓄金額後顯示。' : `${money(outcome.bankTotal)}（按輸入的銀行年息假設，未輸入按 0% 計；每年儲蓄於年末存入）。`;
   const saving = outcome.available ? `儲蓄計劃官方總值 ${money(outcome.savingPlanValue)}；連同銀行資金合計 ${money(outcome.savingTotal)}。` : validAge && normalizeMoneyValue(session.annualContribution) > 0 ? '官方表格沒有該目標年齡對應年份的數值，未能顯示結果。' : '輸入資料後，如官方表格提供對應年份，才會顯示結果。';
   const selected = session.selectedTools;
-  const showBank = (Array.isArray(selected) && selected.includes('cash')) || normalizeMoneyValue(session.assumptions?.existingDeposit) != null;
-  const showFixed = Array.isArray(selected) ? selected.includes('fixed_deposit') : (session.assumptions?.fixedDeposits || []).some(x => normalizeMoneyValue(x.principal) != null);
-  const showMarket = Array.isArray(selected) ? selected.includes('market') : normalizeMoneyValue(session.marketPrincipal) != null;
+  const showBank = showAll || (Array.isArray(selected) && selected.includes('cash')) || normalizeMoneyValue(session.assumptions?.existingDeposit) != null;
+  const showFixed = showAll || (Array.isArray(selected) ? selected.includes('fixed_deposit') : (session.assumptions?.fixedDeposits || []).some(x => normalizeMoneyValue(x.principal) != null));
+  const showMarket = showAll || (Array.isArray(selected) ? selected.includes('market') : normalizeMoneyValue(session.marketPrincipal) != null);
   const validHoldings = (session.assumptions?.fixedDeposits || []).filter(item => item && item.principal !== '' && item.principal != null && item.termYears !== '' && item.termYears != null && item.annualRate !== '' && item.annualRate != null && Number(item.principal) >= 0 && Number(item.termYears) > 0 && Number(item.annualRate) >= 0);
   const fixed = currentInstrumentSummary({method:'fixed_deposit', assumptions:{fixedDeposits:validHoldings}});
   const fixedText = fixed.available ? fixed.details.map((item,index) => `<p>第 ${index+1} 筆：${esc(item.termYears)} 年後今期到期金額 ${money(item.value)}（本金 ${money(item.principal)}，年息 ${pct(item.annualRate)}）。</p>`).join('') : '<p>輸入本金、年期及年息後，可計算今期到期金額。</p>';

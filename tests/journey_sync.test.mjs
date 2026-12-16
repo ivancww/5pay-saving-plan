@@ -29,3 +29,12 @@ test('online refresh updates journey and offline fallback keeps the last success
  globalThis.fetch=async url=>{if(offline)throw Error('offline');let action=new URL(url).searchParams.get('action');let data=action==='returns'?{}:action==='version'?{}:{flow:[],page_content:[],routing:[],current_methods:[],withdrawal_strategies:[],customer_view:[],journey:[row('page01',{page_id:'LIFESTYLE',subject:title})],return_tables:{}};return {ok:true,json:async()=>({ok:true,data})}};
  try{let first=await loadOfficialData();assert.equal(first.official.journey[0].subject,'第一版');title='已更新';let second=await loadOfficialData();assert.equal(second.official.journey[0].subject,'已更新');offline=true;let third=await loadOfficialData();assert.equal(third.source,'local-cache');assert.equal(third.stale,true);assert.equal(third.official.journey[0].subject,'已更新');}finally{globalThis.localStorage=oldStorage;globalThis.fetch=oldFetch;}
 });
+
+test('P07 shows four outcomes even when only bank is selected and updates values',()=>{
+ const session={scenario:'unified',currentAge:40,targetAge:50,annualContribution:10000,selectedTools:['cash'],assumptions:{existingDeposit:100000},policyYear:10};
+ let h=draw('P3',[],session);
+ for(const name of ['銀行存款','定期存款','股票／ETF','加入儲蓄計劃']) assert.ok(h.includes(name),name);
+ assert.match(h,/HK\$ 200,000/); assert.match(h,/儲蓄計劃官方總值/);
+ h=draw('P3',[],{...session,annualContribution:20000}); assert.match(h,/HK\$ 300,000/);
+ assert.match(h,/續期利率和條件尚未確定/); assert.match(h,/未分開保證及非保證利益/);
+});

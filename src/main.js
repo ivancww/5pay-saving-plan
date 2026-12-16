@@ -1,7 +1,7 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
-import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, phaseComparison, targetAgeOutcome, v150BankOutcome, render } from './views.js';
+import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, phaseComparison, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
@@ -227,7 +227,7 @@ app.addEventListener('input', event => {
   if (p3Editing) {
     handleP3InputEvent({ state: state.session, session: state.session, target, querySelector: selector => document.querySelector(selector) });
     if (target.matches('[data-market-principal]')) { state.session.marketPrincipal = readInputValue(target); updateMarketSimulatorLive(); }
-    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = v150BankOutcome(state.session);
+    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = targetAgeOutcome(state.session, official || {}, previewOverrides || overrides, {showAll: true});
     return;
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);
