@@ -1,0 +1,31 @@
+import { activeSavingPhases, calculateOfficial } from './calculation.js';
+import { normalizeMoneyValue } from './money.js';
+
+// Both paths receive exactly the same annual budget. The saving path allocates
+// each active phase's five premiums out of that budget; any remainder stays in
+// bank. A budget shortfall is unknown funding, never an implicit extra deposit.
+export function compareAtYear({session, year, official, strategyCode='none'}) {
+  const n=Number(year), deposit=normalizeMoneyValue(session.assumptions?.existingDeposit), annual=normalizeMoneyValue(session.annualContribution);
+  const rawRate=session.assumptions?.cashRate;
+  const rate=rawRate == null || rawRate === '' ? 0 : Number(rawRate)/100;
+  if (!Number.isInteger(n) || n<=0 || deposit==null || annual==null || !Number.isFinite(rate) || rate<0) return {available:false,reason:'請輸入銀行存款、每年儲蓄及有效年齡。'};
+  const phases=activeSavingPhases(session);
+  let bank=deposit, savingBank=deposit;
+  for(let t=1;t<=n;t++) {
+    const premium=phases.reduce((sum,p)=>sum+(t>p.offset && t<=p.offset+5 ? (p.annualContribution ?? 0) : 0),0);
+    if(premium>annual) return {available:false,reason:'部分期數保費高於每年儲蓄，資金來源未足夠確認，暫不能作相同本金比較。'};
+    bank=bank*(1+rate)+annual;
+    savingBank=savingBank*(1+rate)+annual-premium;
+  }
+  const started=phases.filter(p=>n>p.offset);
+  const auto=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode:'none',official}));
+  const complete=auto.length>0 && auto.every(x=>x.available);
+  const saving=complete ? savingBank+auto.reduce((sum,x)=>sum+x.futureValue,0) : null;
+  const base={available:true,bank,saving,complete,rateKnown:rawRate != null && rawRate !== '',reason:complete?'':'部分已開始期數未有對應官方年份，沒有插值。'};
+  if(strategyCode==='none') return base;
+  const strategy=official?.strategies?.find(x=>x.strategy_code===strategyCode && Number(x.start_year)>0);
+  if(!strategy) return {...base,incomeAvailable:false,incomeReason:'未有可用的官方領取安排。'};
+  const income=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode,official}));
+  if(income.some(x=>!x.available)) return {...base,incomeAvailable:false,incomeReason:'部分期數沒有對應官方年份，未能合計。'};
+  return {...base,incomeAvailable:true,annualUsable:income.reduce((sum,x)=>sum+x.annualUsable,0),cumulativeUsed:income.reduce((sum,x)=>sum+x.cumulativeUsed,0),remainingValue:income.reduce((sum,x)=>sum+x.remainingValue,0)};
+}

@@ -57,6 +57,7 @@ export async function loadOfficialData() {
     // intentionally hides disabled records, but Admin must be able to preserve and
     // edit the complete server-owned dataset.
     const admin = {
+      journey: Array.isArray(contentData.journey) ? contentData.journey : (Array.isArray(bootstrap.data?.journey) ? bootstrap.data.journey : []),
       flow: Array.isArray(contentData.flow) ? contentData.flow : (Array.isArray(bootstrap.data?.flow) ? bootstrap.data.flow : []),
       page_content: Array.isArray(contentData.page_content) ? contentData.page_content : (Array.isArray(bootstrap.data?.page_content) ? bootstrap.data.page_content : []),
       routing: Array.isArray(contentData.routing) ? contentData.routing : (Array.isArray(bootstrap.data?.routing) ? bootstrap.data.routing : []),

@@ -1,13 +1,13 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
-import { gapResult, lifestyleLabels, marketSimulatorResult, targetAgeOutcome, render } from './views.js';
+import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, phaseComparison, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
 import { exchangeAdminLaunch, handleAdminTabKeydown, publishOfficial, readAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
 import { APP_VERSION, BUILD_ID } from './build.js';
-import { currentPath } from './calculation.js';
+import { currentPath, supportedYears } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
 import { MINDSETS, INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
 import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory, installMarketRows, restoreMarketRows } from './scenario2-market-history.js';
@@ -112,6 +112,14 @@ function collectEditedOverrides(base) {
   });
   return next;
 }
+const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5'];
+function nextJourney(page, fallback) { const row=official?.journey?.find(x=>/^page\d+$/.test(x.record_id) && x.page_id===page && x.enabled!==false); const from=v150Pages.indexOf(page), to=v150Pages.indexOf(row?.next_page); return from>=0 && to>from ? row.next_page : fallback; }
+function selectTargetYear() {
+  const years=supportedYears(official,'none'); const desired=Number(state.session.targetAge)-Number(state.session.currentAge);
+  const valid=state.session.targetAge != null && state.session.targetAge !== '' && Number.isInteger(desired) && desired > 0;
+  state.session.policyYear=valid && years.includes(desired) ? desired : years[0];
+  state.session.targetYearFallback=valid && years.includes(desired) ? '' : valid ? '官方資料沒有目標年齡對應年份，顯示首個可用年份，不作插值。' : '未輸入有效目標年齡，顯示首個可用年份。';
+}
 function nextPage() {
   if (state.pageId === 'P3' && targetAgeInvalid(state.session)) { state.session.targetAgeError = true; draw(); return; }
   if (state.pageId === 'P3') state.session.targetAgeError = false;
@@ -121,6 +129,7 @@ function nextPage() {
     document.querySelector('#customer-age')?.focus();
     return;
   }
+  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P5'}[state.pageId]; if (next) { if (state.pageId==='P3' || state.pageId==='P4') selectTargetYear(); goTo(state,nextJourney(state.pageId,next)); draw(); return; } }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
   const next = flow.slice(current + 1).find(page => page.enabled !== false && (page.page_id !== 'CONCERNS' || state.session.scenario === 'unified') && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
@@ -218,7 +227,7 @@ app.addEventListener('input', event => {
   if (p3Editing) {
     handleP3InputEvent({ state: state.session, session: state.session, target, querySelector: selector => document.querySelector(selector) });
     if (target.matches('[data-market-principal]')) { state.session.marketPrincipal = readInputValue(target); updateMarketSimulatorLive(); }
-    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = targetAgeOutcome(state.session, official || {}, previewOverrides || overrides);
+    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = targetAgeOutcome(state.session, official || {}, previewOverrides || overrides, {showAll: true});
     return;
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);
@@ -226,7 +235,7 @@ app.addEventListener('input', event => {
   if (state.pageId === 'GAP' && target.dataset.field === 'targetAge') { const node = app.querySelector('[data-age-timeline]'); if (node) node.textContent = `${state.session.currentAge ?? '目前年齡未輸入'} → ${state.session.targetAge ?? '目標年齡未輸入'}`; }
   if (state.pageId === 'GAP') { const result = app.querySelector('[data-gap-result]'); if (result) result.innerHTML = gapResult(state.session, official, previewOverrides || overrides); }
   if (p3Editing) { updateP3Live(); return; }
-  if (p5Editing) { updateP5Live(); return; }
+  if (p5Editing) { updateP5Live(); const section=app.querySelector('[data-v150-comparison]'); if(section) section.innerHTML=phaseComparison(state, official || {}); return; }
   if (marketEditing) { updateMarketSimulatorLive(); return; }
   if (!liveField) return;
 });
@@ -258,11 +267,11 @@ app.addEventListener('click', event => {
     }
   }
   if (action === 'toggle-lifestyle' && state.pageId === 'LIFESTYLE' && ['enjoy','work','family','future'].includes(control.dataset.value)) { const choices = state.session.lifestyles || []; state.session.lifestyles = choices.includes(control.dataset.value) ? choices.filter(x => x !== control.dataset.value) : [...choices, control.dataset.value]; }
-  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, overrides.pages?.MINDSET?.hidden ? 'P1' : 'MINDSET');
-  if (action === 'continue-gap' && state.pageId === 'GAP') { const age = getCustomerAge(state); state.session.ageError = age == null || !Number.isInteger(age) || age > 120; state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.ageError && !state.session.targetAgeError) goTo(state, scenarioRoute(official, 'v114_gap_to_inputs')); else draw(); }
+  if (action === 'continue-lifestyle' && state.pageId === 'LIFESTYLE') goTo(state, nextJourney('LIFESTYLE', overrides.pages?.MINDSET?.hidden ? 'P1' : 'MINDSET'));
+  if (action === 'continue-gap' && state.pageId === 'GAP') { const age = getCustomerAge(state); state.session.ageError = age == null || !Number.isInteger(age) || age > 120; state.session.targetAgeError = targetAgeInvalid(state.session); if (!state.session.ageError && !state.session.targetAgeError) goTo(state, nextJourney('GAP','CONCERNS')); else draw(); }
   if (state.pageId === 'MINDSET') {
     if (action === 'toggle-mindset') state.session.mindsets = toggleChoice(state.session.mindsets || [], control.dataset.value, MINDSETS);
-    if (action === 'continue-mindset') goTo(state, 'P1');
+    if (action === 'continue-mindset') goTo(state, nextJourney('MINDSET','P1'));
   }
   if (action === 'toggle-unified-tool' && state.pageId === 'P1') {
     const key = control.dataset.value;
@@ -273,13 +282,14 @@ app.addEventListener('click', event => {
       if (key === 'fixed_deposit' || key === 'market') state.session.optionalOpen[key] = selected;
     }
   }
-  if (action === 'continue-unified-tools' && state.pageId === 'P1' && state.session.selectedTools.length) { state.session.currentMethod = 'cash'; goTo(state, 'P2'); }
+  if (action === 'continue-unified-tools' && state.pageId === 'P1' && state.session.selectedTools.length) { state.session.currentMethod = 'cash'; goTo(state, nextJourney('P1','P2')); }
   if (action === 'select-unified-purpose' && state.pageId === 'P2' && ['flexibility','growth_income','future','stability'].includes(control.dataset.value)) {
     toggleUnifiedPurpose(state.session, control.dataset.value);
   }
-  if (action === 'continue-unified-purpose' && state.pageId === 'P2') { const visible = applyLocalOverrides(official || {}, previewOverrides || overrides).flow.some(page => page.page_id === 'CONCERNS'); goTo(state, visible ? 'CONCERNS' : (overrides.pages?.GAP?.hidden ? 'P3' : 'GAP')); }
+  if (action === 'select-confidence' && state.pageId === 'P2' && ['confident','partial','uncertain','uncalculated'].includes(control.dataset.value)) state.session.confidence = state.session.confidence === control.dataset.value ? null : control.dataset.value;
+  if (action === 'continue-unified-purpose' && state.pageId === 'P2') goTo(state, nextJourney('P2','GAP'));
   if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
-  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, overrides.pages?.GAP?.hidden ? 'P3' : scenarioRoute(official, 'v114_concerns_to_gap'));
+  if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, nextJourney('CONCERNS','P3'));
   if (action === 'market-view-full') state.session.marketChartView = 'full';
   if (action === 'market-view-period') state.session.marketChartView = 'period';
   if (action === 'toggle-investment-tool' && state.pageId === 'S2_TOOLS') state.session.investmentTools = toggleChoice(state.session.investmentTools, control.dataset.value, INVESTMENT_TOOLS);
@@ -317,7 +327,8 @@ app.addEventListener('click', event => {
   }
   if (action === 'next') nextPage();
   if (action === 'back') goBack(state);
-  if (action === 'select-year') state.session.policyYear = Number(control.dataset.value);
+  if (action === 'select-year') { state.session.policyYear = Number(control.dataset.value); state.session.targetYearFallback = ''; }
+  if (action === 'v150-strategy' && ['P7','P5'].includes(state.pageId)) { const code=control.dataset.value; if (code==='none' || official?.strategies?.some(x=>x.strategy_code===code)) state.session.comparisonStrategy=code; }
   if (action === 'select-withdrawal-start') {
     selectPhaseWithdrawal(state.session, Number(control.dataset.phaseId || 1), control.dataset.strategyCode, official);
   }
@@ -328,7 +339,7 @@ app.addEventListener('click', event => {
   if (action === 'customer-view') state.customerView = true;
   if (action === 'close-customer') state.customerView = false;
   if (action === 'print') exportCustomerView();
-  if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, labels:lifestyleLabels(official || {}, previewOverrides || overrides), outcome:targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
+  if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, images:lifestyleImages(official || {}), labels:lifestyleLabels(official || {}, previewOverrides || overrides), outcome:targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
   if (action === 'backup') downloadPortableBackup(overrides);
   if (action === 'reconnect-media') window.alert('雲端媒體服務尚未連接，請先完成 AVA Platform 授權。');
   if (action === 'preview') { previewOverrides = collectEditedOverrides(overrides); state.mode = 'preview'; draw(); return; }

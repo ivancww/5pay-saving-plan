@@ -9,11 +9,11 @@ const APP_ID = '5pay';
 const PLATFORM_ENDPOINT_PROPERTY = 'AVA_PLATFORM_ADMIN_ENDPOINT';
 const BOOTSTRAP_CACHE_KEY = 'saving_bootstrap_v1';
 const RETURN_SHEETS = ['自動滾存', '8年領取', '15年領取', '20年領取', '25年領取', '30年領取'];
-const WRITE_DOMAINS = ['flow', 'page_content', 'routing', 'current_methods', 'withdrawal_strategies', 'customer_view'];
+const WRITE_DOMAINS = ['flow', 'page_content', 'routing', 'current_methods', 'withdrawal_strategies', 'customer_view', 'journey'];
 const SHEETS = Object.freeze({
   flow: 'Saving_Flow', page_content: 'Saving_Page_Content', routing: 'Saving_Routing',
   current_methods: 'Saving_Current_Methods', withdrawal_strategies: 'Saving_Withdrawal_Strategies',
-  customer_view: 'Saving_Customer_View', system: 'Saving_System'
+  customer_view: 'Saving_Customer_View', journey: '旅程呈現', system: 'Saving_System'
 });
 const SCHEMAS = Object.freeze({
   flow: ['page_id','order','page_type','title','subtitle','enabled','skippable'],
@@ -21,7 +21,8 @@ const SCHEMAS = Object.freeze({
   routing: ['route_id','method_key','reason_key','visualization_type','next_page','enabled'],
   current_methods: ['method_key','display_name','model_type','assumption_source','future_rule','visual_title','enabled'],
   withdrawal_strategies: ['strategy_code','display_name','start_year','withdraw_rate','sheet_name','enabled','sort_order'],
-  customer_view: ['block_id','order','block_type','title','subtitle','enabled']
+  customer_view: ['block_id','order','block_type','title','subtitle','enabled'],
+  journey: ['record_id','page_number','page_id','subject','content','condition','image_ref','sort_order','next_page','enabled']
 });
 const STRATEGY_SHEETS = Object.freeze({
   none: '自動滾存', withdraw7_from8: '8年領取', withdraw12_from15: '15年領取',
@@ -151,7 +152,8 @@ function identityField_(domain) {
     routing: 'route_id',
     current_methods: 'method_key',
     withdrawal_strategies: 'strategy_code',
-    customer_view: 'block_id'
+    customer_view: 'block_id',
+    journey: 'record_id'
   })[domain] || '';
 }
 
@@ -172,6 +174,7 @@ function validateDomainRow_(domain, row, index) {
   if (domain === 'page_content') { text('content_id', true, 40); text('page_id', true, 20); text('content_type', true, 60); text('headline', true, 500); text('subtext', true, 1000); text('action_key', true, 100); integer('order', 1); bool('enabled'); }
   if (domain === 'routing') { text('route_id', true, 40); text('method_key', true, 100); text('reason_key', true, 100); text('visualization_type', true, 100); text('next_page', true, 20); bool('enabled'); }
   if (domain === 'current_methods') { text('method_key', true, 100); text('display_name', true, 200); text('model_type', true, 100); text('assumption_source', true, 100); text('future_rule', true, 100); text('visual_title', true, 500); bool('enabled'); }
+  if (domain === 'journey') { text('record_id', true, 80); text('page_id', true, 20); text('subject', false, 500); text('content', false, 1000); text('condition', false, 200); text('image_ref', false, 200); text('next_page', false, 20); integer('page_number', 1); integer('sort_order', 1); bool('enabled'); }
   if (domain === 'customer_view') { text('block_id', true, 40); text('block_type', true, 100); text('title', true, 500); text('subtitle', true, 1000); integer('order', 1); bool('enabled'); }
   if (domain === 'withdrawal_strategies') {
     text('strategy_code', true, 100); text('display_name', true, 200); text('sheet_name', true, 40); integer('sort_order', 1); bool('enabled');
@@ -213,7 +216,8 @@ function restoreSnapshot_(snapshot) {
 
 function sheet_(name) { const sheet = SpreadsheetApp.getActive().getSheetByName(name); if (!sheet) fail_(`Missing Sheet: ${name}`); return sheet; }
 function rows_(name) { const sheet = sheet_(name), values = sheet.getDataRange().getValues(); if (!values.length) return []; const headers = values.shift().map(String); return values.filter(row => row.some(value => value !== '')).map(row => Object.fromEntries(headers.map((key, index) => [key, row[index]]))); }
-function readContent_() { return { flow: rows_(SHEETS.flow), page_content: rows_(SHEETS.page_content), routing: rows_(SHEETS.routing), current_methods: rows_(SHEETS.current_methods), withdrawal_strategies: rows_(SHEETS.withdrawal_strategies), customer_view: rows_(SHEETS.customer_view) }; }
+function optionalRows_(name) { return SpreadsheetApp.getActive().getSheetByName(name) ? rows_(name) : []; }
+function readContent_() { return { journey: optionalRows_(SHEETS.journey), flow: rows_(SHEETS.flow), page_content: rows_(SHEETS.page_content), routing: rows_(SHEETS.routing), current_methods: rows_(SHEETS.current_methods), withdrawal_strategies: rows_(SHEETS.withdrawal_strategies), customer_view: rows_(SHEETS.customer_view) }; }
 function normalizeNumber_(value) {
   if (value === null || value === undefined || value === '') return null;
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -245,7 +249,7 @@ function systemMetadata_() {
 function getSystemData_() { return systemMetadata_().data; }
 function versionValue_(value) { return value instanceof Date ? value.toISOString() : String(value || ''); }
 function getDataVersion_() { const system = getSystemData_(); return versionValue_(system.data_version || system.module_version || system.schema_version || system.last_updated); }
-function readOfficialSnapshot_() { const content = readContent_(); return { system: getSystemData_(), flow: content.flow, page_content: content.page_content, routing: content.routing, current_methods: content.current_methods, withdrawal_strategies: content.withdrawal_strategies, customer_view: content.customer_view, return_tables: readReturnTables_() }; }
+function readOfficialSnapshot_() { const content = readContent_(); return { system: getSystemData_(), journey: content.journey, flow: content.flow, page_content: content.page_content, routing: content.routing, current_methods: content.current_methods, withdrawal_strategies: content.withdrawal_strategies, customer_view: content.customer_view, return_tables: readReturnTables_() }; }
 function officialRevision_() { const canonical = JSON.stringify(readOfficialSnapshot_()); return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, canonical).map(byte => (byte + 256).toString(16).slice(-2)).join(''); }
 function getExpectedVersion_() { return officialRevision_(); }
 function getVersionInfo_() { const system = getSystemData_(); return { module_name: system.module_name || 'Saving', module_version: versionValue_(system.module_version), schema_version: versionValue_(system.schema_version), data_version: versionValue_(system.data_version), last_updated: versionValue_(system.last_updated), revision: officialRevision_() }; }

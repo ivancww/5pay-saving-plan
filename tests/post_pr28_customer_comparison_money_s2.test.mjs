@@ -717,20 +717,19 @@ test('unified flow reads canonical Official Sheet copy while retaining User Edit
   const app = { innerHTML: '' };
   state.pageId = 'P1';
   render(app, state, officialUnified);
-  assert.match(app.innerHTML, /官方 P1 標題/);
-  assert.match(app.innerHTML, /官方 P1 副題/);
+  assert.match(app.innerHTML, /而家用緊邊啲方法，去實現你理想中的未來？/);
   assert.match(app.innerHTML, /新版銀行存款/);
   assert.doesNotMatch(app.innerHTML, /舊版銀行/);
   render(app, state, officialUnified, { cards: { 'unified-p1-cash': { headline: 'User Edit 銀行' } } });
   assert.match(app.innerHTML, /User Edit 銀行/);
   state.pageId = 'P2';
   render(app, state, officialUnified);
-  assert.match(app.innerHTML, /現有安排，能否帶你走向理想生活？/);
-  assert.doesNotMatch(app.innerHTML, /data-action="select-unified-purpose"/);
+  assert.match(app.innerHTML, /你認為而家的方法，可以帶你到達理想中的生活嗎？/);
+  assert.match(app.innerHTML, /data-action="select-confidence"/);
   const stale = { ...officialUnified, page_content: [{ content_id: 'P1_C1', page_id: 'P1', action_key: 'cash', headline: '舊版銀行', enabled: true }] };
   state.pageId = 'P1';
   render(app, state, stale);
-  assert.match(app.innerHTML, /平時多出嚟嘅錢，你通常會點安排？/);
+  assert.match(app.innerHTML, /而家用緊邊啲方法，去實現你理想中的未來？/);
   assert.match(app.innerHTML, /銀行存款/);
 });
 

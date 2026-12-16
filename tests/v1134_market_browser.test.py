@@ -22,7 +22,8 @@ def route_official(route):
 def navigate(page):
  page.locator('[data-action="continue-lifestyle"]').click();page.locator('[data-action="continue-mindset"]').click()
  page.locator('[data-action="toggle-unified-tool"][data-value="market"]').click();page.locator('[data-action="continue-unified-tools"]').click()
- page.locator('[data-action="continue-unified-purpose"]').click();page.locator('[data-action="continue-concerns"]').click();page.locator('#customer-age').fill('40');page.locator('[data-action="continue-gap"]').click()
+ page.locator('[data-action="continue-unified-purpose"]').click();page.locator('#customer-age').fill('40');page.locator('[data-action="continue-gap"]').click();page.locator('[data-action="continue-concerns"]').click()
+ assert page.locator('details[data-optional="market"]').count() == 1, "The customer journey no longer exposes the market chart"
  if not page.locator('details[data-optional="market"]').evaluate('(e)=>e.open'): page.locator('details[data-optional="market"] > summary').click()
  if not page.locator('details[data-optional="market-simulator"]').evaluate('(e)=>e.open'): page.locator('details[data-optional="market-simulator"] > summary').click()
 try:
