@@ -34,3 +34,9 @@ assert.equal(lifestyleLabels(lifestyleConfig).work,'Sheet 自主生活');
 state.customerView=false;state.session.lifestyles=['work'];state.pageId='MINDSET';render(app,state,lifestyleConfig);assert.match(app.innerHTML,/Sheet 自主生活/);
 state.pageId='P2';render(app,state,lifestyleConfig);assert.match(app.innerHTML,/Sheet 自主生活/);
 assert.equal(lifestyleLabels(lifestyleConfig,{cards:{'v142-lifestyle-work':{headline:'User 自主生活'}}}).work,'User 自主生活');
+
+// Official journey configuration drives P09 labels without changing amounts.
+state.customerView=false;state.pageId='P7';
+const p09={...official,journey:[{record_id:'p09-auto',subject:'自訂滾存',enabled:true},{record_id:'p09-passive',subject:'自訂收入',enabled:true},{record_id:'p09-target',subject:'自訂期望',enabled:true},{record_id:'p09-bank',subject:'自訂銀行',enabled:true},{record_id:'p09-bank-saving',subject:'自訂組合',enabled:true}]};
+render(app,state,p09);
+for(const label of ['自訂滾存','自訂收入','自訂期望','自訂銀行','自訂組合','HK$ 250,000']) assert.ok(app.innerHTML.includes(label),label);

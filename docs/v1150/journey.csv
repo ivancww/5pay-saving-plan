@@ -26,3 +26,8 @@ goal-guide,5,GAP,引導,如果有一種方法，可以令未來效果更容易�
 concern-cash,6,CONCERNS,銀行存款,低利息及物價上升可能影響未來購買力。,選擇 cash,,25,,TRUE
 concern-fixed_deposit,6,CONCERNS,定期存款,到期後續期息率、新舊資金條件及加減息可能改變結果。,選擇 fixed_deposit,,26,,TRUE
 concern-market,6,CONCERNS,股票／ETF,需要用錢時，市場未必按預期走。,選擇 market,,27,,TRUE
+p09-auto,9,P7,自動滾存,,全部,,28,,TRUE
+p09-passive,9,P7,被動收入,,全部,,29,,TRUE
+p09-target,9,P7,你預期想要的效果,,全部,,30,,TRUE
+p09-bank,9,P7,只放銀行,,全部,,31,,TRUE
+p09-bank-saving,9,P7,銀行＋ Saving Plan,,全部,,32,,TRUE
