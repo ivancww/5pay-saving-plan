@@ -1,0 +1,42 @@
+record_id,page_number,page_id,subject,content,condition,image_ref,sort_order,next_page,enabled
+page01,1,LIFESTYLE,你理想中的未來係邊種？,,全部,,1,MINDSET,TRUE
+page02,2,MINDSET,這樣的生活，對你有甚麼意義？,從你剛才選擇的生活出發。,全部,,2,P1,TRUE
+page03,3,P1,而家用緊邊啲方法，去實現你理想中的未來？,,全部,,3,P2,TRUE
+page04,4,P2,你認為而家的方法，可以帶你到達理想中的生活嗎？,,全部,,4,GAP,TRUE
+page05,5,GAP,你對未來有什麼期望？,,全部,,5,CONCERNS,TRUE
+page06,6,CONCERNS,現有的方法可能帶來不同的效果，你會點樣應對？,,全部,,6,P3,TRUE
+page07,7,P3,現在用緊的方法，同你想要的預期效果,,全部,,7,P4,TRUE
+page08,8,P4,如果新增一種方法，會否更容易達成或接近目標？,,全部,,8,P7,TRUE
+page09,9,P7,結合新增方法帶來的效果,,全部,,9,P6,TRUE
+page10,10,P6,透過持續累積，讓資產增長更接近你的目標,,全部,,10,P5,TRUE
+page11,11,P5,多期儲蓄及整體效果,,全部,,11,,TRUE
+card-enjoy,1,LIFESTYLE,享受生活,,全部,./assets/lifestyle-enjoy.webp,12,,TRUE
+card-work,1,LIFESTYLE,自由自主,,全部,./assets/lifestyle-work.webp,13,,TRUE
+card-family,1,LIFESTYLE,實現夢想,,全部,./assets/lifestyle-family.webp,14,,TRUE
+card-future,1,LIFESTYLE,提升生活質素,,全部,./assets/lifestyle-future.webp,15,,TRUE
+prompt-enjoy,2,MINDSET,享受生活,如果生活可以留更多時間畀自己，你最想怎樣享受每一天？,選擇 enjoy,,16,,TRUE
+prompt-work,2,MINDSET,自由自主,如果工作變成選擇而非必須，你最想保留甚麼自由？,選擇 work,,17,,TRUE
+prompt-family,2,MINDSET,實現夢想,如果有資源實現一直想做的事，你最想先完成哪個夢想？,選擇 family,,18,,TRUE
+prompt-future,2,MINDSET,提升生活質素,未來想維持怎樣的生活質素，才令你覺得安心？,選擇 future,,19,,TRUE
+confidence-confident,4,P2,有信心可以達到,,全部,,20,,TRUE
+confidence-partial,4,P2,應該可以，但未必完全達到,,全部,,21,,TRUE
+confidence-uncertain,4,P2,暫時未有把握,,全部,,22,,TRUE
+confidence-uncalculated,4,P2,未有認真計算過,,全部,,23,,TRUE
+goal-guide,5,GAP,引導,你認為理想財富需要靠時間慢慢累積，還是希望一夜之間達成或接近目標？,全部,,24,,TRUE
+concern-cash,6,CONCERNS,銀行存款,低利息及物價上升可能影響未來購買力。,選擇 cash,,25,,TRUE
+concern-fixed_deposit,6,CONCERNS,定期存款,定期到期後，續期息率、年期及不同銀行的條件都可能改變。會否繼續存放，亦要視乎當時情況。,選擇 fixed_deposit,,26,,TRUE
+concern-market,6,CONCERNS,股票／ETF,市場走勢難以預計，因此未來需要用錢時，資產價值亦無法預先確定。,選擇 market,,27,,TRUE
+p09-auto,9,P7,自動滾存,,全部,,28,,TRUE
+p09-passive,9,P7,被動收入,,全部,,29,,TRUE
+p09-target,9,P7,你預期想要的效果,,全部,,30,,TRUE
+p09-bank,9,P7,只放銀行,,全部,,31,,TRUE
+p09-bank-saving,9,P7,銀行＋ Saving Plan,,全部,,32,,TRUE
+p09-gap-met,9,P7,達到預期,,全部,,33,,TRUE
+p09-gap-over,9,P7,超出預期,,全部,,34,,TRUE
+p09-gap-short,9,P7,距離預期相差,,全部,,35,,TRUE
+p09-note-budget,9,P7,兩個累積情境使用相同每年儲蓄及時間；,,全部,,36,,TRUE
+p09-note-rate,9,P7,銀行息率按輸入假設。,,全部,,37,,TRUE
+p09-note-zero,9,P7,未輸入銀行息率，銀行部分以不計息情境顯示。,,全部,,38,,TRUE
+p09-note-saving,9,P7,Saving Plan 使用官方總值，包含非保證利益。,,全部,,39,,TRUE
+concern-guide,6,CONCERNS,引導,如果有一種安排，可以配合你現有嘅理財工具，幫你平衡穩定性、增長潛力同靈活性，你會點睇？,全部,,40,,true
+concern-saving_plan,6,CONCERNS,儲蓄計劃,可按保單條款了解保證及非保證利益。,選擇 saving_plan,,41,,TRUE

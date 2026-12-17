@@ -12,7 +12,7 @@ test('lifestyle ordering, allowed image, disabled card and safe image fallback',
 test('selection conditions, sorting and disabled prompt/concern entries',()=>{
  const rows=[row('prompt-work',{condition:'選擇 enjoy',content:'工作問題',sort_order:9}),row('prompt-family',{condition:'全部',content:'共同問題',sort_order:1}),row('prompt-future',{enabled:false}),row('concern-cash',{condition:'選擇 market',subject:'銀行自訂',sort_order:2}),row('concern-market',{condition:'全部',subject:'市場自訂',sort_order:1}),row('concern-fixed_deposit',{enabled:false})];
  let h=draw('MINDSET',rows,{lifestyles:['enjoy','future']});assert.ok(h.indexOf('共同問題')<h.indexOf('工作問題'));assert.doesNotMatch(h,/v142-p02-future/);
- h=draw('CONCERNS',rows,{selectedTools:['market','fixed_deposit']});assert.ok(h.indexOf('市場自訂')<h.indexOf('銀行自訂'));assert.doesNotMatch(h,/<strong>定期存款<\/strong>/);
+ h=draw('CONCERNS',rows,{selectedTools:['market','fixed_deposit','cash']});assert.ok(h.indexOf('市場自訂')<h.indexOf('銀行自訂'));assert.doesNotMatch(h,/<strong>定期存款<\/strong>/);
  h=draw('CONCERNS',[row('concern-cash',{condition:'bad rule',subject:'安全預設'})],{selectedTools:['market']});assert.doesNotMatch(h,/安全預設/);
 });
 test('confidence cards sort and disabled cards disappear',()=>{const h=draw('P2',[row('confidence-confident',{enabled:false}),row('confidence-uncertain',{sort_order:1,subject:'優先'})]);assert.doesNotMatch(h,/data-value="confident"/);assert.match(h,/優先/);});
@@ -30,11 +30,13 @@ test('online refresh updates journey and offline fallback keeps the last success
  try{let first=await loadOfficialData();assert.equal(first.official.journey[0].subject,'第一版');title='已更新';let second=await loadOfficialData();assert.equal(second.official.journey[0].subject,'已更新');offline=true;let third=await loadOfficialData();assert.equal(third.source,'local-cache');assert.equal(third.stale,true);assert.equal(third.official.journey[0].subject,'已更新');}finally{globalThis.localStorage=oldStorage;globalThis.fetch=oldFetch;}
 });
 
-test('P07 shows four outcomes even when only bank is selected and updates values',()=>{
- const session={scenario:'unified',currentAge:40,targetAge:50,annualContribution:10000,selectedTools:['cash'],assumptions:{existingDeposit:100000},policyYear:10};
+test('P07 shows calculated bank and saving results without the old four-card area or market chart',()=>{
+ const session={scenario:'unified',currentAge:40,targetAge:50,annualContribution:10000,selectedTools:['cash','fixed_deposit','market'],assumptions:{existingDeposit:100000},policyYear:10};
  let h=draw('P3',[],session);
- for(const name of ['銀行存款','定期存款','股票／ETF','加入儲蓄計劃']) assert.ok(h.includes(name),name);
- assert.match(h,/HK\$ 200,000/); assert.match(h,/儲蓄計劃官方總值/);
+ assert.equal((h.match(/class="outcome-card/g)||[]).length,2);
+ assert.match(h,/<summary>定期存款/); assert.match(h,/<summary>股票／ETF/);
+ assert.doesNotMatch(h,/data-market-chart|data-optional="market"/);
+ assert.match(h,/HK\$ 200,000/); assert.match(h,/未分開保證及非保證利益/);
  h=draw('P3',[],{...session,annualContribution:20000}); assert.match(h,/HK\$ 300,000/);
- assert.match(h,/續期利率和條件尚未確定/); assert.match(h,/未分開保證及非保證利益/);
+ h=draw('P3',[],{...session,selectedTools:['cash']}); assert.doesNotMatch(h,/<summary>定期存款|<summary>股票／ETF/);
 });

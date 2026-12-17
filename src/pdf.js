@@ -44,13 +44,13 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   ctx.font='25px sans-serif'; ctx.fillText(`目前 ${session.currentAge ?? '—'} 歲  ·  目標 ${session.targetAge ?? '—'} 歲`,60,175);
   const rounded=(x,y,w,h,r,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();};
   rounded(60,200,1080,110,18,'#ffffff');
-  ctx.fillStyle='#547080'; ctx.font='22px sans-serif'; ctx.fillText('期望每月收入',85,238);ctx.fillText('期望未來總金額',620,238);
+  ctx.fillStyle='#547080'; ctx.font='22px sans-serif'; ctx.fillText('期望每月被動收入',85,238);ctx.fillText('期望未來的財富',620,238);
   ctx.fillStyle='#154c6d';ctx.font='bold 28px sans-serif';ctx.fillText(posterMoney(session.targetMonthly),85,280);ctx.fillText(posterMoney(session.targetCapital),620,280);
   let y=340;
   choices.forEach((key,index)=>{
     const x=60+(index%2)*550,top=y+Math.floor(index/2)*245;
     rounded(x,top,520,220,16,'#ffffff');
-    if(images[index]) {ctx.save();ctx.beginPath();ctx.roundRect(x+8,top+8,504,164,10);ctx.clip();const im=images[index], scale=Math.max(504/im.width,164/im.height), w=im.width*scale,h=im.height*scale;ctx.drawImage(im,x+8+(504-w)/2,top+8,w,h);ctx.restore();}
+    if(images[index]) {ctx.save();ctx.beginPath();ctx.roundRect(x+8,top+8,504,164,10);ctx.clip();const im=images[index], split=['work','family'].includes(key), scale=(split ? Math.min : Math.max)(504/im.width,164/im.height), w=im.width*scale,h=im.height*scale;if(split){ctx.fillStyle='#edf5f8';ctx.fillRect(x+8,top+8,504,164);}ctx.drawImage(im,x+8+(504-w)/2,top+8+(164-h)/2,w,h);ctx.restore();}
     ctx.fillStyle='#17445d';ctx.font='bold 24px sans-serif';ctx.fillText(labels[key] ?? POSTER_LIFESTYLES[key][0],x+18,top+204);
   });
   y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('目標年齡的規劃效果',60,y+30);y+=55;
