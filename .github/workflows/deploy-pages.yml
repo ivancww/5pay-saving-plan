@@ -43,6 +43,7 @@ jobs:
           python3 tests/static_checks.py
           python3 tests/portable_media.test.py
           python3 tests/version_consistency.test.py
+          node --test tests/release-notices.test.mjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

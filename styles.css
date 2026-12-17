@@ -318,3 +318,45 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 
 .admin-journey-nav{margin-bottom:16px;display:grid;gap:12px}
 .admin-journey-nav h2,.admin-journey-nav p{margin:0}
+
+/* Keep rollover and passive-income choices compact on the comparison page. */
+.unified-comparison { display: grid; gap: 14px; min-width: 0; }
+.unified-comparison .strategy-comparison { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.unified-comparison .strategy-comparison > section:first-child {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center; gap: 12px;
+}
+.unified-comparison .strategy-comparison > section:first-child h2 { margin: 0; }
+.unified-comparison .strategy-card { min-height: 46px; text-align: center; }
+.unified-comparison .strategy-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.unified-comparison .timeline-rail {
+  --visible-ages: 6;
+  padding-inline: 8px; scroll-padding-inline: 8px;
+  scroll-snap-type: x mandatory;
+}
+.unified-comparison .timeline-rail__item {
+  flex: 0 0 calc((100% - (var(--visible-ages) - 1) * 10px) / var(--visible-ages));
+  min-width: 0; min-height: 64px;
+}
+.card-back { display: flex; justify-content: flex-end; margin-top: 16px; }
+.card-back .back-link { margin: 0; }
+@media (max-width: 900px) {
+  .unified-comparison .strategy-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .unified-comparison .timeline-rail { --visible-ages: 4; }
+}
+@media (max-width: 600px) {
+  .unified-comparison .strategy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .unified-comparison .timeline-rail { --visible-ages: 3; }
+  .unified-comparison .strategy-comparison > section:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+}
+.release-dialog {
+  width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 48px);
+  overflow: auto; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); padding: clamp(18px, 4vw, 28px);
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.release-dialog::backdrop { background: rgb(15 23 42 / 45%); }
+.release-dialog h2 { margin: 0 0 12px; }
+.release-dialog h3 { margin: 12px 0 4px; }
+.release-dialog li { margin: 6px 0; line-height: 1.5; }
+.release-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
