@@ -170,12 +170,12 @@ function validateDomainRow_(domain, row, index) {
   const text = (key, required, max) => { if (required && (typeof row[key] !== 'string' || !row[key].trim())) fail_(`Invalid ${domain}.${key} at row ${index + 1}`); if (row[key] !== undefined && (typeof row[key] !== 'string' || row[key].length > max)) fail_(`Invalid ${domain}.${key} at row ${index + 1}`); };
   const bool = key => { if (typeof row[key] !== 'boolean') fail_(`Invalid ${domain}.${key} at row ${index + 1}`); };
   const integer = (key, min) => { if (!Number.isInteger(row[key]) || row[key] < min) fail_(`Invalid ${domain}.${key} at row ${index + 1}`); };
-  if (domain === 'flow') { text('page_id', true, 20); text('page_type', true, 40); text('title', true, 500); text('subtitle', true, 1000); integer('order', 1); bool('enabled'); bool('skippable'); }
-  if (domain === 'page_content') { text('content_id', true, 40); text('page_id', true, 20); text('content_type', true, 60); text('headline', true, 500); text('subtext', true, 1000); text('action_key', true, 100); integer('order', 1); bool('enabled'); }
+  if (domain === 'flow') { text('page_id', true, 20); text('page_type', true, 40); text('title', true, 500); text('subtitle', false, 1000); integer('order', 1); bool('enabled'); bool('skippable'); }
+  if (domain === 'page_content') { text('content_id', true, 40); text('page_id', true, 20); text('content_type', true, 60); text('headline', true, 500); text('subtext', false, 1000); text('action_key', false, 100); integer('order', 1); bool('enabled'); }
   if (domain === 'routing') { text('route_id', true, 40); text('method_key', true, 100); text('reason_key', true, 100); text('visualization_type', true, 100); text('next_page', true, 20); bool('enabled'); }
-  if (domain === 'current_methods') { text('method_key', true, 100); text('display_name', true, 200); text('model_type', true, 100); text('assumption_source', true, 100); text('future_rule', true, 100); text('visual_title', true, 500); bool('enabled'); }
+  if (domain === 'current_methods') { text('method_key', true, 100); text('display_name', true, 200); text('model_type', true, 100); text('assumption_source', false, 100); text('future_rule', false, 100); text('visual_title', false, 500); bool('enabled'); }
   if (domain === 'journey') { text('record_id', true, 80); text('page_id', true, 20); text('subject', false, 500); text('content', false, 1000); text('condition', false, 200); text('image_ref', false, 200); text('next_page', false, 20); integer('page_number', 1); integer('sort_order', 1); bool('enabled'); }
-  if (domain === 'customer_view') { text('block_id', true, 40); text('block_type', true, 100); text('title', true, 500); text('subtitle', true, 1000); integer('order', 1); bool('enabled'); }
+  if (domain === 'customer_view') { text('block_id', true, 40); text('block_type', true, 100); text('title', true, 500); text('subtitle', false, 1000); integer('order', 1); bool('enabled'); }
   if (domain === 'withdrawal_strategies') {
     text('strategy_code', true, 100); text('display_name', true, 200); text('sheet_name', true, 40); integer('sort_order', 1); bool('enabled');
     if (!Object.prototype.hasOwnProperty.call(STRATEGY_SHEETS, row.strategy_code) || STRATEGY_SHEETS[row.strategy_code] !== row.sheet_name || !RETURN_SHEETS.includes(row.sheet_name)) fail_(`Invalid protected strategy mapping at row ${index + 1}`);
@@ -214,9 +214,47 @@ function restoreSnapshot_(snapshot) {
   snapshot.formulas.forEach((row, r) => row.forEach((formula, c) => { if (formula) sheet.getRange(r + 1, c + 1).setFormula(formula); }));
 }
 
-function sheet_(name) { const sheet = SpreadsheetApp.getActive().getSheetByName(name); if (!sheet) fail_(`Missing Sheet: ${name}`); return sheet; }
+// Stable internal keys keep older deployments compatible during migration.
+const CHINESE_SHEET_NAMES = Object.freeze({
+  Saving_Flow: '銷售流程', Saving_Page_Content: '頁面內容', Saving_Routing: '流程路由',
+  Saving_Current_Methods: '現有理財方法', Saving_Withdrawal_Strategies: '領取安排',
+  Saving_Customer_View: '客戶總結', Saving_System: '系統設定',
+  Saving_Market_Monthly: '每月市場數據'
+});
+function sheet_(name) {
+  const book = SpreadsheetApp.getActive(), translated = CHINESE_SHEET_NAMES[name];
+  const oldSheet = book.getSheetByName(name), newSheet = translated && book.getSheetByName(translated);
+  if (oldSheet && newSheet) fail_('Ambiguous Sheet: ' + name);
+  const sheet = newSheet || oldSheet;
+  if (!sheet) fail_('Missing Sheet: ' + name);
+  return sheet;
+}
+// Run manually in the bound Apps Script editor after deploying this source.
+// Rename in place to preserve sheet IDs, formulas and data. No web endpoint exposes this operation.
+function renameSavingSheetsToChinese() {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  const book = SpreadsheetApp.getActive(), changed = [];
+  try {
+    const pairs = Object.entries(CHINESE_SHEET_NAMES);
+    pairs.forEach(([oldName, newName]) => {
+      const oldSheet = book.getSheetByName(oldName), newSheet = book.getSheetByName(newName);
+      if (oldSheet && newSheet) fail_('Both Sheet names exist: ' + oldName + ' / ' + newName);
+      if (!oldSheet && !newSheet) fail_('Missing Sheet: ' + oldName);
+    });
+    pairs.forEach(([oldName, newName]) => {
+      const sheet = book.getSheetByName(oldName);
+      if (sheet) { sheet.setName(newName); changed.push([sheet, oldName]); }
+    });
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove(BOOTSTRAP_CACHE_KEY);
+    return changed.map(([sheet, oldName]) => oldName + ' → ' + sheet.getName());
+  } catch (error) {
+    changed.reverse().forEach(([sheet, oldName]) => { try { sheet.setName(oldName); } catch (_) {} });
+    throw error;
+  } finally { lock.releaseLock(); }
+}
 function rows_(name) { const sheet = sheet_(name), values = sheet.getDataRange().getValues(); if (!values.length) return []; const headers = values.shift().map(String); return values.filter(row => row.some(value => value !== '')).map(row => Object.fromEntries(headers.map((key, index) => [key, row[index]]))); }
-function optionalRows_(name) { return SpreadsheetApp.getActive().getSheetByName(name) ? rows_(name) : []; }
+function optionalRows_(name) { const book = SpreadsheetApp.getActive(), translated = CHINESE_SHEET_NAMES[name]; return (book.getSheetByName(name) || (translated && book.getSheetByName(translated))) ? rows_(name) : []; }
 function readContent_() { return { journey: optionalRows_(SHEETS.journey), flow: rows_(SHEETS.flow), page_content: rows_(SHEETS.page_content), routing: rows_(SHEETS.routing), current_methods: rows_(SHEETS.current_methods), withdrawal_strategies: rows_(SHEETS.withdrawal_strategies), customer_view: rows_(SHEETS.customer_view) }; }
 function normalizeNumber_(value) {
   if (value === null || value === undefined || value === '') return null;
