@@ -338,8 +338,8 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
   flex: 0 0 calc((100% - (var(--visible-ages) - 1) * 10px) / var(--visible-ages));
   min-width: 0; min-height: 64px;
 }
-.comparison-back { display: flex; justify-content: flex-end; margin-top: 16px; }
-.comparison-back .back-link { margin: 0; }
+.card-back { display: flex; justify-content: flex-end; margin-top: 16px; }
+.card-back .back-link { margin: 0; }
 @media (max-width: 900px) {
   .unified-comparison .strategy-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .unified-comparison .timeline-rail { --visible-ages: 4; }
