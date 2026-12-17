@@ -18,8 +18,12 @@ assert 'activeTab?.focus?.({ preventScroll: true })' in admin
 assert 'handleAdminTabKeydown' in admin and 'ArrowRight' in admin
 assert 'switchAdminRecord' in admin and 'data-admin-record-select' in main
 assert 'href="#admin-panel-' not in admin
-assert 'adminIsDirty(app)' in admin and '目前分區有未儲存修改' in admin
-assert '目前記錄有未儲存修改' in admin and 'resetAdminTab(app)' in admin
+# Navigation must retain drafts across tabs and records until explicit save/reset.
+tab_switch = admin.split('export function switchAdminTab(', 1)[1].split('export function switchAdminRecord(', 1)[0]
+record_switch = admin.split('export function switchAdminRecord(', 1)[1].split('function syncAdminRecordVisibility(', 1)[0]
+assert 'resetAdminTab(app)' not in tab_switch and 'resetAdminTab(app)' not in record_switch
+assert 'readChangedAdminPayload(app)' in admin and 'readChangedAdminPayload(app)' in main
+assert 'export function resetAdminTab(app)' in admin
 assert 'data-admin-record-index' in admin and 'record.hidden = index !== selected' in admin
 
 # The workspace no longer renders the oversized introductory card. Technical
