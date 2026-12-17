@@ -318,3 +318,41 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 
 .admin-journey-nav{margin-bottom:16px;display:grid;gap:12px}
 .admin-journey-nav h2,.admin-journey-nav p{margin:0}
+
+/* Keep the full photograph visible as the viewport changes. */
+.lifestyle-card img,.context-card img,.bridge-images img,.summary-lifestyles img {
+  object-fit:contain;
+  background:#edf2f7;
+}
+.card-back{display:flex;justify-content:flex-end;margin-top:12px}
+.card-back .back-link{margin:0}
+.ava-main-card{min-width:0}
+.front-wrap[data-journey-step="11"] .phase-journey{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.phase-journey--intro{grid-template-columns:minmax(0,1fr)}
+.front-wrap[data-journey-step="11"] .phase-journey>.phase-arrow{display:none}
+.saving-phase .phase-heading h2{font-size:clamp(18px,2vw,22px)}
+.saving-phase .phase-step{min-width:0}
+.saving-phase .phase-step>div{min-width:0;overflow-wrap:anywhere}
+.phase-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.compact-strategies{grid-template-columns:minmax(130px,1fr) minmax(0,4fr);align-items:start}
+.compact-strategies section{padding:10px;align-self:start}
+.compact-strategies h2{margin:0 0 6px;font-size:1rem}
+.compact-strategies .strategy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px}
+.compact-strategies .strategy-card{min-height:44px;padding:8px 6px;font-size:clamp(13px,1.6vw,17px)}
+.v150-target-bars{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+.v150-target-bars .outcome-card{padding:12px 16px;border:0}
+.comparison-bank{--comparison-color:#176d80;background:#e0f1f3}
+.comparison-saving{--comparison-color:#956038;background:#f4e8db}
+.v150-target-bars .outcome-card h3,.v150-target-bars .outcome-card strong{color:var(--comparison-color)}
+.v150-target-bars .gap-fill{background:var(--comparison-color)}
+.v150-target-bars .gap-track{background:rgba(255,255,255,.75);height:14px}
+.comparison-difference{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 14px;margin-top:10px;background:#eef2fa;border-radius:10px}
+.compact-withdrawal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.compact-withdrawal small{display:block;margin-top:6px;color:var(--muted)}
+.compact-withdrawal strong{display:block}
+@media(max-width:700px){
+  .front-wrap[data-journey-step="11"] .phase-journey{grid-template-columns:minmax(0,1fr)}
+  .compact-strategies{grid-template-columns:minmax(0,1fr)}
+  .compact-withdrawal,.phase-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));font-size:clamp(12px,3.2vw,16px);overflow-wrap:anywhere}
+  .compact-withdrawal>div,.phase-summary-grid .outcome-card{padding:8px;min-width:0}
+}

@@ -27,6 +27,7 @@ const signature = 'function draw(focus = null, resetRails = [])';
 const drawSource = signature + main.split(signature)[1].split('function clone')[0];
 const decode = value => value.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const state = createState({currentAge: 40});
+state.session.scenario = 'scenario1';
 state.session.currentMethod = 'cash';
 state.session.annualContribution = 100000;
 const points = [['withdraw7_from8',8], ['withdraw12_from15',15], ['withdraw18_from20',20], ['withdraw23_from25',25], ['withdraw29_from30',30]];
@@ -39,7 +40,8 @@ const official = {
 };
 let rails = [], html = '', reads = [], writes = 0, resetOffset = 0;
 const app = {
-  querySelectorAll: selector => { assert.equal(selector, '.timeline-rail[id]'); return rails; },
+  dataset:{},
+  querySelectorAll: selector => { if (selector.startsWith('details[')) return []; assert.equal(selector, '.timeline-rail[id]'); return rails; },
   set innerHTML(value) {
     // Every old rail was read before replacement, including both P7 controls.
     assert.deepEqual(reads, rails.map(rail => rail.id));
@@ -47,12 +49,12 @@ const app = {
     html = value;
     rails = [...value.matchAll(/<div id="([^"]+)" class="timeline-rail" data-scroll-context="([^"]+)"/g)].map(([,id,context]) => {
       let left = 0;
-      return {id,dataset:{scrollContext:decode(context)},firstElementChild:{offsetLeft:0},querySelector:()=>({offsetLeft:resetOffset}),get scrollLeft(){reads.push(id);return left;},set scrollLeft(value){left=value;},position:()=>left};
+      return {id,clientWidth:96,getBoundingClientRect:()=>({left:0}),dataset:{scrollContext:decode(context)},firstElementChild:{offsetLeft:0},querySelector:()=>({offsetLeft:resetOffset,offsetWidth:96,getBoundingClientRect:()=>({left:resetOffset})}),get scrollLeft(){reads.push(id);return left;},set scrollLeft(value){left=value;},position:()=>left};
     });
     reads = [];
   }
 };
-const sandbox = {app,state,official,overrides:{},previewOverrides:null,meta:{},render,applyLocalOverrides:base=>base,entryMode:'standalone',ENTRY_MODES:{unsupported:'unsupported'},document:{getElementById:()=>null},selectPhaseWithdrawal,normalizeMoneyState};
+const sandbox = {window:{scrollTo:()=>{}},app,state,official,overrides:{},previewOverrides:null,meta:{},render,applyLocalOverrides:base=>base,entryMode:'standalone',ENTRY_MODES:{unsupported:'unsupported'},document:{getElementById:()=>null},selectPhaseWithdrawal,normalizeMoneyState};
 vm.createContext(sandbox);
 vm.runInContext(drawSource, sandbox);
 const redraw = () => { reads = []; sandbox.draw(); };

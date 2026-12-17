@@ -143,8 +143,8 @@ for (const [overall, locals, count] of [[8,[8,3,-2],1],[13,[13,8,3],2],[18,[18,1
  assert.ok(app.innerHTML.includes(`目前先顯示已有官方數值的 ${count} 期`));
  assert.ok(app.innerHTML.includes(`HK$ ${Math.round(result.futureValue).toLocaleString('en-US')}`));
  state.pageId='P4'; render(app,state,{...genuine,flow:official.flow});
- assert.ok(app.innerHTML.includes('複利儲蓄安排'));
- assert.ok(app.innerHTML.includes('沒有插值'));
+ assert.ok(app.innerHTML.includes('comparison-time-rail'));
+ assert.ok(app.innerHTML.includes('data-action='));
 }
 state.session.savingPhases=[{id:1,strategyCode:codes[1],withdrawalPolicyYear:40},{id:2,strategyCode:codes[0],withdrawalPolicyYear:25},{id:3,strategyCode:codes[2],withdrawalPolicyYear:30}];
 const genuineWithdrawals=withdrawalPortfolio(state.session,genuine);

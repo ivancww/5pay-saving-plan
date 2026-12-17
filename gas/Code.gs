@@ -322,3 +322,64 @@ function readMarketHistory_() {
   });
   return { rows };
 }
+
+// Run manually in the bound editor after reviewing the V1.17 journey.
+// Changes only the existing journey tab. No web action exposes this migration.
+function migrateSavingJourneyV117() {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  let snapshot;
+  try {
+    const sheet = sheet_(SHEETS.journey);
+    const values = sheet.getDataRange().getValues(), headers = values[0].map(String);
+    const col = name => { const i = headers.indexOf(name); if (i < 0) fail_('Missing journey column: ' + name); return i; };
+    const id = col('record_id'), page = col('page_id'), num = col('page_number');
+    const subject = col('subject'), content = col('content'), next = col('next_page');
+    const order = col('sort_order'), enabled = col('enabled'), condition = col('condition');
+    const records = new Map();
+    values.slice(1).forEach((row, i) => {
+      const key = String(row[id] || ''); if (!key) return;
+      if (records.has(key)) fail_('Duplicate journey record: ' + key);
+      records.set(key, i + 1);
+    });
+    const changes = [
+      ['page09','P7',9,'結合新增方法帶來的效果','了解具體運作','P6'],
+      ['page10','P6',10,'透過持續累積，讓資產增長更接近你的目標','你期望要到達的目標','P5'],
+      ['page11','P5',11,'多期儲蓄及整體效果','持續進行及累積，可帶來預想不到的效果！','P12']
+    ];
+    if (records.has('page12')) {
+      if (String(values[records.get('page12')][page]) !== 'P12') fail_('Conflicting page12');
+      return 'V1.17 journey already present; review existing records.';
+    }
+    changes.forEach(([key, pid, n, oldTitle]) => {
+      const row = values[records.get(key)];
+      if (!row || String(row[page]) !== pid || String(row[subject]) !== oldTitle)
+        fail_('Journey was customized or differs from baseline: ' + key);
+    });
+    snapshot = snapshotSheet_(SHEETS.journey);
+    changes.forEach(([key, pid, n, oldTitle, title, destination]) => {
+      const r = records.get(key) + 1;
+      sheet.getRange(r, subject + 1).setValue(title);
+      sheet.getRange(r, content + 1).setValue('');
+      sheet.getRange(r, next + 1).setValue(destination);
+    });
+    records.forEach((r, key) => {
+      if (!key.startsWith('p09-')) return;
+      sheet.getRange(r + 1, page + 1).setValue('P6');
+      sheet.getRange(r + 1, num + 1).setValue(10);
+      if (key === 'p09-target' && String(values[r][subject]) === '你預期想要的效果')
+        sheet.getRange(r + 1, subject + 1).setValue('你期望要到達的目標');
+    });
+    const newRow = headers.map(() => '');
+    newRow[id] = 'page12'; newRow[num] = 12; newRow[page] = 'P12';
+    newRow[subject] = '持續累積，享利複利成果'; newRow[condition] = '全部';
+    newRow[order] = Math.max(...values.slice(1).map(row => Number(row[order]) || 0)) + 1;
+    newRow[enabled] = true;
+    sheet.getRange(values.length + 1, 1, 1, headers.length).setValues([newRow]);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove(BOOTSTRAP_CACHE_KEY);
+    return 'V1.17 journey updated. Verify page09–page12 in Admin.';
+  } catch (error) {
+    if (snapshot) restoreSnapshot_(snapshot);
+    throw error;
+  } finally { lock.releaseLock(); }
+}

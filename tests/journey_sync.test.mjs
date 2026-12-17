@@ -18,7 +18,7 @@ test('selection conditions, sorting and disabled prompt/concern entries',()=>{
 test('confidence cards sort and disabled cards disappear',()=>{const h=draw('P2',[row('confidence-confident',{enabled:false}),row('confidence-uncertain',{sort_order:1,subject:'優先'})]);assert.doesNotMatch(h,/data-value="confident"/);assert.match(h,/優先/);});
 test('P09 comparison text config preserves numeric calculations and escapes markup',()=>{
  const rows=[row('p09-gap-short',{subject:'未達'}),row('p09-note-budget',{subject:'同樣預算；'}),row('p09-note-zero',{subject:'零息。'}),row('p09-note-saving',{subject:'含非保證。'}),row('p09-bank',{subject:'<銀行>'})];
- const h=draw('P7',rows,{currentAge:40,targetAge:50,annualContribution:10000,targetCapital:250000,assumptions:{existingDeposit:100000},policyYear:10});
+ const h=draw('P6',rows,{currentAge:40,targetAge:50,annualContribution:10000,targetCapital:250000,assumptions:{existingDeposit:100000},policyYear:10});
  for(const text of ['未達','同樣預算','零息','含非保證','&lt;銀行&gt;','HK$ 200,000']) assert.ok(h.includes(text),text);
 });
 
@@ -34,7 +34,8 @@ test('P07 shows calculated bank and saving results without the old four-card are
  const session={scenario:'unified',currentAge:40,targetAge:50,annualContribution:10000,selectedTools:['cash','fixed_deposit','market'],assumptions:{existingDeposit:100000},policyYear:10};
  let h=draw('P3',[],session);
  assert.equal((h.match(/class="outcome-card/g)||[]).length,2);
- assert.match(h,/<summary>定期存款/); assert.match(h,/<summary>股票／ETF/);
+ assert.doesNotMatch(h,/<summary><strong>定期存款|<summary><strong>股票／ETF/);
+ const details=draw('P4',[],session); assert.match(details,/<summary><strong>定期存款/); assert.match(details,/<summary><strong>股票／ETF/);
  assert.doesNotMatch(h,/data-market-chart|data-optional="market"/);
  assert.match(h,/HK\$ 200,000/); assert.match(h,/未分開保證及非保證利益/);
  h=draw('P3',[],{...session,annualContribution:20000}); assert.match(h,/HK\$ 300,000/);

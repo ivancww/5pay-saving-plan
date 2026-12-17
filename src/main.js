@@ -71,12 +71,13 @@ function draw(focus = null, resetRails = []) {
   const railPositions = new Map([...app.querySelectorAll('.timeline-rail[id]')].map(rail => [rail.id, {
     context: rail.dataset.scrollContext, left: rail.scrollLeft
   }]));
-  const samePage = app.dataset?.renderedPage === state.pageId;
+  const samePage = app.dataset?.renderedPage === state.pageId && app.dataset?.customerView === String(state.customerView);
   if (samePage && state.session.scenario === 'unified') app.querySelectorAll('details[data-optional]').forEach(item => { state.session.optionalOpen[item.dataset.optional] = item.open; });
   const openDetails = samePage ? [...app.querySelectorAll('details[data-breakdown][open]')].map(item => item.dataset.breakdown) : [];
   render(app, state, applyLocalOverrides(base, effectiveOverrides), effectiveOverrides, meta);
   if (app.dataset) {
     app.dataset.renderedPage = state.pageId;
+    app.dataset.customerView = String(state.customerView);
     app.querySelectorAll('details[data-breakdown]').forEach(item => { item.open = openDetails.includes(item.dataset.breakdown); });
   }
   app.querySelectorAll('.timeline-rail[id]').forEach(rail => {
@@ -93,6 +94,12 @@ function draw(focus = null, resetRails = []) {
       if (selected) rail.scrollLeft += selected.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth - selected.offsetWidth) / 2;
     }
   });
+  if (!samePage) {
+    window.scrollTo(0, 0);
+    document.querySelector?.('.ava-front')?.scrollTo(0, 0);
+    const title = document.getElementById('page-title');
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+  }
   if (focus?.id) {
     const nextTarget = document.getElementById(focus.id);
     if (nextTarget) {
@@ -124,7 +131,7 @@ function collectEditedOverrides(base) {
   });
   return next;
 }
-const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5'];
+const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5','P12'];
 function nextJourney(page, fallback) { const row=official?.journey?.find(x=>/^page\d+$/.test(x.record_id) && x.page_id===page && x.enabled!==false); const from=v150Pages.indexOf(page), to=v150Pages.indexOf(row?.next_page); return from>=0 && to>from ? row.next_page : fallback; }
 
 function selectTargetYear() {
@@ -141,7 +148,7 @@ function nextPage() {
     document.querySelector('#customer-age')?.focus();
     return;
   }
-  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P5'}[state.pageId]; if (next) { if (state.pageId==='P3' || state.pageId==='P4') selectTargetYear(); goTo(state,nextJourney(state.pageId,next)); draw(); return; } }
+  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P5',P5:'P12'}[state.pageId]; if (next) { if (state.pageId==='P3' || state.pageId==='P4') selectTargetYear(); goTo(state,nextJourney(state.pageId,next)); draw(); return; } }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
   const next = flow.slice(current + 1).find(page => page.enabled !== false && (page.page_id !== 'CONCERNS' || state.session.scenario === 'unified') && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
@@ -234,7 +241,7 @@ app.addEventListener('input', event => {
   }
   const liveField = target.matches('[data-field], [data-assumption], [data-holding-field], [data-phase-annual], [data-market-principal]');
   const p3Editing = state.pageId === 'P3' && liveField;
-  const p5Editing = state.pageId === 'P5' && target.matches('[data-phase-annual]');
+  const p5Editing = ['P5','P7'].includes(state.pageId) && target.matches('[data-phase-annual]');
   const marketEditing = state.pageId === 'S2_MARKET' && target.matches('[data-market-principal]');
   if (p3Editing) {
     handleP3InputEvent({ state: state.session, session: state.session, target, querySelector: selector => document.querySelector(selector) });
@@ -340,7 +347,7 @@ app.addEventListener('click', event => {
   if (action === 'next') nextPage();
   if (action === 'back') goBack(state);
   if (action === 'select-year') { state.session.policyYear = Number(control.dataset.value); state.session.targetYearFallback = ''; }
-  if (action === 'v150-strategy' && ['P7','P5'].includes(state.pageId)) { const code=control.dataset.value; if (code==='none' || official?.strategies?.some(x=>x.strategy_code===code)) state.session.comparisonStrategy=code; }
+  if (action === 'v150-strategy' && ['P6','P12'].includes(state.pageId)) { const code=control.dataset.value; if (code==='none' || official?.strategies?.some(x=>x.strategy_code===code)) state.session.comparisonStrategy=code; }
   if (action === 'select-withdrawal-start') {
     selectPhaseWithdrawal(state.session, Number(control.dataset.phaseId || 1), control.dataset.strategyCode, official);
   }
