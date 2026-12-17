@@ -121,9 +121,8 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ LIFESTYLE:lifestylePage, GAP:gapPage, MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7 }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
   const step = ['LIFESTYLE', 'MINDSET', 'P1', 'P2', 'GAP', 'CONCERNS', 'P3', 'P4', 'P7', 'P6', 'P5'].indexOf(state.pageId);
   const displayId = state.session.scenario === 'unified' && step >= 0 ? `P${Number(journeyHeading?.page_number) || step + 1}` : page.page_id;
-  const comparisonBack = state.session.scenario === 'unified' && state.pageId === 'P7' && state.history.length > 0;
+  const cardBack = state.history.length > 0;
   app.innerHTML = `<div class="front-wrap" data-ava-mode="${state.mode}" data-journey-step="${state.session.scenario === 'unified' && step >= 0 ? step + 1 : ''}">
-    ${state.history.length && !comparisonBack ? '<div class="page-control-row"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
     <section class="ava-concept ava-main-card" aria-labelledby="page-title">
       <div class="flow-context">
         <div class="eyebrow">${esc(displayId)} · ${state.mode === 'edit' ? '編輯模式' : '對話進行中'}</div>
@@ -131,7 +130,7 @@ export function render(app, state, official, overrides = {}, meta = {}) {
         <p class="ava-support">${esc(subtitle)}</p>
       </div>
       <div class="flow-body">${body}</div>
-      ${comparisonBack ? '<div class="comparison-back"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
+      ${cardBack ? '<div class="card-back"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
     </section>
   </div>`;
   if (state.mode === 'edit') renderEditPanel(app, state, page, title, subtitle, official);
