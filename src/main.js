@@ -7,6 +7,7 @@ import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
 import { exchangeAdminLaunch, handleAdminTabKeydown, openJourneyRecord, updateJourneyNavigator, publishOfficial, readChangedAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
 import { APP_VERSION, BUILD_ID } from './build.js';
+import { installReleaseNotices } from './release-notices.js';
 import { currentPath, supportedYears } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
 import { MINDSETS, INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
@@ -591,6 +592,7 @@ async function startApplication() {
     return;
   }
   appStarted = true;
+  installReleaseNotices(APP_VERSION);
   restoreMarketRows();
   fetch(`${ENDPOINT}?action=market_history`).then(response => {
     if (!response.ok) throw new Error('Market history unavailable');
