@@ -5,7 +5,7 @@ import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, pha
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
-import { exchangeAdminLaunch, handleAdminTabKeydown, publishOfficial, readAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
+import { exchangeAdminLaunch, handleAdminTabKeydown, publishOfficial, readChangedAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
 import { APP_VERSION, BUILD_ID } from './build.js';
 import { currentPath, supportedYears } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
@@ -473,7 +473,7 @@ async function publishAdmin() {
   try {
     const status = document.querySelector('#admin-publish-status'); if (status) status.textContent = '驗證並發佈中…';
     const expectedRevision = official?.revision || official?.version?.revision || '';
-    await publishOfficial(adminAuthorization.adminSessionProof, readAdminPayload(app), expectedRevision);
+    await publishOfficial(adminAuthorization.adminSessionProof, readChangedAdminPayload(app), expectedRevision);
     const result = await loadOfficialData(); official = result.official; meta = result;
     renderAdmin(app, official, { message: 'Official 設定已發佈；User/local overrides 保持不變。' });
   } catch (error) {
