@@ -71,16 +71,16 @@ export async function publishOfficial(adminSessionProof, data, expectedRevision,
 }
 export const ADMIN_DOMAIN_META = Object.freeze({
   journey: { label: '旅程呈現', description: '頁面標題及往後的下一頁可設定，無效或倒退會用預設；頁面啟用與排序不改變流程。生活圖、對話、信心及顧慮卡可設定文字；生活圖、對話、信心及顧慮卡支援排序與停用。條件只支援「全部」或「選擇 指定鍵值」，只作用於對話及顧慮卡；圖片只接受內置四張生活圖。比較文字可改，固定按鈕及計算說明以程式為準。', sheet: '旅程呈現' },
-  flow: { label: '流程頁面', description: '設定 Saving P1–P7 的頁面順序、標題及可用狀態', sheet: 'Saving_Flow' },
-  page_content: { label: '頁面內容', description: '管理對話內容、按鈕動作及顯示狀態', sheet: 'Saving_Page_Content' },
-  routing: { label: '導向設定', description: '管理方法、原因與下一頁的導向關係', sheet: 'Saving_Routing' },
-  current_methods: { label: '現有方法', description: '管理前台使用的儲蓄方法及其說明', sheet: 'Saving_Current_Methods' },
-  withdrawal_strategies: { label: '提取策略', description: '管理提取年期、比例及受保護的官方回報表對應', sheet: 'Saving_Withdrawal_Strategies' },
-  customer_view: { label: '客戶展示', description: '管理客戶頁面的內容區塊及顯示順序', sheet: 'Saving_Customer_View' }
+  flow: { label: '流程頁面', description: '保留舊流程設定；現行銷售頁面請使用旅程呈現', sheet: '銷售流程' },
+  page_content: { label: '頁面內容', description: '管理對話內容、按鈕動作及顯示狀態', sheet: '頁面內容' },
+  routing: { label: '導向設定', description: '管理方法、原因與下一頁的導向關係', sheet: '流程路由' },
+  current_methods: { label: '現有方法', description: '管理前台使用的儲蓄方法及其說明', sheet: '現有理財方法' },
+  withdrawal_strategies: { label: '提取策略', description: '管理提取年期、比例及受保護的官方回報表對應', sheet: '領取安排' },
+  customer_view: { label: '客戶展示', description: '管理客戶頁面的內容區塊及顯示順序', sheet: '客戶總結' }
 });
 
 export const ADMIN_FIELD_DEFINITIONS = Object.freeze({
-  journey: [['record_id','識別碼','text',true],['page_number','頁數','number'],['page_id','頁面','text'],['subject','主題','text'],['content','對話','textarea'],['condition','顯示條件','text'],['image_ref','圖片 reference','text'],['sort_order','排序','number'],['next_page','下一頁','text'],['enabled','啟用','checkbox']],
+  journey: [['record_id','識別碼','text',true],['page_number','頁數','number'],['page_id','頁面','text'],['subject','主題','text'],['content','對話','textarea'],['condition','顯示條件','text'],['image_ref','內置圖片路徑','text'],['sort_order','排序','number'],['next_page','下一頁','text'],['enabled','啟用','checkbox']],
   flow: [
     ['page_id', '頁面編號', 'text', true], ['order', '顯示順序', 'number'], ['page_type', '頁面類型', 'select'],
     ['title', '頁面標題', 'text'], ['subtitle', '頁面副標題', 'textarea'], ['enabled', '啟用頁面', 'checkbox'], ['skippable', '允許略過', 'checkbox']
@@ -164,9 +164,12 @@ function renderRecord(domain, row, index, rows, activeIndex = 0) {
   return `<article class="admin-record" data-admin-row data-admin-domain="${domain}" data-admin-record-index="${index}" ${index === activeIndex ? '' : 'hidden'} data-row-json="${escapeHtml(JSON.stringify(row))}"><div class="admin-record-heading"><div><span class="eyebrow">${escapeHtml(identityKey(domain, row))}</span><h3>${escapeHtml(ADMIN_DOMAIN_META[domain].label)} ${index + 1}</h3></div><span class="admin-record-index">第 ${index + 1} 筆</span></div><div class="admin-field-grid">${definitions.map(definition => renderField(domain, row, index, definition, rows)).join('')}</div>${extra}</article>`;
 }
 
+function recordLabel(domain, row) {
+  return domain === 'journey' ? `P${String(row.page_number || '').padStart(2, '0')} · ${row.subject || row.record_id} · ${row.record_id}` : identityKey(domain, row);
+}
 function renderRecordSelector(domain, rows) {
   if (rows.length < 2) return '';
-  return `<div class="admin-record-tools"><label for="admin-record-select-${domain}"><span>選擇記錄</span><select class="ava-input" id="admin-record-select-${domain}" data-admin-record-select="${domain}">${rows.map((row, index) => `<option value="${index}">${escapeHtml(identityKey(domain, row))} · 第 ${index + 1} 筆</option>`).join('')}</select></label><span class="quiet-note">先選擇要編輯的官方記錄；其他記錄會暫時收起。</span></div>`;
+  return `<div class="admin-record-tools"><label for="admin-record-select-${domain}"><span>選擇記錄</span><select class="ava-input" id="admin-record-select-${domain}" data-admin-record-select="${domain}">${rows.map((row, index) => ({row,index})).sort((a,b) => domain === 'journey' ? Number(a.row.page_number)-Number(b.row.page_number) || Number(a.row.sort_order)-Number(b.row.sort_order) : a.index-b.index).map(({row,index}) => `<option value="${index}">${escapeHtml(recordLabel(domain, row))}</option>`).join('')}</select></label><span class="quiet-note">先選擇要編輯的官方記錄；其他記錄會暫時收起。</span></div>`;
 }
 
 function renderPanel(domain, rows, active) {
@@ -177,13 +180,13 @@ function renderPanel(domain, rows, active) {
 export function renderAdmin(app, official, state = {}) {
   if (state.error) { app.innerHTML = `<div class="ava-status ava-status--warning" role="alert"><strong>Saving Admin 未能啟動。</strong><p>${escapeHtml(state.error)}</p><p>沒有有效 Platform launch 或 App Grant 時，Official data 不會寫入。</p></div>`; return; }
   const values = valuesForDomain(official);
-  const active = ADMIN_DOMAINS.includes(state.activeDomain) ? state.activeDomain : 'flow';
+  const active = ADMIN_DOMAINS.includes(state.activeDomain) ? state.activeDomain : 'journey';
   app.__adminOriginal = clone(values);
   if (!values.journey.length) delete app.__adminOriginal.journey;
   app.__adminSelectedRecord = Object.fromEntries(ADMIN_DOMAINS.map(domain => [domain, 0]));
   app.dataset.adminActive = active;
   app.dataset.adminDirty = 'false';
-  app.innerHTML = `<div class="front-wrap admin-surface"><div class="front-topline"><span>AVA Studio · Saving Admin</span><span>Official Layer only</span></div><nav class="admin-tabs" aria-label="Saving 官方資料分區" role="tablist">${ADMIN_DOMAINS.map(domain => `<button id="admin-tab-${domain}" class="admin-tab ${domain === active ? 'is-active' : ''}" data-action="admin-tab" data-domain="${domain}" role="tab" aria-selected="${domain === active}" aria-controls="admin-panel-${domain}" tabindex="${domain === active ? '0' : '-1'}" type="button"><span>${escapeHtml(ADMIN_DOMAIN_META[domain].label)}</span><small>${values[domain].length} 筆</small></button>`).join('')}</nav><div class="admin-panels">${ADMIN_DOMAINS.map(domain => renderPanel(domain, values[domain], domain === active).replace(`data-admin-panel="${domain}"`, `id="admin-panel-${domain}" aria-labelledby="admin-tab-${domain}" data-admin-panel="${domain}"`)).join('')}</div><div class="actions admin-actions"><button class="ava-button ava-button--primary" data-action="publish-admin" type="button">驗證並儲存官方資料</button><button class="ava-button ava-button--secondary" data-action="admin-reset" type="button">放棄本頁修改</button><span class="quiet-note" id="admin-publish-status" role="status">${state.message ? escapeHtml(state.message) : '可切換分區；未確認的修改不會自動儲存。'}</span></div><details class="admin-system-info"><summary>市場歷史資料</summary><div class="actions"><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="status" type="button">更新狀態</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="diagnostics" type="button">連線診斷</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="refresh" type="button">更新上月資料</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="initialize" type="button">建立歷史資料</button></div><p id="market-admin-status" role="status">資料更新需先完成授權及安全驗證。</p></details><details class="admin-system-info"><summary>系統資訊</summary><div class="admin-system-grid"><p><strong>官方資料版本</strong><span>${escapeHtml(official?.version?.data_version || official?.data_version || '未提供')}</span></p><p><strong>Canonical Revision</strong><span>${escapeHtml(official?.revision || official?.version?.revision || '未提供')}</span></p><p><strong>同步狀態</strong><span>已完成只讀 Official Data 載入；Official Write 仍須通過完整授權及保存確認。</span></p><p><strong>安全說明</strong><span>Saving GAS 會再次驗證 AVA Admin session、App ID、欄位、revision 及 read-after-write；前端狀態不是授權。</span></p></div></details></div>`;
+  app.innerHTML = `<div class="front-wrap admin-surface"><div class="front-topline"><span>AVA Studio · Saving Admin</span><span>Official Layer only</span></div><nav class="admin-tabs" aria-label="Saving 官方資料分區" role="tablist">${ADMIN_DOMAINS.map(domain => `<button id="admin-tab-${domain}" class="admin-tab ${domain === active ? 'is-active' : ''}" data-action="admin-tab" data-domain="${domain}" role="tab" aria-selected="${domain === active}" aria-controls="admin-panel-${domain}" tabindex="${domain === active ? '0' : '-1'}" type="button"><span>${escapeHtml(ADMIN_DOMAIN_META[domain].label)}</span><small>${values[domain].length} 筆</small></button>`).join('')}</nav><div class="admin-panels">${ADMIN_DOMAINS.map(domain => renderPanel(domain, values[domain], domain === active).replace(`data-admin-panel="${domain}"`, `id="admin-panel-${domain}" aria-labelledby="admin-tab-${domain}" data-admin-panel="${domain}"`)).join('')}</div><div class="actions admin-actions"><button class="ava-button ava-button--primary" data-action="publish-admin" type="button">驗證並儲存官方資料</button><button class="ava-button ava-button--secondary" data-action="admin-reset" type="button">放棄本頁修改</button><span class="quiet-note" id="admin-publish-status" role="status">${state.message ? escapeHtml(state.message) : '可切換頁面及記錄，修改會保留至一次儲存。'}</span></div><details class="admin-system-info"><summary>市場歷史資料</summary><div class="actions"><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="status" type="button">更新狀態</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="diagnostics" type="button">連線診斷</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="refresh" type="button">更新上月資料</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="initialize" type="button">建立歷史資料</button></div><p id="market-admin-status" role="status">資料更新需先完成授權及安全驗證。</p></details><details class="admin-system-info"><summary>系統資訊</summary><div class="admin-system-grid"><p><strong>官方資料版本</strong><span>${escapeHtml(official?.version?.data_version || official?.data_version || '未提供')}</span></p><p><strong>Canonical Revision</strong><span>${escapeHtml(official?.revision || official?.version?.revision || '未提供')}</span></p><p><strong>同步狀態</strong><span>已完成只讀 Official Data 載入；Official Write 仍須通過完整授權及保存確認。</span></p><p><strong>安全說明</strong><span>Saving GAS 會再次驗證 AVA Admin session、App ID、欄位、revision 及 read-after-write；前端狀態不是授權。</span></p></div></details></div>`;
 }
 
 function readField(field) {
@@ -215,12 +218,9 @@ function adminIsDirty(app) {
 
 export function switchAdminTab(app, domain) {
   if (!ADMIN_DOMAINS.includes(domain) || app.dataset.adminActive === domain) return true;
-  if (adminIsDirty(app) && !globalThis.window?.confirm?.('目前分區有未儲存修改。確定放棄這些修改並切換？')) return false;
-  if (adminIsDirty(app)) resetAdminTab(app);
   app.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = panel.dataset.adminPanel !== domain; });
   app.querySelectorAll('[data-action="admin-tab"]').forEach(tab => { const active = tab.dataset.domain === domain; tab.classList.toggle('is-active', active); tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
   app.dataset.adminActive = domain;
-  app.dataset.adminDirty = 'false';
   syncAdminRecordVisibility(app, domain);
   const panel = app.querySelector(`[data-admin-panel="${domain}"]`);
   const activeTab = app.querySelector(`[data-action="admin-tab"][data-domain="${domain}"]`);
@@ -236,11 +236,8 @@ export function switchAdminRecord(app, domain, index) {
   const nextIndex = Number(index);
   if (!Number.isInteger(nextIndex) || nextIndex < 0 || nextIndex >= records.length) return false;
   if (Number(app.__adminSelectedRecord?.[domain] || 0) === nextIndex) return true;
-  if (adminIsDirty(app) && !globalThis.window?.confirm?.('目前記錄有未儲存修改。確定放棄這些修改並切換？')) return false;
-  if (adminIsDirty(app)) resetAdminTab(app);
   app.__adminSelectedRecord[domain] = nextIndex;
   syncAdminRecordVisibility(app, domain);
-  app.dataset.adminDirty = 'false';
   const record = records[nextIndex];
   record?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
   return true;
@@ -289,3 +286,11 @@ export function resetAdminTab(app) {
 }
 
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char])); }
+
+// Publish only changed domains while retaining edits across page and record switches.
+export function readChangedAdminPayload(app) {
+  const current = readAdminPayload(app), original = app.__adminOriginal || {};
+  const changed = Object.fromEntries(Object.entries(current).filter(([domain, rows]) => JSON.stringify(rows) !== JSON.stringify(original[domain])));
+  if (!Object.keys(changed).length) throw new Error('未有需要儲存的修改。');
+  return changed;
+}
