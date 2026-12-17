@@ -315,3 +315,6 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
   .front-wrap[data-journey-step="6"] .guided-card{padding:10px;font-size:clamp(14px,1.9dvh,18px);line-height:1.35}
   .front-wrap[data-journey-step="6"] .guided-card p{margin:6px 0 0}
 }
+
+.admin-journey-nav{margin-bottom:16px;display:grid;gap:12px}
+.admin-journey-nav h2,.admin-journey-nav p{margin:0}

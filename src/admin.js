@@ -177,6 +177,52 @@ function renderPanel(domain, rows, active) {
   return `<section class="ava-card admin-domain" data-admin-panel="${domain}" role="tabpanel" tabindex="-1" ${active ? '' : 'hidden'}><div class="admin-domain-heading"><div><span class="eyebrow">${escapeHtml(meta.sheet)}</span><h2>${escapeHtml(meta.label)}</h2><p class="quiet-note">${escapeHtml(meta.description)}</p></div><span class="admin-count">${rows.length} 筆</span></div>${rows.length ? `${renderRecordSelector(domain, rows)}${rows.map((row, index) => renderRecord(domain, row, index, rows)).join('')}` : '<p class="quiet-note">目前沒有可管理的官方資料。</p>'}</section>`;
 }
 
+// Customer-facing pages share records across the journey and page-content sheets.
+export const JOURNEY_EDITOR_PAGES = Object.freeze([
+  ['LIFESTYLE','理想生活'], ['MINDSET','情感想像'], ['P1','現有方法'],
+  ['P2','現有方法與期望'], ['GAP','期望'], ['CONCERNS','現有方法的效果'],
+  ['P3','目標年齡效果'], ['P4','資金安排'], ['P7','結合效果'],
+  ['P6','累積時間軸'], ['P5','多期儲蓄']
+]);
+
+export function journeyEditorRecords(values, pageId) {
+  const result = [];
+  for (const domain of ['journey','page_content']) {
+    (values[domain] || []).forEach((row, index) => {
+      if (row.page_id !== pageId) return;
+      if (domain === 'page_content' && !/^(unified-|v142-goal-|v142-p06-age$|gap-target$|v142-outcome-)/.test(row.content_id || '')) return;
+      result.push({domain, index, label: row.subject || row.headline || row.record_id || row.content_id});
+    });
+  }
+  return result;
+}
+
+function renderJourneyNavigator() {
+  const pages = JOURNEY_EDITOR_PAGES.map(([id, title], index) =>
+    `<option value="${id}">P${String(index + 1).padStart(2,'0')} · ${escapeHtml(title)}</option>`).join('');
+  return `<section class="ava-card admin-journey-nav"><h2>按客戶銷售頁編輯</h2><div class="admin-field-grid"><label class="admin-field"><span>銷售頁</span><select class="ava-input" data-admin-journey-page>${pages}</select></label><label class="admin-field"><span>頁面相關記錄</span><select class="ava-input" data-admin-journey-record></select></label></div><p class="quiet-note">切換頁面會保留修改。可在底部一次儲存所有已修改分區。</p></section>`;
+}
+
+export function updateJourneyNavigator(app, pageId, selected = '') {
+  const page = app.querySelector('[data-admin-journey-page]');
+  const select = app.querySelector('[data-admin-journey-record]');
+  if (!page || !select) return;
+  page.value = pageId;
+  const records = journeyEditorRecords(app.__adminOriginal || {}, pageId);
+  select.innerHTML = records.map(({domain,index,label}) =>
+    `<option value="${domain}:${index}">${escapeHtml(label || '')}</option>`).join('');
+  select.disabled = !records.length;
+  if (selected && records.some(r => `${r.domain}:${r.index}` === selected)) select.value = selected;
+}
+
+export function openJourneyRecord(app) {
+  const value = app.querySelector('[data-admin-journey-record]')?.value || '';
+  const [domain, rawIndex] = value.split(':');
+  if (!ADMIN_DOMAINS.includes(domain) || rawIndex === undefined) return;
+  switchAdminTab(app, domain, { scroll: false });
+  switchAdminRecord(app, domain, Number(rawIndex), { scroll: false });
+}
+
 export function renderAdmin(app, official, state = {}) {
   if (state.error) { app.innerHTML = `<div class="ava-status ava-status--warning" role="alert"><strong>Saving Admin 未能啟動。</strong><p>${escapeHtml(state.error)}</p><p>沒有有效 Platform launch 或 App Grant 時，Official data 不會寫入。</p></div>`; return; }
   const values = valuesForDomain(official);
@@ -186,7 +232,8 @@ export function renderAdmin(app, official, state = {}) {
   app.__adminSelectedRecord = Object.fromEntries(ADMIN_DOMAINS.map(domain => [domain, 0]));
   app.dataset.adminActive = active;
   app.dataset.adminDirty = 'false';
-  app.innerHTML = `<div class="front-wrap admin-surface"><div class="front-topline"><span>AVA Studio · Saving Admin</span><span>Official Layer only</span></div><nav class="admin-tabs" aria-label="Saving 官方資料分區" role="tablist">${ADMIN_DOMAINS.map(domain => `<button id="admin-tab-${domain}" class="admin-tab ${domain === active ? 'is-active' : ''}" data-action="admin-tab" data-domain="${domain}" role="tab" aria-selected="${domain === active}" aria-controls="admin-panel-${domain}" tabindex="${domain === active ? '0' : '-1'}" type="button"><span>${escapeHtml(ADMIN_DOMAIN_META[domain].label)}</span><small>${values[domain].length} 筆</small></button>`).join('')}</nav><div class="admin-panels">${ADMIN_DOMAINS.map(domain => renderPanel(domain, values[domain], domain === active).replace(`data-admin-panel="${domain}"`, `id="admin-panel-${domain}" aria-labelledby="admin-tab-${domain}" data-admin-panel="${domain}"`)).join('')}</div><div class="actions admin-actions"><button class="ava-button ava-button--primary" data-action="publish-admin" type="button">驗證並儲存官方資料</button><button class="ava-button ava-button--secondary" data-action="admin-reset" type="button">放棄本頁修改</button><span class="quiet-note" id="admin-publish-status" role="status">${state.message ? escapeHtml(state.message) : '可切換頁面及記錄，修改會保留至一次儲存。'}</span></div><details class="admin-system-info"><summary>市場歷史資料</summary><div class="actions"><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="status" type="button">更新狀態</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="diagnostics" type="button">連線診斷</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="refresh" type="button">更新上月資料</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="initialize" type="button">建立歷史資料</button></div><p id="market-admin-status" role="status">資料更新需先完成授權及安全驗證。</p></details><details class="admin-system-info"><summary>系統資訊</summary><div class="admin-system-grid"><p><strong>官方資料版本</strong><span>${escapeHtml(official?.version?.data_version || official?.data_version || '未提供')}</span></p><p><strong>Canonical Revision</strong><span>${escapeHtml(official?.revision || official?.version?.revision || '未提供')}</span></p><p><strong>同步狀態</strong><span>已完成只讀 Official Data 載入；Official Write 仍須通過完整授權及保存確認。</span></p><p><strong>安全說明</strong><span>Saving GAS 會再次驗證 AVA Admin session、App ID、欄位、revision 及 read-after-write；前端狀態不是授權。</span></p></div></details></div>`;
+  app.innerHTML = `<div class="front-wrap admin-surface"><div class="front-topline"><span>AVA Studio · Saving Admin</span><span>Official Layer only</span></div>${renderJourneyNavigator(values)}<nav class="admin-tabs" aria-label="Saving 官方資料分區" role="tablist">${ADMIN_DOMAINS.map(domain => `<button id="admin-tab-${domain}" class="admin-tab ${domain === active ? 'is-active' : ''}" data-action="admin-tab" data-domain="${domain}" role="tab" aria-selected="${domain === active}" aria-controls="admin-panel-${domain}" tabindex="${domain === active ? '0' : '-1'}" type="button"><span>${escapeHtml(ADMIN_DOMAIN_META[domain].label)}</span><small>${values[domain].length} 筆</small></button>`).join('')}</nav><div class="admin-panels">${ADMIN_DOMAINS.map(domain => renderPanel(domain, values[domain], domain === active).replace(`data-admin-panel="${domain}"`, `id="admin-panel-${domain}" aria-labelledby="admin-tab-${domain}" data-admin-panel="${domain}"`)).join('')}</div><div class="actions admin-actions"><button class="ava-button ava-button--primary" data-action="publish-admin" type="button">驗證並儲存官方資料</button><button class="ava-button ava-button--secondary" data-action="admin-reset" type="button">放棄本頁修改</button><span class="quiet-note" id="admin-publish-status" role="status">${state.message ? escapeHtml(state.message) : '可切換頁面及記錄，修改會保留至一次儲存。'}</span></div><details class="admin-system-info"><summary>市場歷史資料</summary><div class="actions"><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="status" type="button">更新狀態</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="diagnostics" type="button">連線診斷</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="refresh" type="button">更新上月資料</button><button class="ava-button ava-button--secondary" data-action="market-admin" data-mode="initialize" type="button">建立歷史資料</button></div><p id="market-admin-status" role="status">資料更新需先完成授權及安全驗證。</p></details><details class="admin-system-info"><summary>系統資訊</summary><div class="admin-system-grid"><p><strong>官方資料版本</strong><span>${escapeHtml(official?.version?.data_version || official?.data_version || '未提供')}</span></p><p><strong>Canonical Revision</strong><span>${escapeHtml(official?.revision || official?.version?.revision || '未提供')}</span></p><p><strong>同步狀態</strong><span>已完成只讀 Official Data 載入；Official Write 仍須通過完整授權及保存確認。</span></p><p><strong>安全說明</strong><span>Saving GAS 會再次驗證 AVA Admin session、App ID、欄位、revision 及 read-after-write；前端狀態不是授權。</span></p></div></details></div>`;
+  updateJourneyNavigator(app, JOURNEY_EDITOR_PAGES[0][0]);
 }
 
 function readField(field) {
@@ -216,7 +263,7 @@ function adminIsDirty(app) {
   try { return JSON.stringify(readAdminPayload(app)) !== JSON.stringify(app.__adminOriginal || {}); } catch (_) { return false; }
 }
 
-export function switchAdminTab(app, domain) {
+export function switchAdminTab(app, domain, { scroll = true } = {}) {
   if (!ADMIN_DOMAINS.includes(domain) || app.dataset.adminActive === domain) return true;
   app.querySelectorAll('[data-admin-panel]').forEach(panel => { panel.hidden = panel.dataset.adminPanel !== domain; });
   app.querySelectorAll('[data-action="admin-tab"]').forEach(tab => { const active = tab.dataset.domain === domain; tab.classList.toggle('is-active', active); tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
@@ -224,12 +271,12 @@ export function switchAdminTab(app, domain) {
   syncAdminRecordVisibility(app, domain);
   const panel = app.querySelector(`[data-admin-panel="${domain}"]`);
   const activeTab = app.querySelector(`[data-action="admin-tab"][data-domain="${domain}"]`);
-  panel?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
-  activeTab?.focus?.({ preventScroll: true });
+  if (scroll) panel?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+  if (scroll) activeTab?.focus?.({ preventScroll: true });
   return true;
 }
 
-export function switchAdminRecord(app, domain, index) {
+export function switchAdminRecord(app, domain, index, { scroll = true } = {}) {
   if (app.dataset.adminActive !== domain) return false;
   const panel = app.querySelector(`[data-admin-panel="${domain}"]`);
   const records = [...(panel?.querySelectorAll('[data-admin-row]') || [])];
@@ -239,7 +286,7 @@ export function switchAdminRecord(app, domain, index) {
   app.__adminSelectedRecord[domain] = nextIndex;
   syncAdminRecordVisibility(app, domain);
   const record = records[nextIndex];
-  record?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+  if (scroll) record?.scrollIntoView?.({ block: 'start', behavior: 'auto' });
   return true;
 }
 

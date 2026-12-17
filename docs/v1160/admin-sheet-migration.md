@@ -19,4 +19,10 @@
 | Saving_System | 系統設定 |
 | Saving_Market_Monthly | 每月市場數據 |
 
-旅程呈現、自動滾存及各年領取分頁名稱保持不變。此 PR 不會自動修改正式 Sheet 或部署 GAS。
+旅程呈現、自動滾存及各年領取分頁名稱保持不變。## 本次執行紀錄
+
+2026-12-17 已備份正式試算表及 GAS 主程式，將原 Web App 部署由 V29 更新至 V30，保留原 URL、執行身分及存取設定。已在編輯器執行 renameSavingSheetsToChinese，八個分頁原地改名，sheet ID 保持不變。
+
+改名後 content、bootstrap、returns、market_history 讀取成功，市場資料 960 筆。無 Admin proof 的正式寫入請求已被拒絕。AVA Studio 登入顯示「登入失敗。請檢查 Password 或 GAS 設定。」因此尚未完成已授權的正式寫入與讀回。需要 Owner 成功登入後，使用可還原的旅程文字修改驗證並還原。
+
+App 及 Admin 前端仍在 Draft PR，未合併或部署。

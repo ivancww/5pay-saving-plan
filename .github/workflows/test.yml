@@ -33,6 +33,7 @@ jobs:
           node --test tests/v1132_review.test.mjs
           node --test tests/v1140_experience.test.mjs
           node --test tests/v1142_journey.test.mjs tests/v1142_partial.test.mjs tests/journey_sync.test.mjs tests/saving-v116-journey.test.mjs
+          node --test tests/admin-journey-navigation.test.mjs
           node --test tests/mandatory_update.test.mjs
           node --test tests/market_cloud.test.mjs
           node --test tests/market_rollover.test.mjs
@@ -59,6 +60,9 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: Unified customer flow browser regression
         run: python3 tests/unified_flow_browser.test.py
+
+      - name: Admin journey editor browser regression
+        run: python3 tests/admin_journey_browser.test.py
 
       - name: Live GAS and offline browser integration
         run: python3 tests/v1133_live_browser.test.py

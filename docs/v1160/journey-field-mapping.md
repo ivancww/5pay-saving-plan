@@ -13,6 +13,7 @@ changed rows from Saving_Page_Content, for review and recovery.
 | P07 | existing v142-outcome-fixed-note and v142-outcome-market-note; bank and Saving calculations remain official |
 | P08 | targetAge minus currentAge selects the official policy year. Missing years use the nearest available year with a notice and no interpolation. |
 
-Existing Platform Admin authorization, write/read-back and User Edit contracts remain in place.
-GAS code and deployment are unchanged. The current service reads these sheets with the
-existing schema. Owner should verify the published Admin write/read-back on the device.
+The Admin page navigator follows the unified customer page order and opens the
+corresponding journey or page-content editor. Drafts remain in the existing
+editors across navigation, and only changed domains are published together.
+Fixed controls, calculation rules and embedded images remain code-owned.

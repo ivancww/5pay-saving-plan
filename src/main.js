@@ -5,7 +5,7 @@ import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, pha
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
-import { exchangeAdminLaunch, handleAdminTabKeydown, publishOfficial, readChangedAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
+import { exchangeAdminLaunch, handleAdminTabKeydown, openJourneyRecord, updateJourneyNavigator, publishOfficial, readChangedAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
 import { APP_VERSION, BUILD_ID } from './build.js';
 import { currentPath, supportedYears } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
@@ -416,6 +416,15 @@ app.addEventListener('change', event => {
   if (event.target.matches('[data-market-start]')) state.session.marketStartYear = event.target.value;
   if (event.target.matches('[data-market-end]')) state.session.marketEndYear = event.target.value;
   if (event.target.matches('[data-market-start], [data-market-end]') && (state.pageId === 'S2_MARKET' || (state.pageId === 'P3' && state.session.scenario === 'unified'))) { state.session.marketChartView = 'period'; draw(); }
+  if (entryMode === ENTRY_MODES.admin && event.target.matches('[data-admin-journey-page]')) {
+    updateJourneyNavigator(app, event.target.value);
+    openJourneyRecord(app);
+    return;
+  }
+  if (entryMode === ENTRY_MODES.admin && event.target.matches('[data-admin-journey-record]')) {
+    openJourneyRecord(app);
+    return;
+  }
   if (entryMode === ENTRY_MODES.admin && event.target.matches('[data-admin-record-select]')) {
     switchAdminRecord(app, event.target.dataset.adminRecordSelect, event.target.value);
   }
