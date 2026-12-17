@@ -302,8 +302,7 @@ function updateLastUpdated_() {
 
 // Publicly readable observations only. This endpoint never writes to the Sheet.
 function readMarketHistory_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Saving_Market_Monthly');
-  if (!sheet) return { rows: [] };
+  const sheet = sheet_('Saving_Market_Monthly');
   const values = sheet.getDataRange().getValues();
   if (!values.length) return { rows: [] };
   const headers = values.shift().map(String);
