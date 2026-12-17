@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createState, activateSavingPhase } from '../src/state.js';
-import { render } from '../src/views.js';
+import { render, savingComparisonPosterOutcome } from '../src/views.js';
 import { JOURNEY_EDITOR_PAGES } from '../src/admin.js';
 
 const official = {
@@ -62,4 +62,29 @@ test('resource disclosure and navigation stay within the approved sequence',()=>
   assert.deepEqual(JOURNEY_EDITOR_PAGES.slice(-4).map(x=>x[0]),['P7','P6','P5','P12']);
   const csv=readFileSync('docs/v1170/journey.csv','utf8');
   assert.match(csv,/page12,12,P12/);
+});
+test('customer summary reflects the selected comparison and observation year',()=>{
+  const state=make();
+  activateSavingPhase(state.session); activateSavingPhase(state.session);
+  state.session.comparisonStrategy='withdraw7_from8';
+  state.customerView=true;
+  const app={innerHTML:''};render(app,state,official);
+  assert.match(app.innerHTML,/第 20 年/);
+  assert.match(app.innerHTML,/第 8 年開始領取/);
+  assert.match(app.innerHTML,/每年可領取/);
+  assert.match(app.innerHTML,/HK\$ 10,500/);
+  assert.doesNotMatch(app.innerHTML,/各期目前選擇合計/);
+  state.session.comparisonStrategy='none';render(app,state,official);
+  assert.match(app.innerHTML,/自動滾存/);
+  assert.doesNotMatch(app.innerHTML,/第 8 年開始領取/);
+});
+
+test('shared image outcome matches the selected comparison',()=>{
+  const state=make();
+  activateSavingPhase(state.session); activateSavingPhase(state.session);
+  state.session.comparisonStrategy='withdraw7_from8';
+  const html=savingComparisonPosterOutcome(state,official);
+  assert.match(html,/每年可領取/);
+  assert.match(html,/HK\$ 10,500/);
+  assert.match(html,/銀行＋Saving Plan/);
 });
