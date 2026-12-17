@@ -210,3 +210,13 @@ export function targetAgeInvalid(session = {}) {
   const current = session.currentAge == null || session.currentAge === '' ? null : Number(session.currentAge);
   return !Number.isInteger(target) || target < 0 || target > 120 || (Number.isInteger(current) && target < current);
 }
+
+export function resolveTargetYear(years, currentAge, targetAge) {
+  const desired = Number(targetAge) - Number(currentAge);
+  const valid = currentAge != null && currentAge !== '' && targetAge != null && targetAge !== '' &&
+    Number.isInteger(desired) && desired > 0;
+  if (!years.length) return { year: null, message: '暫無可用的官方年份。' };
+  if (valid && years.includes(desired)) return { year: desired, message: '' };
+  const year = valid ? [...years].sort((a,b) => Math.abs(a-desired)-Math.abs(b-desired) || a-b)[0] : years[0];
+  return { year, message: valid ? '官方資料沒有目標年齡對應年份，顯示最接近的可用年份，沒有插值。' : '未輸入有效目標年齡，顯示首個可用年份。' };
+}

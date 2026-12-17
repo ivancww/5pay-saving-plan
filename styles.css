@@ -262,3 +262,56 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 
 .v150-target-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .v150-target-bars .outcome-card { min-width: 0; overflow-wrap: anywhere; }
+
+/* The collapsed header follows the Critical Illness navigation pattern. */
+.header-dock{position:sticky;top:0;z-index:20;background:var(--surface)}
+.header-dock .app-header{position:relative;top:auto;z-index:auto}
+.header-dock .app-header[hidden]{display:none}
+.header-expand{display:block;width:100%;min-height:28px;padding:env(safe-area-inset-top) 0 0;border:0;border-radius:0;background:var(--surface);color:var(--text);font-size:18px;line-height:28px;box-shadow:none}
+.header-expand[aria-expanded="true"]{min-height:28px}
+.journey-guide{margin:6px 0;padding:14px 18px;border-left:4px solid #2563eb;border-radius:10px;background:#eaf2ff;color:#174da8;font-size:clamp(18px,2.3vw,24px);font-weight:700;line-height:1.45}
+.concern-grid .guided-card{padding:16px}
+.unified-optional{margin-top:10px}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px){
+  .ava-shell:has(.front-wrap[data-journey-step="1"],.front-wrap[data-journey-step="2"],.front-wrap[data-journey-step="3"],.front-wrap[data-journey-step="4"],.front-wrap[data-journey-step="5"],.front-wrap[data-journey-step="6"]){height:100dvh;display:flex;flex-direction:column}
+  .ava-shell:has(.front-wrap[data-journey-step="1"],.front-wrap[data-journey-step="2"],.front-wrap[data-journey-step="3"],.front-wrap[data-journey-step="4"],.front-wrap[data-journey-step="5"],.front-wrap[data-journey-step="6"]) .ava-front{flex:1;min-height:0;width:100%;padding:clamp(8px,1.6dvh,18px) max(20px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));overflow-y:auto}
+  .front-wrap[data-journey-step="1"],.front-wrap[data-journey-step="2"],.front-wrap[data-journey-step="3"],.front-wrap[data-journey-step="4"],.front-wrap[data-journey-step="5"],.front-wrap[data-journey-step="6"]{height:100%;display:flex;flex-direction:column;gap:8px}
+  .front-wrap[data-journey-step="1"] .ava-main-card,.front-wrap[data-journey-step="2"] .ava-main-card,.front-wrap[data-journey-step="3"] .ava-main-card,.front-wrap[data-journey-step="4"] .ava-main-card,.front-wrap[data-journey-step="5"] .ava-main-card,.front-wrap[data-journey-step="6"] .ava-main-card{flex:1;min-height:min-content;display:flex;flex-direction:column;padding:clamp(14px,2.2dvh,26px);gap:clamp(8px,1.4dvh,16px)}
+  .front-wrap[data-journey-step="1"] .flow-body,.front-wrap[data-journey-step="2"] .flow-body,.front-wrap[data-journey-step="3"] .flow-body,.front-wrap[data-journey-step="4"] .flow-body,.front-wrap[data-journey-step="5"] .flow-body,.front-wrap[data-journey-step="6"] .flow-body{flex:1;display:flex;flex-direction:column;gap:clamp(8px,1.4dvh,16px)}
+  .front-wrap[data-journey-step="1"] .flow-body .lifestyle-grid,.front-wrap[data-journey-step="2"] .flow-body .context-grid{flex:1;grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(8px,1.5dvh,16px)}
+  .front-wrap[data-journey-step="1"] .lifestyle-card img,.front-wrap[data-journey-step="2"] .context-card img{height:clamp(80px,21dvh,230px);aspect-ratio:auto;object-fit:cover}
+  .front-wrap[data-journey-step="1"] .lifestyle-card span,.front-wrap[data-journey-step="2"] .context-card div{padding:clamp(8px,1.3dvh,14px)}
+  .front-wrap[data-journey-step="1"] .actions,.front-wrap[data-journey-step="2"] .actions,.front-wrap[data-journey-step="3"] .actions,.front-wrap[data-journey-step="4"] .actions,.front-wrap[data-journey-step="5"] .actions,.front-wrap[data-journey-step="6"] .actions{margin-top:auto;padding-top:4px}
+  .front-wrap[data-journey-step="5"] .gap-inputs,.front-wrap[data-journey-step="5"] .future-fields{margin-bottom:0}
+  .front-wrap[data-journey-step="6"] .concern-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .front-wrap[data-journey-step="5"] .journey-guide,.front-wrap[data-journey-step="6"] .journey-guide{padding:clamp(10px,1.8dvh,18px)}
+}
+/* Keep both halves of the approved images visible in every presentation. */
+.lifestyle-card img.lifestyle-split-image,.context-card img.lifestyle-split-image,.bridge-images img.lifestyle-split-image,.summary-lifestyles img.lifestyle-split-image{object-fit:contain;background:#edf5f8}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px){
+  .front-wrap[data-journey-step="2"] .context-grid{grid-template-rows:none;grid-auto-rows:minmax(0,auto);align-content:center}
+  .front-wrap[data-journey-step="2"] .context-card{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center}
+  .front-wrap[data-journey-step="2"] .context-card img{height:clamp(72px,14dvh,150px)}
+  .front-wrap[data-journey-step="2"] .context-card div{padding:clamp(8px,1.2dvh,14px)}
+  .front-wrap[data-journey-step="2"] .context-card p{margin:6px 0 0;line-height:1.35;font-size:clamp(14px,1.9dvh,18px)}
+  .front-wrap:is([data-journey-step="1"],[data-journey-step="2"],[data-journey-step="3"],[data-journey-step="4"],[data-journey-step="5"],[data-journey-step="6"]) .flow-context .ava-support:empty{display:none}
+  .front-wrap:is([data-journey-step="1"],[data-journey-step="2"],[data-journey-step="3"],[data-journey-step="4"],[data-journey-step="5"],[data-journey-step="6"]) .flow-context .ava-page-title{margin:4px 0;font-size:clamp(24px,3.6dvh,40px)}
+  .front-wrap:is([data-journey-step="1"],[data-journey-step="2"],[data-journey-step="3"],[data-journey-step="4"],[data-journey-step="5"],[data-journey-step="6"]) .flow-context .ava-support{margin:4px 0}
+}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px){
+  .front-wrap[data-journey-step="4"] .journey-bridge{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,2fr);align-items:center;gap:10px;padding:12px}
+  .front-wrap[data-journey-step="4"] .bridge-arrow{margin:0;transform:rotate(-90deg)}
+  .front-wrap[data-journey-step="4"] .bridge-images img{height:clamp(64px,12dvh,140px);aspect-ratio:auto}
+  .front-wrap[data-journey-step="4"] .bridge-images figcaption{padding:6px}
+  .front-wrap[data-journey-step="4"] .conversation-grid{gap:8px}
+  .front-wrap[data-journey-step="4"] .conversation-grid button{min-height:44px;padding:10px 14px}
+}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px){
+  .front-wrap[data-journey-step="4"] .bridge-images{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .front-wrap[data-journey-step="4"] .bridge-images figcaption{font-size:clamp(12px,1.7dvh,16px)}
+}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px){
+  .front-wrap[data-journey-step="6"] .concern-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .front-wrap[data-journey-step="6"] .guided-card{padding:10px;font-size:clamp(14px,1.9dvh,18px);line-height:1.35}
+  .front-wrap[data-journey-step="6"] .guided-card p{margin:6px 0 0}
+}

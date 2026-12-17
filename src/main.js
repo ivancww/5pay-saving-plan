@@ -1,5 +1,5 @@
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
-import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
+import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, resolveTargetYear, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
 import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, phaseComparison, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
@@ -41,7 +41,14 @@ if (avaReturnLink) {
   if (!contextHref) avaReturnLink.title = '未提供 AVA 返回內容；返回 Saving 首頁';
 }
 const headerExpand = document.querySelector('#header-expand');
-headerExpand?.addEventListener('click', () => { const header = headerExpand.closest('.app-header'); const collapsed = header.classList.toggle('is-collapsed'); headerExpand.setAttribute('aria-expanded', String(!collapsed)); headerExpand.setAttribute('aria-label', collapsed ? '展開頂欄' : '收起頂欄'); });
+headerExpand?.addEventListener('click', () => {
+  const header = document.getElementById('app-header');
+  const expanded = headerExpand.getAttribute('aria-expanded') !== 'true';
+  header.hidden = !expanded;
+  headerExpand.setAttribute('aria-expanded', String(expanded));
+  headerExpand.setAttribute('aria-label', expanded ? '收起頂欄' : '展開頂欄');
+  headerExpand.textContent = expanded ? '⌃' : '⌄';
+});
 const editToggle = document.querySelector('#edit-toggle');
 if (entryMode === ENTRY_MODES.frontend) {
   if (editToggle) editToggle.hidden = true;
@@ -79,7 +86,12 @@ function draw(focus = null, resetRails = []) {
       // deliberate dependent-year reset visible, without scrolling normal selections.
       const selected = rail.querySelector('[aria-selected="true"]');
       if (selected) rail.scrollLeft = selected.offsetLeft - rail.firstElementChild.offsetLeft;
-    } else if (previous && previous.context === rail.dataset.scrollContext) rail.scrollLeft = previous.left;
+    } else if (samePage && previous && previous.context === rail.dataset.scrollContext) {
+      rail.scrollLeft = previous.left;
+    } else {
+      const selected = rail.querySelector('[aria-selected="true"]');
+      if (selected) rail.scrollLeft += selected.getBoundingClientRect().left - rail.getBoundingClientRect().left - (rail.clientWidth - selected.offsetWidth) / 2;
+    }
   });
   if (focus?.id) {
     const nextTarget = document.getElementById(focus.id);
@@ -114,11 +126,11 @@ function collectEditedOverrides(base) {
 }
 const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5'];
 function nextJourney(page, fallback) { const row=official?.journey?.find(x=>/^page\d+$/.test(x.record_id) && x.page_id===page && x.enabled!==false); const from=v150Pages.indexOf(page), to=v150Pages.indexOf(row?.next_page); return from>=0 && to>from ? row.next_page : fallback; }
+
 function selectTargetYear() {
-  const years=supportedYears(official,'none'); const desired=Number(state.session.targetAge)-Number(state.session.currentAge);
-  const valid=state.session.targetAge != null && state.session.targetAge !== '' && Number.isInteger(desired) && desired > 0;
-  state.session.policyYear=valid && years.includes(desired) ? desired : years[0];
-  state.session.targetYearFallback=valid && years.includes(desired) ? '' : valid ? '官方資料沒有目標年齡對應年份，顯示首個可用年份，不作插值。' : '未輸入有效目標年齡，顯示首個可用年份。';
+  const result = resolveTargetYear(supportedYears(official,'none'), state.session.currentAge, state.session.targetAge);
+  state.session.policyYear = result.year;
+  state.session.targetYearFallback = result.message;
 }
 function nextPage() {
   if (state.pageId === 'P3' && targetAgeInvalid(state.session)) { state.session.targetAgeError = true; draw(); return; }
@@ -227,7 +239,7 @@ app.addEventListener('input', event => {
   if (p3Editing) {
     handleP3InputEvent({ state: state.session, session: state.session, target, querySelector: selector => document.querySelector(selector) });
     if (target.matches('[data-market-principal]')) { state.session.marketPrincipal = readInputValue(target); updateMarketSimulatorLive(); }
-    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = targetAgeOutcome(state.session, official || {}, previewOverrides || overrides, {showAll: true});
+    const outcome = app.querySelector('[data-target-age-outcome]'); if (outcome) outcome.innerHTML = targetAgeOutcome(state.session, official || {}, previewOverrides || overrides, {compact: true});
     return;
   }
   if (target.matches('[data-money-input]')) formatMoneyInputElement(target);

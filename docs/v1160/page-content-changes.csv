@@ -1,0 +1,7 @@
+content_id,page_id,content_type,order,headline,subtext,action_key,enabled
+gap-target,GAP,guidance,1,期望每月被動收入,,target,TRUE
+v142-goal-age,GAP,text,1,希望實現嘅年齡,,,TRUE
+v142-goal-capital,GAP,text,2,期望未來的財富,,,TRUE
+v142-outcome-fixed-note,P3,text,5,定期到期後，續期息率、年期及不同銀行的條件都可能改變。會否繼續存放，亦要視乎當時情況。,,,TRUE
+v142-outcome-market-note,P3,text,7,市場走勢難以預計，因此未來需要用錢時，資產價值亦無法預先確定。,,,TRUE
+v142-p06-age,GAP,text,9,目前年齡,,,TRUE
