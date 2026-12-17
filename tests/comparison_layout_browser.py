@@ -33,7 +33,7 @@ try:
               render(document.querySelector('#app'),state,official);
             }""")
             assert page.locator('.unified-comparison .strategy-grid button').count() == 5
-            assert page.locator('.ava-main-card .comparison-back [data-action=back]').count() == 1
+            assert page.locator('.ava-main-card .card-back [data-action=back]').count() == 1
             assert page.locator('.page-control-row').count() == 0
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             auto = page.locator('.strategy-comparison > section').first.bounding_box()
@@ -43,7 +43,7 @@ try:
             rail.evaluate('(e)=>{e.scrollLeft=e.scrollWidth}')
             page.wait_for_timeout(150)
             assert rail.evaluate('(e)=>{const a=e.lastElementChild.getBoundingClientRect(),b=e.getBoundingClientRect();return a.right<=b.right+1}')
-            back = page.locator('.comparison-back').bounding_box()
+            back = page.locator('.card-back').bounding_box()
             card = page.locator('.ava-main-card').bounding_box()
             assert back['x'] >= card['x'] and back['y']+back['height'] <= card['y']+card['height']+1
             page.close()
