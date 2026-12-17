@@ -34,7 +34,7 @@ assert abs(annual_projection(100000, 0.02, 5) - 530812.09632) < 1e-6
 assert "const rateKey = { investment: 'returnRate', fixed_deposit: 'currentRate', bond: 'maturityRate' }[method];" in calculation
 assert 'rawRate == null || rawRate ===' in calculation
 assert '8年後現有方法預計有幾多' in views
-assert '今期知道，下一期又會點？' in views
+assert '今期條款按輸入資料計算，續期條件需另行確認。' in views
 assert '加入時間後會係點 →' in views
 assert '並非官方 Saving 數據' not in views.split('function p3', 1)[1].split('function assumptionFields', 1)[0]
 assert 'contributionYears = CONTRIBUTION_YEARS' in calculation

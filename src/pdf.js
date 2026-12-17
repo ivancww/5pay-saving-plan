@@ -50,10 +50,10 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   choices.forEach((key,index)=>{
     const x=60+(index%2)*550,top=y+Math.floor(index/2)*245;
     rounded(x,top,520,220,16,'#ffffff');
-    if(images[index]) {ctx.save();ctx.beginPath();ctx.roundRect(x+8,top+8,504,164,10);ctx.clip();const im=images[index], split=['work','family'].includes(key), scale=(split ? Math.min : Math.max)(504/im.width,164/im.height), w=im.width*scale,h=im.height*scale;if(split){ctx.fillStyle='#edf5f8';ctx.fillRect(x+8,top+8,504,164);}ctx.drawImage(im,x+8+(504-w)/2,top+8+(164-h)/2,w,h);ctx.restore();}
+    if(images[index]) {ctx.save();ctx.beginPath();ctx.roundRect(x+8,top+8,504,164,10);ctx.clip();const im=images[index], scale=Math.min(504/im.width,164/im.height), w=im.width*scale,h=im.height*scale;ctx.fillStyle='#edf5f8';ctx.fillRect(x+8,top+8,504,164);ctx.drawImage(im,x+8+(504-w)/2,top+8+(164-h)/2,w,h);ctx.restore();}
     ctx.fillStyle='#17445d';ctx.font='bold 24px sans-serif';ctx.fillText(labels[key] ?? POSTER_LIFESTYLES[key][0],x+18,top+204);
   });
-  y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('目標年齡的規劃效果',60,y+30);y+=55;
+  y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('規劃效果',60,y+30);y+=55;
   cards.forEach((card,index)=>{const row=Math.floor(index/2),x=60+(index%2)*550;let top=y;for(let i=0;i<row;i++)top+=rows[i]+18;rounded(x,top,520,rows[row],16,index===cards.length-1?'#e1f1f3':'#ffffff');ctx.fillStyle='#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle='#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
   y+=rows.reduce((a,b)=>a+b+18,0)+20;ctx.fillStyle='#5e737e';ctx.font='21px sans-serif';disclaimerLines.forEach((line,n)=>ctx.fillText(line,60,y+n*30));
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));

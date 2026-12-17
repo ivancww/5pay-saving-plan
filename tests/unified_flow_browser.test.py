@@ -1,4 +1,4 @@
-"""V1.16 customer journey, using the checked-in Sheet mapping and isolated data."""
+"""V1.17 customer journey, using the checked-in Sheet mapping and isolated data."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from urllib.parse import parse_qs, urlparse
@@ -9,7 +9,7 @@ def read_csv(path):
     with open(path, encoding='utf-8', newline='') as source:
         return list(csv.DictReader(source))
 
-journey = read_csv('docs/v1160/journey.csv')
+journey = read_csv('docs/v1170/journey.csv')
 for row in journey:
     row['enabled'] = row['enabled'].upper() == 'TRUE'
     row['page_number'] = int(row['page_number'])
@@ -90,14 +90,29 @@ try:
             page.locator('#existing-deposit').fill('200000')
             assert 'HK$ 950,000' in page.locator('[data-target-age-outcome]').inner_text()
             assert page.locator('[data-market-chart]').count()==0
-            for name in ('定期存款','股票／ETF'):
-                page.locator('details.unified-optional summary').filter(has_text=name).click()
+            assert page.locator('details.unified-optional').count()==0
             click(page,'next')
             selected=page.locator('#comparison-time-rail [aria-selected="true"]')
             assert selected.inner_text().startswith('55歲'), selected.inner_text()
             assert selected.evaluate('(e)=>{const a=e.getBoundingClientRect(), b=e.parentElement.getBoundingClientRect();return a.left>=b.left-2 && a.right<=b.right+2}')
+            for name in ('定期存款','股票／ETF'):
+                page.locator('details[data-optional] summary').filter(has_text=name).click()
             page.locator('#comparison-time-rail [data-value="10"]').click()
             assert page.locator('#comparison-time-rail [aria-selected="true"]').inner_text().startswith('50歲')
+            click(page,'next')
+            assert page.locator('#page-title').inner_text()=='了解具體運作'
+            assert page.locator('[data-saving-phase]').count()==1
+            click(page,'next')
+            assert page.locator('[data-journey-step="10"]').count()==1
+            page.locator('[data-action="v150-strategy"][data-value="none"]').click()
+            click(page,'next')
+            assert page.locator('[data-journey-step="11"]').count()==1
+            click(page,'add-saving-phase')
+            click(page,'add-saving-phase')
+            assert page.locator('[data-saving-phase]').count()==3
+            click(page,'next')
+            assert page.locator('[data-journey-step="12"]').count()==1
+            assert page.locator('.phase-summary-grid .outcome-card').count()==3
             assert not errors, errors
             ctx.close()
         # The actual service worker must cache the split assets for offline reload.
