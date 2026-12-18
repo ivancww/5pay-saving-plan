@@ -427,7 +427,7 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .p4-visual-story .p4-color-saving,.p4-visual-story .p4-key-saving{background:#c4b5dc}
 .p4-visual-story .p4-simple-outcome--saving{background:#f0eaf8;border-color:#d7cce8}
 @media (min-width:700px) and (max-width:1366px) and (min-height:600px){
-  .front-wrap:is([data-journey-step="3"],[data-journey-step="5"],[data-journey-step="6"]) .ava-main-card{
-    padding-block:clamp(10px,1.6dvh,18px)
+  .ava-front .front-wrap:is([data-journey-step="1"],[data-journey-step="2"],[data-journey-step="3"],[data-journey-step="4"],[data-journey-step="5"],[data-journey-step="6"]){
+    min-height:0
   }
 }
