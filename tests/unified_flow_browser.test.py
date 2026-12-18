@@ -122,7 +122,16 @@ try:
             assert page.get_by_text('由 50 歲至 55 歲').is_visible()
             click(page,'next')
             assert page.locator('[data-journey-step="12"]').count()==1
-            assert page.locator('.phase-summary-grid .outcome-card').count()==3
+            assert page.locator('.part-comparison').count()==3
+            page.locator('[data-action="comparison-mode"][data-value="income"]').click()
+            assert page.locator('[data-action="part-strategy"]').count()==3
+            assert page.get_by_text('每月收入等值與期望').is_visible()
+            page.locator('[data-action="part-year"][data-part="1"]').first.click()
+            assert page.locator('[data-action="part-year"][data-part="1"][aria-pressed="true"]').count()==1
+            page.locator('[data-action="customer-view"]').click()
+            assert page.get_by_text('客人現有安排').is_visible()
+            assert not page.locator('[data-action="poster-pdf"]').count()
+            assert not page.get_by_text('邁向目標的可能性').count()
             assert not errors, errors
             ctx.close()
         # The actual service worker must cache the split assets for offline reload.

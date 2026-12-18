@@ -14,7 +14,7 @@ state.pageId='P3'; render(app,state,official); assert.match(app.innerHTML,/HK\$ 
 const deselected=targetAgeOutcome({...state.session,selectedTools:[],marketPrincipal:10000},official); assert.equal((deselected.match(/class="outcome-card/g)||[]).length,2); assert.match(deselected,/合計 HK\$ 250,000/); 
 const noRow=targetAgeOutcome({...state.session,targetAge:51},official);assert.doesNotMatch(noRow,/官方總值 HK\$/);
 assert.match(targetAgeOutcome(state.session,official,{cards:{'v142-outcome-bank':{headline:'User 銀行'}}}),/User 銀行/);
-state.customerView=true;render(app,state,official);assert.match(app.innerHTML,/期望總金額：HK\$ 250,000/);assert.match(app.innerHTML,/期望每月收入：HK\$ 20,000/);assert.match(app.innerHTML,/邁向目標的可能性/);
+state.customerView=true;render(app,state,official);assert.match(app.innerHTML,/期望總金額：HK\$ 250,000/);assert.match(app.innerHTML,/期望每月收入：HK\$ 20,000/);assert.doesNotMatch(app.innerHTML,/邁向目標的可能性/);assert.match(app.innerHTML,/客人現有安排/);
 
 const selected={...state.session,selectedTools:['fixed_deposit'],assumptions:{fixedDeposits:[{principal:100000,termYears:2,annualRate:3}]},previewStrategyCode:'take'};
 const o={...official,strategies:[{strategy_code:'take',start_year:8,withdraw_rate:.07,sheet_name:'take',display_name:'第八年領取'}],strategyMap:{...official.strategyMap,take:'take'},return_tables:{...official.return_tables,take:[{policy_year:10,multiplier:1,withdrawal_rate:.07}]}};

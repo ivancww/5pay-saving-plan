@@ -29,3 +29,23 @@ test('no withdrawal comparison beyond the official strategy horizon',()=>{
   assert.equal(r.annualUsable,null);
   assert.equal(r.withdrawalComparison,null);
 });
+
+test('independent parts use separate start and observation years and count shared cash once',async()=>{
+  const {compareIndependent,independentSelections}=await import('../src/v150-comparison.js');
+  const {normalize}=await import('../src/data.js');
+  const {readFileSync}=await import('node:fs');
+  const evidence=JSON.parse(readFileSync('research/evidence/official-return-audit-2026-10-01.json','utf8'));
+  const o=normalize({data:evidence});
+  const session={...base,savingPhases:[{id:1},{id:2}],comparisonStrategy:'withdraw12_from15',
+    partComparisons:{1:{code:'withdraw12_from15',year:20},2:{code:'withdraw18_from20',year:25}}};
+  const choices=independentSelections(session,o,true);
+  assert.equal(choices[1].year,20);assert.equal(choices[2].year,25);
+  const r=compareIndependent({session,official:o,selections:choices});
+  assert.equal(r.available,true);
+  assert.equal(r.annualUsable,15000);
+  assert.equal(r.parts[0].income,6000);assert.equal(r.parts[1].income,9000);
+  assert.ok(r.bank>0 && r.saving>0);
+  assert.equal(r.bank,r.shared+r.parts.reduce((sum,p)=>sum+p.bank,0));
+  const auto=independentSelections({...session,partComparisons:{1:{code:'none',year:20}}},o,true);
+  assert.notEqual(auto[1].code,'none');
+});

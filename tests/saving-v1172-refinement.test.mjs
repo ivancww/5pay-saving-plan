@@ -67,7 +67,8 @@ test('passive mode has income and post-withdrawal account comparisons, including
   for(const text of ['每月收入等值與期望','被動收入 · 每月等值','領取收入後的戶口價值','HK$ 189,500','HK$ 225,000','+HK$ 35,500']) assert.ok(h.includes(text),text);
   assert.match(h,/data-value="income" aria-pressed="true"/);
   assert.match(h,/開始領取年齡/);
-  assert.match(savingComparisonPosterOutcome(s,official),/領取後/);
+  assert.match(savingComparisonPosterOutcome(s,official),/被動收入合計/);
+  assert.doesNotMatch(savingComparisonPosterOutcome(s,official),/領取後/);
   s.session.policyYear=11;
   const unknown=compareAtYear({session:s.session,year:11,official,strategyCode:code});
   assert.equal(unknown.incomeAvailable,true);
