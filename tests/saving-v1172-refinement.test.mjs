@@ -64,7 +64,7 @@ test('withdrawal comparison uses equal budgets and subtracts bank income once',(
 test('passive mode has income and post-withdrawal account comparisons, including unknown rows',()=>{
   const s=state();s.session.comparisonStrategy=code;
   const h=page(s,'P6');
-  for(const text of ['每月收入等值與期望','被動收入 · 每月等值','領取收入後的戶口價值','HK$ 189,500','HK$ 225,000','+HK$ 35,500']) assert.ok(h.includes(text),text);
+  for(const text of ['Saving Plan · 每月收入等值','銀行未提取收入','HK$ 200,000','HK$ 225,000','+HK$ 25,000','累積領取 3 年']) assert.ok(h.includes(text),text);
   assert.match(h,/data-value="income" aria-pressed="true"/);
   assert.match(h,/開始領取年齡/);
   assert.match(savingComparisonPosterOutcome(s,official),/被動收入合計/);
@@ -74,4 +74,33 @@ test('passive mode has income and post-withdrawal account comparisons, including
   assert.equal(unknown.incomeAvailable,true);
   assert.equal(unknown.withdrawalComparison.savingRemaining,null);
   assert.equal(unknown.withdrawalComparison.missingPhases,1);
+});
+
+test('exclusive panels show policy income, unwithdrawn bank and inflation-adjusted values',()=>{
+  const s=state();s.session.comparisonStrategy=code;s.session.inflationRate=2;
+  const h=page(s,'P6');
+  assert.match(h,/data-comparison-panel="income" open/);
+  assert.match(h,/data-comparison-panel="goal" >/);
+  assert.match(h,/data-comparison-panel="inflation" >/);
+  assert.match(h,/累積領取 3 年，共 HK\$ 10,500/);
+  assert.match(h,/銀行未提取收入/);
+  assert.match(h,/戶口價值＋累積已領取/);
+  const power=h.slice(h.indexOf('data-comparison-panel="inflation"'));
+  assert.match(power,/50歲時/);
+  assert.match(power,/只放銀行/);
+  assert.match(power,/銀行＋Saving Plan/);
+  const money=n=>'HK$ '+Math.round(n).toLocaleString('en-US');
+  assert.ok(power.includes(money(200000/1.02**10)));
+  assert.ok(power.includes(money(225000/1.02**10)));
+});
+
+test('independent bank baseline does not deduct policy withdrawals',async()=>{
+  const {compareIndependent}=await import('../src/v150-comparison.js');
+  const s=state();activateSavingPhase(s.session);
+  const auto=compareIndependent({session:s.session,official,selections:{1:{year:10,code:'none'},2:{year:10,code:'none'}}});
+  const income=compareIndependent({session:s.session,official,selections:{1:{year:10,code},2:{year:10,code}}});
+  assert.equal(income.bank,auto.bank);
+  assert.equal(income.parts[0].withdrawalYears,3);
+  assert.equal(income.parts[1].withdrawalYears,3);
+  assert.ok(income.saving<auto.saving);
 });
