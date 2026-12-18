@@ -50,6 +50,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   const incomeAvailable=started.every(p=>n-p.offset<start || n-p.offset<=lastYear);
   const annualUsable=started.reduce((sum,p)=>sum+(n-p.offset>=start ? p.annualContribution*5*withdrawalRate : 0),0);
   const cumulativeUsed=started.reduce((sum,p)=>sum+Math.max(0,n-p.offset-start+1)*p.annualContribution*5*withdrawalRate,0);
+  const withdrawalYears=started.length ? Math.max(0,n-start+1) : 0;
   const income=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode:n-p.offset>=start ? strategyCode : 'none',official}));
   const known=income.filter(x=>x.available);
   const remainingValue=known.length===income.length ? known.reduce((sum,x)=>sum+x.remainingValue,0) : null;
@@ -70,7 +71,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
     }
     withdrawalComparison={savingPlanValue:remainingValue,bankRemaining:bankRemaining+fixed,savingRemaining:remainingValue==null ? null : savingBank+remainingValue+fixed,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
   }
-  return {...base,incomeAvailable,incomeReason:incomeAvailable ? '' : '所選年份超出官方領取資料範圍。',annualUsable:incomeAvailable ? annualUsable : null,cumulativeUsed:incomeAvailable ? cumulativeUsed : null,remainingValue,withdrawalComparison};
+  return {...base,withdrawalYears:incomeAvailable ? withdrawalYears : null,incomeAvailable,incomeReason:incomeAvailable ? '' : '所選年份超出官方領取資料範圍。',annualUsable:incomeAvailable ? annualUsable : null,cumulativeUsed:incomeAvailable ? cumulativeUsed : null,remainingValue,withdrawalComparison};
 }
 
 // Compare each five-year part at its independently selected local policy year.
@@ -92,15 +93,12 @@ export function compareIndependent({session, official, selections}) {
     const valid=code==='none' || (start>0 && withdrawalRate>0);
     const active=valid && strategy && year>=start;
     const value=calculateOfficial({annualContribution:p.annualContribution,policyYear:year, strategyCode:active?code:'none',official});
-    let bank=0,shortfall=0;
-    for(let t=1;t<=year;t++){
-      bank=bank*(1+rate)+(t<=5?p.annualContribution:0);
-      const due=active && t>=start ? p.annualContribution*5*withdrawalRate : 0;
-      const paid=Math.min(bank,due);bank-=paid;shortfall+=due-paid;
-    }
+    let bank=0;
+    for(let t=1;t<=year;t++) bank=bank*(1+rate)+(t<=5?p.annualContribution:0);
     const income=active?p.annualContribution*5*withdrawalRate:0;
-    const cumulative=active?income*(year-start+1):0;
-    return {...p,year,code,valid,bank,shortfall,income,cumulative,saving:value.available?value.remainingValue:null};
+    const withdrawalYears=active ? year-start+1 : 0;
+    const cumulative=income*withdrawalYears;
+    return {...p,year,code,valid,bank,shortfall:0,income,cumulative,withdrawalYears,saving:value.available?value.remainingValue:null};
   });
   const horizon=Math.max(...parts.map(p=>p.offset+p.year));
   let shared=deposit;

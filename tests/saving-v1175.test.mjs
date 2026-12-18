@@ -26,3 +26,10 @@ test('tools and maturity appear on page seven and not page eight',()=>{
  s.pageId='P3';render(app,s,official);assert.match(app.innerHTML,/到期後再決定/);assert.match(app.innerHTML,/data-holding-field/);
  s.pageId='P4';render(app,s,official);assert.doesNotMatch(app.innerHTML,/data-holding-field|到期後再決定/);
 });
+
+test('comparison omits duplicate fixed deposit notes but retains its bar legend',()=>{
+ const s=createState();Object.assign(s.session,session,{scenario:'unified'});s.pageId='P6';const app={innerHTML:''};
+ render(app,s,official);
+ assert.match(app.innerHTML,/現有定期/);
+ assert.doesNotMatch(app.innerHTML,/已計入現有定期|兩個安排均計入現有定期/);
+});
