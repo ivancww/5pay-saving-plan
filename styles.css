@@ -489,3 +489,12 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .front-wrap[data-journey-step="2"] .flow-body .context-grid{
   grid-template-rows:none;grid-auto-rows:auto;flex:none;align-content:start
 }
+
+.comparison-disclosure{margin:14px 0;border:1px solid #d5e2e8;border-radius:16px;background:#f3f7f9;overflow:hidden}
+.comparison-disclosure>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;font-weight:700;list-style:none;color:#294454}
+.comparison-disclosure>summary::-webkit-details-marker{display:none}
+.comparison-disclosure>summary::after{content:'＋';font-size:1.15em}
+.comparison-disclosure[open]>summary::after{content:'−'}
+.comparison-disclosure-body{padding:0 16px 16px}
+.comparison-disclosure-body .gap-comparison{padding:0;background:transparent}
+.comparison-disclosure-body .outcome-card{margin-top:8px}
