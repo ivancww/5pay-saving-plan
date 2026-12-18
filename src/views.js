@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 35038)
-Total output lines: 911
-
 import { activeSavingPhases, calculateBankProjection, calculateExistingResourceProjection, calculateOfficial, calculateFairPrincipalComparison, calculateSavingPortfolio, currentInstrumentSummary, currentPath, supportedYears, phaseStrategyChoices, withdrawalPortfolio } from './calculation.js';
 import { ageAtPolicyYear, effectiveAnnualContribution, getCustomerAge, selectedPurposes } from './state.js';
 import { compareAtYear, compareIndependent, independentSelections, existingFixedValue } from './v150-comparison.js';
@@ -460,7 +457,91 @@ function scenario2Market(state, embedded = false) {
     </div>
     <div data-market-result>${marketSimulatorResult(state)}</div>
     ${embedded ? '</details>' : ''}${embedded ? '' : `<section class="market-reflection" aria-label="歷史結果反思">
-      <strong>歷史行完，我哋可以睇到結果；但如果今日開始，未來需要用錢嗰一年，結果…5038 tokens truncated…== 'fixed_deposit') return `<div class='input-section input-section--existing'><h3>目前已有資源</h3>${holdingEditor('fixedDeposits', '定期存款', '年期', assumptions.fixedDeposits)}</div>`;
+      <strong>歷史行完，我哋可以睇到結果；但如果今日開始，未來需要用錢嗰一年，結果又可唔可以預先知道？</strong>
+      <p>歷史數據可以計算過去，但未來市場結果無法預先確定。</p>
+    </section>`}
+    <details class="market-source"><summary>資料來源 ⓘ</summary><small>${esc(series?.primarySource?.name || '已核對的歷史資料')} · 資料期間 ${marketDateLabel(years[0], series) || '—'}–${marketDateLabel(years[years.length - 1], series) || '—'}</small></details>
+    <p class="history-disclosure">${esc(disclosure)}</p>
+    ${!embedded && simulateMarketHistory({ seriesKey: activeKey, principal: state.session.marketPrincipal, startYear, endYear }).available ? scenario2ResourceBridge(state, mixed ? 'continue-market-to-maturity' : 'continue-scenario2-to-saving') : ''}
+  </div>`;
+}
+function scenario2Maturity(state) {
+  const selected = state.session.maturityResponse;
+  const bondOnly = state.session.investmentTools?.includes('bond') && !state.session.investmentTools.includes('fixed_deposit');
+  const mixed = state.session.investmentTools?.some(key => key === 'stock' || key === 'etf') && state.session.investmentTools?.some(key => key === 'fixed_deposit' || key === 'bond');
+  const maturityLabels = (state.session.investmentTools || []).filter(key => key === 'fixed_deposit' || key === 'bond').map(toolLabel).join(' ＋ ');
+  const responses = [['renew', bondOnly ? '查看到期安排' : '續期'],['compare','再比較其他選擇'],['switch','轉另一種工具'],['later','到時先決定']];
+  return `<div class="visual-stage"><strong class="visual-kicker">${esc(maturityLabels)} · ${bondOnly ? '如有到期日' : '到期時間線'}</strong><div class="maturity-visual"><div><b>今日</b><span>現有安排</span></div><i aria-hidden="true">→</i><div><b>${bondOnly ? '如有到期日' : '到期'}</b><span>再出現決定點</span></div><i aria-hidden="true">→</i><div><b>下一步？</b><span>按當時情況再選</span></div></div></div><div class="response-grid maturity-choices">${responses.map(([key,label]) => `<button class="response-card ${selected === key ? 'is-selected' : ''}" data-action="select-maturity-response" data-value="${key}" type="button" aria-pressed="${selected === key}"><strong>${label}</strong></button>`).join('')}</div><p class="selection-note" role="status">${selected ? '長期需要可能經過多次到期與再投資決定；實際條件要看當時的利率、產品條款及相關風險。' : '揀一個你會考慮的下一步，睇下時間線點樣延伸。'}</p>${selected ? `<div class="horizon-line" aria-label="長期時間線">${[1, 2, 5, 10, 15].map(year => `<button class="year-chip ${Number(state.session.maturityHorizon) === year ? 'is-selected' : ''}" data-action="select-maturity-horizon" data-value="${year}" type="button" aria-pressed="${Number(state.session.maturityHorizon) === year}">第${year}年</button>`).join('')}</div>${scenario2ResourceBridge(state, mixed ? 'continue-maturity-to-mixed' : 'continue-scenario2-to-saving')}` : ''}`;
+}
+
+function scenario2Mixed(state) { const selected = state.session.investmentTools || []; const market = selected.filter(key => key === 'stock' || key === 'etf').map(toolLabel).join(' ＋ '); const maturity = selected.filter(key => key === 'fixed_deposit' || key === 'bond').map(toolLabel).join(' ＋ '); const focus = state.session.mixedFocus; return `<div class="mixed-visual"><button class="mixed-lane ${focus === 'market' ? 'is-selected' : ''}" data-action="select-mixed-focus" data-value="market" type="button" aria-pressed="${focus === 'market'}"><strong>市場一邊 · ${esc(market)}</strong><span>價值波動，留意需要用錢的時間</span></button><button class="mixed-lane ${focus === 'maturity' ? 'is-selected' : ''}" data-action="select-mixed-focus" data-value="maturity" type="button" aria-pressed="${focus === 'maturity'}"><strong>到期一邊 · ${esc(maturity)}</strong><span>到期時，或要再作投資／儲蓄決定</span></button></div><p class="selection-note" role="status">${focus === 'market' ? '市場參與可以保留，但價值未必在需要使用時剛好有利。' : focus === 'maturity' ? '到期安排可以保留，但日後條款和再投資決定仍要重新看。' : '點選任何一邊，看看不同的時間考慮。'}</p><p class="visual-caption">債券仍有發行方及市場風險，定期條款亦要按實際產品看。</p>${scenario2ResourceBridge(state)}`; }
+function scenario2ResourceBridge(state, action = 'continue-scenario2-to-saving') { const selected = state.session.investmentTools || []; const market = selected.some(key => key === 'stock' || key === 'etf'); const maturity = selected.some(key => key === 'fixed_deposit' || key === 'bond'); const role = market && maturity ? '保留市場參與及到期型資源，各有不同考慮。' : market ? '繼續參與市場及其增長機會，同時承受波動。' : '保留較可預先了解條款或到期時間的角色，仍須留意相關風險。'; const nextLabel = action === 'continue-market-to-maturity' ? '睇埋到期之後可以點？ →' : action === 'continue-maturity-to-mixed' ? '睇下兩種考慮點樣共存 →' : '如果另外建立一筆複利儲蓄安排，時間行落去會點？ →'; return `<div class="resource-bridge"><div class="resource-card"><span>現有安排</span><strong>${selected.map(toolLabel).map(esc).join(' ＋ ')}</strong><small>${role}</small></div><div class="bridge-plus" aria-hidden="true">＋</div><div class="resource-card resource-card--new"><span>另一筆預先規劃</span><strong>複利儲蓄安排</strong><small>${action === 'continue-scenario2-to-saving' ? '建立另一條長期資源線；實際價值稍後按官方數據睇。' : '稍後再將兩種時間考慮放埋一齊睇。'}</small></div></div><p class="transition-note">投資／現有安排可以繼續；另一筆未來資源未必要同一時間受市場升跌或到期時點影響。</p><div class="actions"><button class="ava-button ava-button--primary" data-action="${action}" type="button">${nextLabel}</button></div>`; }
+function toolLabel(key) { return INVESTMENT_TOOLS.find(item => item[0] === key)?.[1] || key; }
+
+function scenario3Goals(state) {
+  const selected = state.session.scenarioGoals || [];
+  return `<div class="triangle-wrap"><div class="goal-triangle" data-selected-count="${selected.length}" aria-label="三個可選特點的三角示意"><svg class="goal-triangle__shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,10 9,87 91,87"/></svg>${SCENARIO_GOALS.map(([key,label]) => `<button class="goal-point goal-point--${key} ${selected.includes(key) ? 'is-selected' : ''}" data-action="toggle-goal" data-value="${key}" type="button" aria-pressed="${selected.includes(key)}"><span>${label}</span></button>`).join('')}<div class="triangle-center">${selected.length ? `已選 ${selected.length} 項` : '揀你重視的角色'}</div></div></div><div class="goal-summary" role="status">${goalSummary(selected)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-goals" type="button" ${selected.length ? '' : 'disabled'}>睇下呢幾個要求點樣取捨 →</button></div>`;
+}
+function goalSummary(selected) { if (!selected.length) return '你可以揀任何一項、兩項，或者三項。'; const labels = selected.map(key => SCENARIO_GOALS.find(item => item[0] === key)?.[1]); return `你重視：${labels.join(' ＋ ')}。${selected.length === 3 ? '同時追求三者，通常要接受角色之間的取捨。' : '下一步只會針對你揀選的角色來看。'}`; }
+function scenario3Tradeoff(state) { const selected = state.session.scenarioGoals || []; const labels = selected.map(key => SCENARIO_GOALS.find(item => item[0] === key)?.[1]); return `<div class="tradeoff-visual" data-combination="${[...selected].sort().join('-')}"><div class="tradeoff-nodes">${SCENARIO_GOALS.filter(([key]) => selected.includes(key)).map(([, label]) => `<div class="tradeoff-node is-selected"><span aria-hidden="true">✓</span>${label}</div>`).join('<span class="tradeoff-join" aria-hidden="true">↔</span>')}</div><div class="tradeoff-line" role="status">${tradeoffMessage(selected)}</div></div><p class="transition-note">未必需要一件工具負責晒所有角色。${selected.length === 3 ? '同時重視三個方向，通常更需要取捨。' : ''}</p><div class="resource-bridge"><div class="resource-card"><span>你重視的特點</span><strong>${labels.join(' ＋ ')}</strong><small>先分清想要的角色；唔代表任何一種工具全面最好。</small></div><div class="bridge-plus" aria-hidden="true">＋</div><div class="resource-card resource-card--new"><span>一個可能的額外角色</span><strong>複利儲蓄安排</strong><small>預先規劃的長期資源；用真實官方數字了解安排。</small></div></div><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-scenario3-to-saving" type="button">用真實複利儲蓄安排數字繼續睇 →</button></div>`; }
+function tradeoffMessage(selected) {
+  const key = [...selected].sort().join('-');
+  return ({
+    stability: '偏重穩定／安心：安排通常較重視可預先了解的條件；仍要看條款及風險。',
+    flexibility: '偏重靈活性：容易調整或使用的安排，可能改變長期累積的方式。',
+    growth: '偏重增長潛力：較多市場參與通常伴隨價值波動。',
+    'flexibility-stability': '想兼顧穩定／安心與靈活性：要留意使用時間、產品條款和調整空間之間的取捨。',
+    'growth-stability': '想平衡穩定／安心與增長潛力：增長機會與價值波動並存，要看自己可接受的風險。',
+    'flexibility-growth': '想兼顧靈活性與增長潛力：需要使用資源時，可能剛好遇上市場波動。',
+    'flexibility-growth-stability': '三個方向都重要：單一工具通常難以同時最大化穩定、靈活和增長潛力。'
+  })[key] || '先揀你重視的特點，再睇各種資源角色。';
+}
+
+function customPage(page) {
+  const pageType = page.page_type || 'content';
+  const media = normalizeMediaList(page.media, pageType);
+  const mediaContent = pageType === MEDIA_TYPES.image ? imageGrid(media) : pageType === MEDIA_TYPES.video ? videoPlayer(media[0]) : '';
+  return `<div class="ava-card custom-page-content">${mediaContent}<p class="custom-page-support">${esc(page.content || '這是一頁只在本機保存的對話內容，不會改動官方複利儲蓄安排數據。')}</p><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div></div>`;
+}
+
+function imageGrid(media) {
+  if (!media.length) return mediaUnavailable();
+  return `<div class="ava-media-grid ava-media-grid--${media.length}" aria-label="圖片內容">${media.map(item => mediaCanRender(item) ? `<figure class="ava-media-frame"><img src="${esc(item.cloudFileRef)}" alt="${esc(item.altText || item.title || '複利儲蓄安排圖片')}" loading="lazy"><figcaption>${esc(item.title)}</figcaption></figure>` : mediaUnavailable()).join('')}</div>`;
+}
+function videoPlayer(media) {
+  if (!media || !mediaCanRender(media)) return mediaUnavailable();
+  return `<div class="ava-video-frame"><video controls preload="metadata" playsinline src="${esc(media.cloudFileRef)}"></video></div>`;
+}
+function mediaUnavailable() { return `<div class="ava-media-fallback" role="status"><strong>${mediaFallbackLabel()}</strong><span>請重新連結雲端媒體後再試。</span><button class="ava-button ava-button--subtle" data-action="reconnect-media" type="button">重新連結</button></div>`; }
+
+function p3(state, official, overrides = {}) {
+  if (state.session.scenario === 'unified') return unifiedP3(state, official, overrides);
+  if (state.session.scenario === 'scenario2' || state.session.scenario === 'scenario3') return p3Scenario(state);
+  if (state.session.currentMethod === 'fixed_deposit' || state.session.currentMethod === 'bond') return p3Instrument(state, official);
+  const method = official.current_methods?.find(item => item.method_key === state.session.currentMethod);
+  const annualContribution = effectiveAnnualContribution(state.session);
+  const path = currentPath({ method: state.session.currentMethod, amount: annualContribution, assumptions: state.session.assumptions, projectionYears: 8 });
+  const top = `<div class='path-card'><div class='card-kicker'>${esc(method?.display_name || '而家嘅做法')}</div><h2>${esc(method?.visual_title || '同一筆錢，時間耐咗會點？')}</h2><div class='metric-row'><div class='ava-metric'><span class='ava-label'>每年存款安排</span><strong id='p3-annual-contribution-value' class='ava-metric__value'>${money(annualContribution)}</strong><span class='ava-metric__unit'>之後每年再安排的金額</span></div><div class='ava-metric'><span class='ava-label'>8年後現有方法預計有幾多</span><strong id='p3-current-path-value' class='ava-metric__value'>${path.value == null ? '—' : money(path.value)}</strong><span id='p3-current-path-unit' class='ava-metric__unit'>${path.kind === 'known' ? '按現有資料展示' : '按你輸入的假設'}</span></div><div id='p3-current-path-status' class='path-status path-status--${path.kind}'>${esc(path.label)}</div></div></div>`;
+  const age = `<label class='ava-label field-inline' for='customer-age'>你而家幾多歲？<input id='customer-age' data-field='currentAge' inputmode='numeric' type='number' min='0' max='120' step='1' value='${state.session.currentAge ?? ''}' placeholder='例如 40' required></label><p class='ava-help'>由目前歲數開始，顯示日後各個時間點的歲數。</p>${state.session.ageError ? '<p class="ava-status ava-status--warning" role="alert">請先輸入目前歲數，時間軸才可以顯示正確歲數。</p>' : ''}`;
+  return `${state.session.currentMethod === 'cash' ? '' : top}<div class='ava-card input-card'>${state.session.currentMethod === 'cash' ? age : ''}<div class='input-section input-section--new'><h3>${state.session.currentMethod === 'cash' ? '每年儲蓄' : '之後新增安排'}</h3><label class='ava-label' for='annual-contribution'>之後每年大概安排幾多？</label><div class='money-input'><span>HK$</span><input id='annual-contribution' data-field='annualContribution' data-money-input inputmode='numeric' type='text' value='${inputMoney(state.session.annualContribution)}' placeholder='例如 100000'></div></div>${state.session.currentMethod === 'cash' ? '' : age}${assumptionFields(state)}</div><div class='actions'><button class='ava-button ava-button--primary' data-action='next' type='button'>加入時間後會係點 →</button></div>`;
+}
+function p3Instrument(state) {
+  const isBond = state.session.currentMethod === 'bond';
+  const label = isBond ? '債券' : '定期存款';
+  const amountLabel = isBond ? '債券金額' : '定期金額';
+  const termLabel = isBond ? '距離到期' : '年期';
+  return `<div class='ava-card input-card'><label class='ava-label field-inline' for='customer-age'>你而家幾多歲？<input id='customer-age' data-field='currentAge' inputmode='numeric' type='number' min='0' max='120' step='1' value='${state.session.currentAge ?? ''}' placeholder='例如 40' required></label><p class='ava-help'>由目前歲數開始，顯示日後各個時間點的歲數。</p>${state.session.ageError ? '<p class="ava-status ava-status--warning" role="alert">請先輸入目前歲數，時間軸才可以顯示正確歲數。</p>' : ''}<div class='input-section input-section--existing'><h3>${label}資料</h3>${holdingEditor(isBond ? 'bonds' : 'fixedDeposits', label, termLabel, state.session.assumptions?.[isBond ? 'bonds' : 'fixedDeposits'], amountLabel)}</div><div class='input-section input-section--new'><h3>每年儲蓄</h3><label class='ava-label' for='annual-contribution'>之後每年大概儲蓄幾多？</label><div class='money-input'><span>HK$</span><input id='annual-contribution' data-field='annualContribution' data-money-input inputmode='numeric' type='text' value='${inputMoney(state.session.annualContribution)}' placeholder='例如 100000'></div><p class='ava-help'>每年儲蓄是獨立的新增安排，不會自動加入今期${label}到期金額。</p></div><div class='input-section input-section--existing'><h3>目前銀行存款</h3><label class='ava-label' for='existing-deposit'>目前銀行存款金額<div class='money-input'><span>HK$</span><input id='existing-deposit' data-assumption='existing-deposit' data-money-input inputmode='numeric' type='text' value='${inputMoney(state.session.assumptions?.existingDeposit)}' placeholder='例如 200000'></div></label><label class='ava-label field-inline' for='cash-rate'>銀行年息<span><input id='cash-rate' data-assumption='cash-rate' type='number' min='0' step='0.1' value='${esc(state.session.assumptions?.cashRate ?? '')}'> %</span></label><p class='ava-help'>目前銀行存款及每年儲蓄按呢個利息假設計算，與${label}年息分開。</p></div></div><div class='actions'><button class='ava-button ava-button--primary' data-action='next' type='button'>加入時間後會係點 →</button></div>`;
+}
+
+function p3Scenario(state) {
+  const annualContribution = effectiveAnnualContribution(state.session);
+  const context = state.session.scenario === 'scenario2' ? `你原有的 ${(state.session.investmentTools || []).map(toolLabel).map(esc).join(' ＋ ')} 可以保留；而家只輸入另一筆複利儲蓄安排的每年安排。` : '你已經整理好重視的特點；而家可以睇另一筆複利儲蓄安排的實際安排。';
+  return `<div class='path-card'><div class='card-kicker'>另一筆預先規劃的資源</div><h2>如果每年安排一筆錢，5 年之後點樣延伸？</h2><div class='ava-metric'><span class='ava-label'>每年存款安排</span><strong id='p3-annual-contribution-value' class='ava-metric__value'>${money(annualContribution)}</strong><span class='ava-metric__unit'>你輸入的金額；未作市場推算</span></div></div><p class='calculation-note'>${context}</p><div class='ava-card input-card'><div class='input-section input-section--new'><h3>之後新增安排</h3><label class='ava-label' for='annual-contribution'>每年大概安排幾多？</label><div class='money-input'><span>HK$</span><input id='annual-contribution' data-field='annualContribution' data-money-input inputmode='numeric' type='text' value='${inputMoney(state.session.annualContribution)}' placeholder='例如 100000'></div></div><label class='ava-label field-inline' for='customer-age'>你而家幾多歲？<input id='customer-age' data-field='currentAge' inputmode='numeric' type='number' min='0' max='120' step='1' value='${state.session.currentAge ?? ''}' placeholder='例如 40' required></label><p class='ava-help'>只用於將時間點翻譯成歲數。</p>${state.session.ageError ? '<p class="ava-status ava-status--warning" role="alert">請先輸入目前歲數，時間軸才可以顯示正確歲數。</p>' : ''}</div><div class='actions'><button class='ava-button ava-button--primary' data-action='next' type='button'>睇下複利儲蓄安排時間線 →</button></div>`;
+}
+function assumptionFields(state) {
+  const assumptions = state.session.assumptions || {};
+  if (state.session.currentMethod === 'cash') return `<div class='assumption-group input-section input-section--existing'><h3>目前銀行存款</h3><label class='ava-label' for='existing-deposit'>銀行存款<div class='money-input'><span>HK$</span><input id='existing-deposit' data-assumption='existing-deposit' data-money-input inputmode='numeric' type='text' value='${inputMoney(assumptions.existingDeposit)}' placeholder='例如 500000'></div></label><label class='ava-label field-inline' for='cash-rate'>銀行年息<span><input id='cash-rate' data-assumption='cash-rate' type='number' min='0' step='0.1' value='${esc(assumptions.cashRate ?? '')}'> %</span></label><p class='ava-help'>呢筆係目前已經存落嘅金額，唔係之後每年再安排嘅金額。</p></div>`;
+  if (state.session.currentMethod === 'fixed_deposit') return `<div class='input-section input-section--existing'><h3>目前已有資源</h3>${holdingEditor('fixedDeposits', '定期存款', '年期', assumptions.fixedDeposits)}</div>`;
   if (state.session.currentMethod === 'bond') return `<div class='input-section input-section--existing'><h3>目前已有資源</h3>${holdingEditor('bonds', '債券', '距離到期', assumptions.bonds)}</div>`;
   if (state.session.currentMethod === 'investment') return field('customer-return-rate', '客戶假設年回報', assumptions.returnRate ?? '', '%');
   if (state.session.currentMethod === 'long_term') return field('existing-value', '現有安排金額', assumptions.existingValue ?? '', 'HK$');
