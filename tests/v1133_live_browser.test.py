@@ -30,7 +30,7 @@ def reach_goal(page):
   page.locator('[data-action="toggle-unified-tool"][data-value="cash"]').click()
   page.locator('[data-action="continue-unified-tools"]').click()
   page.locator('[data-action="continue-unified-purpose"]').click()
-  assert page.locator('#page-title').inner_text() == '你對未來有什麼期望？'
+  assert page.locator('#page-title').inner_text() == '為咗你理想中的未來，你希望有幾多財富同每月被動收入？'
 try:
  with sync_playwright() as pw:
   executable=os.environ.get('CHROMIUM_PATH') or ('/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None)
@@ -51,7 +51,6 @@ try:
   page.locator('[data-field="targetMonthly"]').fill('30000');page.locator('[data-field="targetCapital"]').fill('2000000')
   page.locator('[data-action="continue-gap"]').click()
   assert '銀行存款' in page.locator('.flow-body').inner_text()
-  page.locator('[data-action="continue-concerns"]').click()
   page.locator('#annual-contribution').fill('50000');page.locator('#existing-deposit').fill('200000')
   assert 'HK$ 950,000' in page.locator('[data-target-age-outcome]').inner_text()
   context.set_offline(True);page.reload()
@@ -60,7 +59,7 @@ try:
   assert page.locator('#page-title').inner_text()=='自訂現有安排'
   page.locator('[data-action="toggle-unified-tool"][data-value="cash"]').click();page.locator('[data-action="continue-unified-tools"]').click();page.locator('[data-action="continue-unified-purpose"]').click()
   page.locator('#customer-age').fill('40');page.locator('[data-field="targetAge"]').fill('55');page.locator('[data-field="targetMonthly"]').fill('30000');page.locator('[data-field="targetCapital"]').fill('2000000')
-  page.locator('[data-action="continue-gap"]').click();page.locator('[data-action="continue-concerns"]').click()
+  page.locator('[data-action="continue-gap"]').click()
   page.locator('#annual-contribution').fill('50000');page.locator('#existing-deposit').fill('200000')
   assert 'HK$ 950,000' in page.locator('[data-target-age-outcome]').inner_text()
   if page.locator('#header-expand').get_attribute('aria-expanded') != 'true': page.locator('#header-expand').click()

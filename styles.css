@@ -449,3 +449,43 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .customer-grid .outcome-card{background:#e8eff8;color:#253a5a;border:0;box-shadow:none}
 
 .customer-view .calculation-note,.customer-view .disclosure{display:none}
+
+.part-years{display:flex;overflow-x:auto;gap:8px}
+.part-years .timeline-rail__item{flex-shrink:0}
+.risk-wave,.maturity-line{font-size:1.5rem;color:#527ca1;letter-spacing:.12em}
+.real-value-result:empty{display:none}
+.real-value-result{padding:14px;background:#e5f1f5;border-radius:12px}
+.front-wrap[data-journey-step="10"] .journey-actions>.ava-button--primary{margin-left:0}
+.front-wrap[data-journey-step="10"] .journey-actions .back-link{margin-right:auto}
+.front-wrap[data-journey-step="10"] .journey-actions [data-action="customer-view"]{margin-left:0}
+
+/* Keep the selected pictures and both navigation buttons together. */
+.front-wrap[data-journey-step="2"]{height:auto;min-height:0;gap:0}
+.front-wrap[data-journey-step="2"] .ava-main-card{flex:none;min-height:0}
+.front-wrap[data-journey-step="2"] .flow-body{flex:none;display:block}
+.front-wrap[data-journey-step="2"] .context-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;
+  align-items:start;align-content:start;gap:12px;max-width:880px
+}
+.front-wrap[data-journey-step="2"] .context-grid:has(.context-card:only-child){max-width:440px;grid-template-columns:minmax(0,1fr)}
+.front-wrap[data-journey-step="2"] .context-card img{
+  width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;
+  max-height:clamp(90px,calc(100dvh - 310px),440px)
+}
+.front-wrap[data-journey-step="2"] .journey-actions{margin:12px 0 0;padding:0;justify-content:space-between}
+.front-wrap[data-journey-step="2"] .ava-support:empty{display:none}
+.account-segment--cash{background:#8bbbc6}
+.account-segment--fixed{background:#d4b780}
+.account-segment--plan{background:#b9abd4}
+.account-segment{display:block;height:100%;flex-shrink:0}
+.account-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:10px}
+.account-legend span{display:inline-flex;align-items:center;gap:5px}
+.account-legend i{width:10px;height:10px;border-radius:3px}
+.front-wrap[data-journey-step="2"] .context-grid{width:min(100%,680px)}
+.front-wrap[data-journey-step="2"] .context-grid:has(.context-card:only-child){width:min(100%,320px)}
+.front-wrap[data-journey-step="2"] .context-card img{max-height:min(26dvh,220px);object-fit:contain;background:#edf5f8}
+.front-wrap[data-journey-step="2"] .flow-context .ava-support{margin:0 0 8px}
+/* Override the tablet two-row reservation, including when only one card exists. */
+.front-wrap[data-journey-step="2"] .flow-body .context-grid{
+  grid-template-rows:none;grid-auto-rows:auto;flex:none;align-content:start
+}

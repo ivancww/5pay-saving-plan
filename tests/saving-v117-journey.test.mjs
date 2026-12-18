@@ -17,7 +17,7 @@ const official = {
 function make() {
   const state=createState({currentAge:40});
   Object.assign(state.session,{annualContribution:10000,targetCapital:250000,targetMonthly:5000,
-    policyYear:20,selectedTools:['cash','fixed_deposit','market'],assumptions:{existingDeposit:100000}});
+    policyYear:20,selectedTools:['cash','fixed_deposit','market'],assumptions:{existingDeposit:100000,fixedDeposits:[{principal:0,termYears:1,annualRate:0}]}});
   return state;
 }
 function page(state,id) {
@@ -57,8 +57,8 @@ test('resource disclosure and navigation stay within the approved sequence',()=>
   const state=make();
   assert.doesNotMatch(page(state,'P3'),/unified-optional/);
   const resources=page(state,'P4');
-  assert.match(resources,/data-optional="comparison-fixed"/);
-  assert.match(resources,/data-optional="comparison-market"/);
+  assert.doesNotMatch(resources,/data-optional="comparison-fixed"/);
+  assert.doesNotMatch(resources,/data-optional="comparison-market"/);
   assert.doesNotMatch(resources,/不同工具，各有作用，互補所長/);
   state.history=['P3']; assert.match(page(state,'P4'),/class="actions journey-actions"><button[^>]+data-action="back"/);
   assert.deepEqual(JOURNEY_EDITOR_PAGES.slice(-4).map(x=>x[0]),['P7','P6','P5','P12']);

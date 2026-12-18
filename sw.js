@@ -1,7 +1,7 @@
 const DEPLOYMENT_ID = '__AVA_DEPLOYMENT_ID__';
 const CACHE_PREFIX = 'ava-saving-phase1-shell-';
 const LEGACY_CACHES = ['ava-saving-phase1-v2', 'ava-saving-phase1-20260930-p6-rail-v1'];
-const CACHE = `${CACHE_PREFIX}v1.17.4-${DEPLOYMENT_ID}`;
+const CACHE = `${CACHE_PREFIX}v1.17.5-${DEPLOYMENT_ID}`;
 const SHELL = ['./', './index.html','./recruit-return.js', './styles.css', './manifest.webmanifest', './version.json', './icon.svg', './src/main.js', './src/build.js', './src/calculation.js', './src/v150-comparison.js', './src/data.js', './src/state.js', './src/views.js', './src/media.js', './src/pdf.js', './src/portable.js', './src/integration.js', './src/admin.js', './src/money.js', './src/scenario-flow.js', './src/scenario2-market-history.js', './src/market-monthly.js', './src/update-gate.js', './assets/lifestyle-enjoy.webp', './assets/lifestyle-work.webp', './assets/lifestyle-family.webp', './assets/lifestyle-future.webp', './assets/concern-inflation.svg', './assets/concern-market.svg', './assets/concern-deposit.svg', './assets/concern-income.svg'];
 
 self.addEventListener('message', event => {
