@@ -694,7 +694,8 @@ test('Customer View keeps the blue combined account-value card clear and aggrega
   assert.match(app.innerHTML, /withdrawal-summary|整體效果/);
   const actionContainer = app.innerHTML.match(/<div class="actions presentation-actions customer-summary-actions"[^>]*data-summary-actions="right"[^>]*>([\s\S]*?)<\/div>/)?.[0] || '';
   assert.ok(actionContainer);
-  assert.match(actionContainer, /data-action="print"/);
+  assert.doesNotMatch(actionContainer, /data-action="print"/);
+  assert.match(actionContainer, /data-action="poster-save"/);
   assert.match(actionContainer, /data-action="close-customer"/);
   assert.match(actionContainer, /customer-summary-actions/);
 });

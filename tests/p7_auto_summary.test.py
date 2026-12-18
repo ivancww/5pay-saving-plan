@@ -89,7 +89,8 @@ for(const n of [1,2,3]) for(const annual of [50000,12345]) {
  assert.equal(count(report,/class="customer-contribution-total"/g),n===1?0:1);
  if(n>1) assert.ok(report.includes(`<span>合計供款</span><strong>${format(annual*5*n)}</strong>`));
  assert.doesNotMatch(page,/class="result-card"|withdrawalOverallYear/);
- assert.match(report,/data-action="print"/);
+ assert.doesNotMatch(report,/data-action="print"/);
+ assert.match(report,/data-action="poster-save"/);
 }
 console.log('Genuine auto accumulation: all 18 phase/choice combinations, exact zero/value, independent mixed summary, single/multi UI and dynamic contribution details passed');
 '''

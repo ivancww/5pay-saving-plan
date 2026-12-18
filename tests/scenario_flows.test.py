@@ -128,7 +128,8 @@ for(const state of [s2,s3]){
   assert.match(html(state,'P6'),/accumulation-time-rail/);
   assert.match(html(state,'P7'),/withdrawal-start-rail/);
   state.customerView=true;
-  assert.match(html(state,'P7'),/data-action="print"/);
+  assert.doesNotMatch(html(state,'P7'),/data-action="print"/);
+  assert.match(html(state,'P7'),/data-action="poster-save"/);
   state.customerView=false;
 }
 const officialBefore=calculateOfficial({annualContribution:50000,policyYear:15,strategyCode:'none',official});

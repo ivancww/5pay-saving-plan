@@ -1,3 +1,4 @@
+import { independentSelections } from './v150-comparison.js';
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, resolveTargetYear, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
@@ -361,6 +362,21 @@ app.addEventListener('click', event => {
     const start=Number(official?.strategies?.find(x=>x.strategy_code===code)?.start_year);
     if (code!=='none' && Number(state.session.policyYear)<start) state.session.policyYear=supportedYears(official,'none').find(year=>year>=start) ?? state.session.policyYear;
   } }
+  if (['part-strategy','part-year'].includes(action) && state.pageId==='P12') {
+    const id=Number(control.dataset.part), passive=(state.session.comparisonStrategy || 'none')!=='none';
+    const choices=independentSelections(state.session,official,passive);
+    const choice=choices[id];
+    if (choice) {
+      state.session.partComparisons ||= {};
+      const saved=state.session.partComparisons[id] || {};
+      if (action==='part-strategy') {
+        const point=phaseStrategyChoices(official).find(p=>p.strategy_code===control.dataset.value && p.strategy_code!=='none');
+        if (point) state.session.partComparisons[id]={...saved,code:point.strategy_code,year:point.policyYear};
+      } else if (choice.years.includes(Number(control.dataset.value))) {
+        state.session.partComparisons[id]={...saved,code:choice.code,year:Number(control.dataset.value)};
+      }
+    }
+  }
   if (action === 'select-withdrawal-start') {
     selectPhaseWithdrawal(state.session, Number(control.dataset.phaseId || 1), control.dataset.strategyCode, official);
   }

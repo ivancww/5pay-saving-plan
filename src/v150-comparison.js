@@ -1,4 +1,4 @@
-import { activeSavingPhases, calculateOfficial } from './calculation.js';
+import { activeSavingPhases, calculateOfficial, supportedYears, phaseStrategyChoices } from './calculation.js';
 import { normalizeMoneyValue } from './money.js';
 
 // Both paths receive exactly the same annual budget. The saving path allocates
@@ -58,4 +58,62 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
     withdrawalComparison={bankRemaining,savingRemaining:remainingValue==null ? null : savingBank+remainingValue,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
   }
   return {...base,incomeAvailable,incomeReason:incomeAvailable ? '' : '所選年份超出官方領取資料範圍。',annualUsable:incomeAvailable ? annualUsable : null,cumulativeUsed:incomeAvailable ? cumulativeUsed : null,remainingValue,withdrawalComparison};
+}
+
+// Compare each five-year part at its independently selected local policy year.
+// Shared cash is counted once at the latest selected age. These are snapshots
+// at different ages, so the UI must identify the selected ages explicitly.
+export function compareIndependent({session, official, selections}) {
+  const phases=activeSavingPhases(session);
+  const budget=normalizeMoneyValue(session.annualContribution);
+  const deposit=normalizeMoneyValue(session.assumptions?.existingDeposit);
+  const rawRate=session.assumptions?.cashRate;
+  const rate=rawRate==null || rawRate==='' ? 0 : Number(rawRate)/100;
+  if (budget==null || deposit==null || !Number.isFinite(rate) || rate<0 ||
+      phases.some(p=>p.annualContribution==null || !Number.isInteger(selections[p.id]?.year) || selections[p.id].year<=0))
+    return {available:false,reason:'請輸入每份金額及有效觀察年齡。'};
+  const parts=phases.map(p=>{
+    const {year,code}=selections[p.id];
+    const strategy=code==='none' ? null : official?.strategies?.find(s=>s.strategy_code===code);
+    const start=Number(strategy?.start_year), withdrawalRate=Number(strategy?.withdraw_rate);
+    const valid=code==='none' || (start>0 && withdrawalRate>0);
+    const active=valid && strategy && year>=start;
+    const value=calculateOfficial({annualContribution:p.annualContribution,policyYear:year, strategyCode:active?code:'none',official});
+    let bank=0,shortfall=0;
+    for(let t=1;t<=year;t++){
+      bank=bank*(1+rate)+(t<=5?p.annualContribution:0);
+      const due=active && t>=start ? p.annualContribution*5*withdrawalRate : 0;
+      const paid=Math.min(bank,due);bank-=paid;shortfall+=due-paid;
+    }
+    const income=active?p.annualContribution*5*withdrawalRate:0;
+    const cumulative=active?income*(year-start+1):0;
+    return {...p,year,code,valid,bank,shortfall,income,cumulative,saving:value.available?value.remainingValue:null};
+  });
+  const horizon=Math.max(...parts.map(p=>p.offset+p.year));
+  let shared=deposit;
+  for(let t=1;t<=horizon;t++){
+    const premium=phases.reduce((sum,p)=>sum+(t>p.offset && t<=p.offset+5?p.annualContribution:0),0);
+    if(premium>budget) return {available:false,parts,reason:'部分份數保費高於每年儲蓄。'};
+    shared=shared*(1+rate)+budget-premium;
+  }
+  const bank=shared+parts.reduce((sum,p)=>sum+p.bank,0);
+  const saving=parts.every(p=>p.saving!=null)?shared+parts.reduce((sum,p)=>sum+p.saving,0):null;
+  return {available:parts.every(p=>p.valid),parts,shared,bank,saving,
+    annualUsable:parts.every(p=>p.valid)?parts.reduce((sum,p)=>sum+p.income,0):null,
+    cumulativeUsed:parts.reduce((sum,p)=>sum+p.cumulative,0),
+    bankShortfall:parts.reduce((sum,p)=>sum+p.shortfall,0)};
+}
+
+export function independentSelections(session, official, passive) {
+  const points=phaseStrategyChoices(official).filter(p=>p.strategy_code!=='none');
+  return Object.fromEntries(activeSavingPhases(session).map(p=>{
+    const saved=session.partComparisons?.[p.id] || {};
+    const preferred=(saved.code && saved.code!=='none' ? saved.code : null) || (p.id===1 && session.comparisonStrategy!=='none' ? session.comparisonStrategy : null) || points[0]?.strategy_code || 'none';
+    const code=passive ? preferred : 'none';
+    const start=points.find(x=>x.strategy_code===code)?.policyYear || 0;
+    const years=supportedYears(official,code).filter(y=>y>=start).sort((a,b)=>a-b);
+    const desired=Number(saved.year ?? Number(session.policyYear || 15)-p.offset);
+    const year=years.includes(desired) ? desired : years.find(y=>y>=desired) ?? years.at(-1) ?? null;
+    return [p.id,{code,year,years}];
+  }));
 }
