@@ -70,6 +70,17 @@ try:
             assert page.locator('#edit-toggle').is_visible()
             page.locator('#header-expand').click()
             check(page,1,tablet)
+            # One and two pictures must fit with both navigation buttons without scrolling.
+            for key in ('enjoy','work'):
+                page.locator(f'[data-action="toggle-lifestyle"][data-value="{key}"]').click()
+                click(page,'continue-lifestyle')
+                page.locator('.context-card img').first.wait_for()
+                assert page.locator('.context-card').count() == (1 if key == 'enjoy' else 2)
+                assert page.evaluate("""() => [...document.querySelectorAll('.context-card img, .journey-actions [data-action="back"], .journey-actions [data-action="continue-mindset"]')].every(e => {const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight})""")
+                assert page.locator('.ava-front').evaluate('(e)=>e.scrollTop') == 0
+                click(page,'back')
+            for key in ('enjoy','work'):
+                page.locator(f'[data-action="toggle-lifestyle"][data-value="{key}"]').click()
             for key in ('enjoy','work','family','future'):
                 page.locator(f'[data-action="toggle-lifestyle"][data-value="{key}"]').click()
             images = page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"] img').evaluate_all('(a)=>a.map(x=>x.getAttribute("src"))')
