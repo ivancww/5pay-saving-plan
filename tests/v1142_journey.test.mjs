@@ -5,9 +5,9 @@ import { applyLocalOverrides } from '../src/data.js';
 const official=applyLocalOverrides({flow:Array.from({length:7},(_,i)=>({page_id:`P${i+1}`,order:i+1,enabled:true})),page_content:[{page_id:'GAP',content_id:'v142-goal-capital',headline:'Sheet 目標總額',enabled:true},{page_id:'P3',content_id:'v142-outcome-bank',headline:'Sheet 銀行',enabled:true}],return_tables:{'自動滾存':[{policy_year:10,multiplier:2}]},strategyMap:{none:'自動滾存'},strategies:[],current_methods:[]});
 const state=createState(); const app={innerHTML:''};
 assert.equal(state.pageId,'LIFESTYLE');
-render(app,state,official); for (const label of ['享受生活','自由自主','實現夢想','提升生活質素']) assert.match(app.innerHTML,new RegExp(label)); assert.equal((app.innerHTML.match(/data-action="toggle-lifestyle"/g)||[]).length,4); state.pageId='MINDSET'; render(app,state,official); assert.doesNotMatch(app.innerHTML,/data-action="toggle-mindset"/);
-state.session.lifestyles=['work']; state.pageId='MINDSET'; render(app,state,official); assert.match(app.innerHTML,/lifestyle-work\.webp/); assert.match(app.innerHTML,/工作變成選擇/); assert.doesNotMatch(app.innerHTML,/lifestyle-family\.webp/);
-state.pageId='P2'; render(app,state,official); assert.match(app.innerHTML,/自由自主/); assert.match(app.innerHTML,/現有的安排/); assert.equal((app.innerHTML.match(/data-action="select-confidence"/g)||[]).length,4);
+render(app,state,official); for (const label of ['享受生活','被動收入','實現夢想','提升生活質素']) assert.match(app.innerHTML,new RegExp(label)); assert.equal((app.innerHTML.match(/data-action="toggle-lifestyle"/g)||[]).length,4); state.pageId='MINDSET'; render(app,state,official); assert.doesNotMatch(app.innerHTML,/data-action="toggle-mindset"/);
+state.session.lifestyles=['work']; state.pageId='MINDSET'; render(app,state,official); assert.match(app.innerHTML,/lifestyle-work\.webp/); assert.match(app.innerHTML,/每月多一份被動收入/); assert.doesNotMatch(app.innerHTML,/lifestyle-family\.webp/);
+state.pageId='P2'; render(app,state,official); assert.match(app.innerHTML,/被動收入/); assert.match(app.innerHTML,/現有的安排/); assert.equal((app.innerHTML.match(/data-action="select-confidence"/g)||[]).length,4);
 state.pageId='GAP'; render(app,state,official); assert.match(app.innerHTML,/Sheet 目標總額/); assert.match(app.innerHTML,/data-field="targetMonthly"/); assert.match(app.innerHTML,/data-field="currentAge"/); assert.doesNotMatch(app.innerHTML,/data-field="existingMonthly"|data-gap-result/);
 state.session.selectedTools=['cash','fixed_deposit','market'];state.session.currentAge=40;state.session.targetAge=50;state.session.annualContribution=10000;state.session.targetCapital=250000;state.session.targetMonthly=20000;state.session.assumptions.existingDeposit=100000;
 state.pageId='P3'; render(app,state,official); assert.match(app.innerHTML,/HK\$ 200,000/); assert.doesNotMatch(app.innerHTML,/data-preview-strategy/); assert.doesNotMatch(app.innerHTML,/data-market-chart|data-optional="market"/); state.session.selectedTools=['fixed_deposit']; state.pageId='P3'; render(app,state,official); assert.match(app.innerHTML,/續期息率/);
@@ -40,3 +40,9 @@ state.customerView=false;state.pageId='P6';
 const p09={...official,journey:[{record_id:'p09-auto',subject:'自訂滾存',enabled:true},{record_id:'p09-passive',subject:'自訂收入',enabled:true},{record_id:'p09-target',subject:'自訂期望',enabled:true},{record_id:'p09-bank',subject:'自訂銀行',enabled:true},{record_id:'p09-bank-saving',subject:'自訂組合',enabled:true}]};
 render(app,state,p09);
 for(const label of ['自訂滾存','自訂收入','自訂期望','自訂銀行','自訂組合','HK$ 250,000']) assert.ok(app.innerHTML.includes(label),label);
+
+// Existing Sheet records retain their stable IDs while the label is updated.
+const legacyWork={...official,journey:[{record_id:'card-work',subject:'自由自主',enabled:true},{record_id:'prompt-work',content:'如果工作變成選擇而非必須，你最想保留甚麼自由？',enabled:true}]};
+assert.equal(lifestyleLabels(legacyWork).work,'被動收入');
+state.session.lifestyles=['work'];state.pageId='MINDSET';render(app,state,legacyWork);
+assert.match(app.innerHTML,/被動收入/);assert.doesNotMatch(app.innerHTML,/工作變成選擇/);

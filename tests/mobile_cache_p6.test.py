@@ -28,7 +28,7 @@ assert 'overflow-x:hidden' not in styles
 # workflow; no source edit is needed for a release.
 assert "const DEPLOYMENT_ID = '__AVA_DEPLOYMENT_ID__';" in sw
 assert "const CACHE_PREFIX = 'ava-saving-phase1-shell-';" in sw
-assert '`${CACHE_PREFIX}v1.17.6-${DEPLOYMENT_ID}`' in sw
+assert '`${CACHE_PREFIX}v1.17.7-${DEPLOYMENT_ID}`' in sw
 assert 'GITHUB_SHA' in workflow
 assert 'sed -i' in workflow
 assert '__AVA_DEPLOYMENT_ID__' in workflow

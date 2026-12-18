@@ -171,9 +171,9 @@ function start(state, official) {
 }
 
 const LIFESTYLES = [
-  ['enjoy','享受生活'], ['work','自由自主'], ['family','實現夢想'], ['future','提升生活質素']
+  ['enjoy','享受生活'], ['work','被動收入'], ['family','實現夢想'], ['future','提升生活質素']
 ];
-export function lifestyleLabels(official = {}, overrides = {}) { return Object.fromEntries(LIFESTYLES.map(([key, fallback]) => [key, overrides?.cards?.[`v142-lifestyle-${key}`]?.headline ?? journeyRecord(official, `card-${key}`)?.subject ?? journeyText(official, overrides, 'LIFESTYLE', `v142-lifestyle-${key}`, fallback)])); }
+export function lifestyleLabels(official = {}, overrides = {}) { return Object.fromEntries(LIFESTYLES.map(([key, fallback]) => { const custom=overrides?.cards?.[`v142-lifestyle-${key}`]?.headline; const label=journeyRecord(official, `card-${key}`)?.subject ?? journeyText(official, overrides, 'LIFESTYLE', `v142-lifestyle-${key}`, fallback); return [key, custom ?? (key==='work' && ['自由自主','自由自在'].includes(label) ? '被動收入' : label)]; })); }
 function lifestylePage(state, official, overrides) {
   const selected = state.session.lifestyles || []; const labels = lifestyleLabels(official, overrides), images = lifestyleImages(official);
   const cards = orderedJourney(LIFESTYLES, official, 'card').map(([key, label]) => {
@@ -208,12 +208,12 @@ function gapPage(state, official, overrides) {
   return `<div class="future-fields"><label class="ava-label"><span data-gap-content="v142-p06-age">${label('v142-p06-age','目前年齡')}</span><input class="ava-input" id="customer-age" type="number" min="0" max="120" step="1" data-field="currentAge" value="${esc(state.session.currentAge ?? '')}" placeholder="例如 40"></label><label class="ava-label"><span data-gap-content="v142-goal-age">${label('v142-goal-age','希望實現嘅年齡')}</span><input class="ava-input" id="target-age" type="number" min="0" max="120" step="1" data-field="targetAge" value="${esc(state.session.targetAge ?? '')}"></label></div>${state.session.ageError ? '<p role="alert">請先輸入有效的目前年齡。</p>' : ''}${state.session.targetAgeError ? '<p role="alert">目標年齡須為 0 至 120 歲，並不可早於目前年齡。</p>' : ''}<div class="gap-inputs"><label class="ava-label"><span data-gap-content="gap-target">${label('gap-target','期望每月被動收入')}</span><div class="money-input"><span>HK$</span><input data-field="targetMonthly" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetMonthly)}"></div></label><label class="ava-label"><span data-gap-content="v142-goal-capital">${label('v142-goal-capital','期望未來的財富')}</span><div class="money-input"><span>HK$</span><input data-field="targetCapital" data-money-input inputmode="numeric" value="${inputMoney(state.session.targetCapital)}"></div></label></div><p class="journey-guide" data-journey-content="goal-guide">${esc(guide)}</p><div class="actions"><button class="ava-button ava-button--primary" data-action="continue-gap" type="button">繼續下一步 →</button></div>`;
 }
 
-const LIFESTYLE_PROMPTS = {enjoy:'如果生活可以留更多時間畀自己，你最想怎樣享受每一天？',work:'如果工作變成選擇而非必須，你最想保留甚麼自由？',family:'如果有資源實現一直想做的事，你最想先完成哪個夢想？',future:'未來想維持怎樣的生活質素，才令你覺得安心？'};
+const LIFESTYLE_PROMPTS = {enjoy:'如果生活可以留更多時間畀自己，你最想怎樣享受每一天？',work:'如果每月多一份被動收入，你最想用呢筆收入安排啲咩？',family:'如果有資源實現一直想做的事，你最想先完成哪個夢想？',future:'未來想維持怎樣的生活質素，才令你覺得安心？'};
 function mindsetPage(state, official, overrides) {
   const labels = lifestyleLabels(official, overrides), images = lifestyleImages(official);
   const allowed = LIFESTYLES.map(([key]) => key);
   const selected = orderedJourney(LIFESTYLES, official, 'prompt').filter(([key]) => journeyVisible(official, `card-${key}`) && journeyCondition(rawJourneyRecord(official, `prompt-${key}`), state.session.lifestyles || [], allowed, key));
-  const content = selected.length ? selected.map(([key]) => `<article class="context-card"><img src="${esc(images[key])}" alt=""><div><strong>${esc(labels[key])}</strong><p data-journey-content="v142-p02-${key}">${esc((overrides?.cards?.[`v142-p02-${key}`]?.headline ?? journeyRecord(official, `prompt-${key}`)?.content ?? journeyText(official, overrides, 'MINDSET', `v142-p02-${key}`, LIFESTYLE_PROMPTS[key])))}</p></div></article>`).join('') : '<p>你想像中的未來生活，最希望有哪些選擇？</p>';
+  const content = selected.length ? selected.map(([key]) => `<article class="context-card"><img src="${esc(images[key])}" alt=""><div><strong>${esc(labels[key])}</strong><p data-journey-content="v142-p02-${key}">${esc((overrides?.cards?.[`v142-p02-${key}`]?.headline ?? (key==='work' ? LIFESTYLE_PROMPTS.work : journeyRecord(official, `prompt-${key}`)?.content ?? journeyText(official, overrides, 'MINDSET', `v142-p02-${key}`, LIFESTYLE_PROMPTS[key]))))}</p></div></article>`).join('') : '<p>你想像中的未來生活，最希望有哪些選擇？</p>';
   return `<div class="context-grid">${content}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset">繼續 →</button></div>`;
 }
 

@@ -5,7 +5,7 @@ export function exportCustomerView() {
 
 const POSTER_LIFESTYLES = {
   enjoy: ['享受生活', './assets/lifestyle-enjoy.webp'],
-  work: ['自由自主', './assets/lifestyle-work.webp'],
+  work: ['被動收入', './assets/lifestyle-work.webp'],
   family: ['實現夢想', './assets/lifestyle-family.webp'],
   future: ['提升生活質素', './assets/lifestyle-future.webp']
 };

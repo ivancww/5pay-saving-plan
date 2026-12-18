@@ -498,3 +498,9 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .comparison-disclosure-body{padding:0 16px 16px}
 .comparison-disclosure-body .gap-comparison{padding:0;background:transparent}
 .comparison-disclosure-body .outcome-card{margin-top:8px}
+
+/* Keep navigation immediately below the lifestyle pictures. */
+.front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body{flex:0 0 auto;display:flex;flex-direction:column;gap:8px}
+.front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body .lifestyle-grid,
+.front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body .context-grid{flex:none}
+.front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body .actions{margin:4px 0 0;padding:0}
