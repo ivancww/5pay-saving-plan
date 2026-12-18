@@ -49,7 +49,7 @@ test('goal comparison and cumulative results use the appropriate phases',()=>{
   state.session.comparisonStrategy='withdraw7_from8';
   const income=page(state,'P12');
   assert.match(income,/每年可領取/); assert.match(income,/累積已領取/);
-  assert.match(income,/每月等值/); assert.match(income,/當時戶口價值/);
+  assert.match(income,/每月等值/); assert.match(income,/領取收入後的戶口價值/);
 });
 test('resource disclosure and navigation stay within the approved sequence',()=>{
   const state=make();
@@ -58,7 +58,7 @@ test('resource disclosure and navigation stay within the approved sequence',()=>
   assert.match(resources,/data-optional="comparison-fixed"/);
   assert.match(resources,/data-optional="comparison-market"/);
   assert.doesNotMatch(resources,/不同工具，各有作用，互補所長/);
-  state.history=['P3']; assert.match(page(state,'P4'),/class="card-back"/);
+  state.history=['P3']; assert.match(page(state,'P4'),/class="actions journey-actions"><button[^>]+data-action="back"/);
   assert.deepEqual(JOURNEY_EDITOR_PAGES.slice(-4).map(x=>x[0]),['P7','P6','P5','P12']);
   const csv=readFileSync('docs/v1170/journey.csv','utf8');
   assert.match(csv,/page12,12,P12/);

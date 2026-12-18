@@ -25,7 +25,27 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   if(strategyCode==='none') return base;
   const strategy=official?.strategies?.find(x=>x.strategy_code===strategyCode && Number(x.start_year)>0);
   if(!strategy) return {...base,incomeAvailable:false,incomeReason:'未有可用的官方領取安排。'};
-  const income=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode,official}));
-  if(income.some(x=>!x.available)) return {...base,incomeAvailable:false,incomeReason:'部分期數沒有對應官方年份，未能合計。'};
-  return {...base,incomeAvailable:true,annualUsable:income.reduce((sum,x)=>sum+x.annualUsable,0),cumulativeUsed:income.reduce((sum,x)=>sum+x.cumulativeUsed,0),remainingValue:income.reduce((sum,x)=>sum+x.remainingValue,0)};
+  const income=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode:n-p.offset >= Number(strategy.start_year) ? strategyCode : 'none',official}));
+  if(income.some(x=>!x.available)) return {...base,incomeAvailable:false,incomeReason:'部分份數沒有對應官方年份，未能合計。'};
+  const annualUsable=income.reduce((sum,x)=>sum+x.annualUsable,0);
+  const cumulativeUsed=income.reduce((sum,x)=>sum+x.cumulativeUsed,0);
+  const remainingValue=income.reduce((sum,x)=>sum+x.remainingValue,0);
+  const withdrawalRate=Number(strategy.withdraw_rate);
+  let withdrawalComparison=null;
+  if (Number.isFinite(withdrawalRate) && withdrawalRate>0 && Number(strategy.start_year)>0) {
+    let bankRemaining=deposit, bankShortfall=0;
+    // Both paths use the same budget and the same scheduled year-end income.
+    // A bank balance cannot become negative when it cannot fund a withdrawal.
+    for (let t=1;t<=n;t++) {
+      bankRemaining=bankRemaining*(1+rate)+annual;
+      const scheduled=phases.reduce((sum,p)=>sum+(
+        t>=p.offset+Number(strategy.start_year) && p.annualContribution!=null
+          ? p.annualContribution*5*withdrawalRate : 0),0);
+      const paid=Math.min(bankRemaining,scheduled);
+      bankRemaining-=paid;
+      bankShortfall+=scheduled-paid;
+    }
+    withdrawalComparison={bankRemaining,savingRemaining:savingBank+remainingValue,bankShortfall};
+  }
+  return {...base,incomeAvailable:true,annualUsable,cumulativeUsed,remainingValue,withdrawalComparison};
 }

@@ -20,7 +20,9 @@ content = read_csv('docs/v1160/page-content-changes.csv')
 for row in content:
     row['enabled'] = True
 tables = {'自動滾存': [dict(policy_year=y, multiplier=1.2+y/100) for y in (8, 10, 13, 15, 20, 30)]}
-bootstrap = dict(flow=flow, page_content=content, routing=[], current_methods=[], withdrawal_strategies=[], customer_view=[], journey=journey, return_tables=tables)
+tables['8年領取'] = [dict(policy_year=y, multiplier=1.1+y/100, withdrawal_rate=.07) for y in (8, 10, 13, 15, 20, 30)]
+strategies = [dict(strategy_code='withdraw7_from8', start_year=8, withdraw_rate=.07, sheet_name='8年領取', enabled=True)]
+bootstrap = dict(flow=flow, page_content=content, routing=[], current_methods=[], withdrawal_strategies=strategies, customer_view=[], journey=journey, return_tables=tables)
 
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
@@ -61,11 +63,11 @@ try:
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.locator('[data-action="toggle-lifestyle"]').first.wait_for()
             assert not page.locator('#app-header').is_visible()
-            page.locator('#header-expand').click()
             assert page.locator('#return-ava').is_visible()
-            page.locator('.header-menu').evaluate('(e)=>e.open=true')
+            page.locator('#header-expand').click()
+            assert page.locator('.brand-mark').inner_text() == 'S'
+            assert page.locator('#return-ava').is_visible()
             assert page.locator('#edit-toggle').is_visible()
-            page.locator('.header-menu').evaluate('(e)=>e.open=false')
             page.locator('#header-expand').click()
             check(page,1,tablet)
             for key in ('enjoy','work','family','future'):
@@ -105,12 +107,19 @@ try:
             assert page.locator('[data-saving-phase]').count()==1
             click(page,'next')
             assert page.locator('[data-journey-step="10"]').count()==1
-            page.locator('[data-action="v150-strategy"][data-value="none"]').click()
+            page.locator('[data-action="comparison-mode"][data-value="income"]').click()
+            assert page.get_by_text('每月收入等值與期望').is_visible()
+            assert page.get_by_text('領取收入後的戶口價值').is_visible()
+            assert page.locator('.income-comparison .goal-bar').count() == 2
+            page.locator('[data-action="comparison-mode"][data-value="auto"]').click()
+            assert not page.locator('.income-comparison').count()
             click(page,'next')
             assert page.locator('[data-journey-step="11"]').count()==1
             click(page,'add-saving-phase')
             click(page,'add-saving-phase')
             assert page.locator('[data-saving-phase]').count()==3
+            assert page.get_by_text('由 45 歲至 50 歲').is_visible()
+            assert page.get_by_text('由 50 歲至 55 歲').is_visible()
             click(page,'next')
             assert page.locator('[data-journey-step="12"]').count()==1
             assert page.locator('.phase-summary-grid .outcome-card').count()==3

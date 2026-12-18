@@ -64,7 +64,7 @@ try:
   page.locator('#annual-contribution').fill('50000');page.locator('#existing-deposit').fill('200000')
   assert 'HK$ 950,000' in page.locator('[data-target-age-outcome]').inner_text()
   if page.locator('#header-expand').get_attribute('aria-expanded') != 'true': page.locator('#header-expand').click()
-  page.locator('.header-menu summary').click();page.locator('#customer-view-button').click()
+  page.locator('#customer-view-button').click()
   assert 'HK$ 2,000,000' in page.locator('.customer-personal').inner_text()
   with page.expect_download() as downloaded: page.locator('[data-action="poster-save"]').click()
   with open(downloaded.value.path(),'rb') as picture: assert picture.read(8)==b'\x89PNG\r\n\x1a\n'

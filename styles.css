@@ -376,3 +376,58 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .goal-bar-marker{position:absolute;top:0;bottom:0;width:3px;background:#263642;transform:translateX(-50%)}
 .goal-bar-caption{margin-top:6px;font-size:14px}
 .goal-bar-over{display:inline-block;padding:3px 9px;border-radius:8px;background:#fff0ce;color:#793b06;font-weight:800}
+
+/* Journey navigation and responsive comparison views */
+.header-expand{min-height:44px;padding:env(safe-area-inset-top) 0 0;line-height:44px}
+.header-expand[aria-expanded="true"]{min-height:44px}
+.dock-return{position:absolute;top:env(safe-area-inset-top);right:max(10px,env(safe-area-inset-right));z-index:2;min-height:40px;display:inline-flex;align-items:center;gap:5px}
+.journey-actions{justify-content:space-between;align-items:center;flex-wrap:nowrap}
+.journey-actions .back-link{margin:0}
+.journey-actions>.ava-button--primary{margin-left:auto}
+.flow-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.comparison-mode{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#e8edf5}
+.comparison-mode button{border:0;border-radius:9px;padding:9px 14px;background:transparent;color:#334155;font-weight:700}
+.comparison-mode button[aria-pressed="true"]{background:#d0dcf4;color:#203c76}
+.comparison-mode button:disabled{opacity:.55;cursor:default}
+.front-wrap[data-journey-step="4"] .ava-main-card{background:transparent;border:0;box-shadow:none}
+.bridge-summary{display:grid;gap:18px}
+.bridge-summary>div{display:grid;gap:9px;min-width:0}
+.bridge-summary>div>span{color:var(--muted);font-weight:600}
+.front-wrap[data-journey-step="4"] .bridge-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.front-wrap[data-journey-step="4"] .bridge-images figure{margin:0;min-width:0}
+.front-wrap[data-journey-step="4"] .bridge-images img,
+.front-wrap[data-journey-step="2"] .context-card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.front-wrap[data-journey-step="4"] .bridge-images figcaption{padding:8px 4px;font-weight:700}
+.front-wrap[data-journey-step="2"] .context-card{display:block;min-width:0}
+.front-wrap[data-journey-step="2"] .context-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;align-items:start}
+.front-wrap[data-journey-step="2"] .context-card div{padding:12px}
+.bridge-question{width:100%}
+.comparison-bank{--comparison-color:#8bbbc6;background:#e4f2f4;color:#214c58}
+.comparison-saving{--comparison-color:#b9abd4;background:#f0eaf8;color:#493764}
+.v150-target-bars .outcome-card h3,.v150-target-bars .outcome-card strong{color:inherit}
+.goal-bar-track{background:#e3e8ef}
+.goal-bar-base{background:var(--comparison-color,#8bbbc6)}
+.goal-bar-surplus{background:#d5b786}
+.goal-bar-marker{background:#64748b}
+.goal-bar-caption{font-weight:650}
+.income-comparison .outcome-card{margin-top:8px}
+.income-start-options{display:grid;gap:8px}
+.front-wrap[data-journey-step="11"] .phase-journey{grid-template-columns:minmax(0,1fr)}
+.front-wrap[data-journey-step="11"] .phase-journey>.phase-arrow{display:block;text-align:center}
+.money-input{min-width:0}
+.money-input>span{flex-shrink:0;white-space:nowrap}
+.money-input input{min-width:0;width:100%}
+.phase-amount-input{max-width:320px}
+@media(max-width:520px){
+  .dock-return span{display:none}
+  .dock-return{padding:8px}
+  .comparison-mode button{padding:8px 10px}
+}
+.p4-visual-story .p4-color-bank,.p4-visual-story .p4-key-bank{background:#a9c6d0}
+.p4-visual-story .p4-color-saving,.p4-visual-story .p4-key-saving{background:#c4b5dc}
+.p4-visual-story .p4-simple-outcome--saving{background:#f0eaf8;border-color:#d7cce8}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px){
+  .ava-front .front-wrap:is([data-journey-step="1"],[data-journey-step="2"],[data-journey-step="3"],[data-journey-step="4"],[data-journey-step="5"],[data-journey-step="6"]){
+    min-height:0
+  }
+}

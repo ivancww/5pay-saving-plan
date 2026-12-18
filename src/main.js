@@ -7,7 +7,7 @@ import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
 import { exchangeAdminLaunch, handleAdminTabKeydown, openJourneyRecord, updateJourneyNavigator, publishOfficial, readChangedAdminPayload, renderAdmin, resetAdminTab, switchAdminRecord, switchAdminTab } from './admin.js';
 import { APP_VERSION, BUILD_ID } from './build.js';
-import { currentPath, supportedYears } from './calculation.js';
+import { currentPath, supportedYears, phaseStrategyChoices } from './calculation.js';
 import { formatMoneyInputElement, normalizeMoneyValue, parseMoney, readInputValue } from './money.js';
 import { MINDSETS, INVESTMENT_TOOLS, SCENARIO_GOALS, investmentPath, scenarioRoute, toggleChoice } from './scenario-flow.js';
 import { SCENARIO2_MARKET_HISTORY, normalizedMarketSeries, simulateMarketHistory, installMarketRows, restoreMarketRows } from './scenario2-market-history.js';
@@ -347,7 +347,20 @@ app.addEventListener('click', event => {
   if (action === 'next') nextPage();
   if (action === 'back') goBack(state);
   if (action === 'select-year') { state.session.policyYear = Number(control.dataset.value); state.session.targetYearFallback = ''; }
-  if (action === 'v150-strategy' && ['P6','P12'].includes(state.pageId)) { const code=control.dataset.value; if (code==='none' || official?.strategies?.some(x=>x.strategy_code===code)) state.session.comparisonStrategy=code; }
+  if (action === 'comparison-mode' && ['P6','P12'].includes(state.pageId)) {
+    if (control.dataset.value === 'auto') state.session.comparisonStrategy = 'none';
+    else {
+      const first = phaseStrategyChoices(official).find(x => x.strategy_code !== 'none');
+      if (first) {
+        state.session.comparisonStrategy = first.strategy_code;
+        if (Number(state.session.policyYear)<first.policyYear) state.session.policyYear=supportedYears(official,'none').find(year=>year>=first.policyYear) ?? state.session.policyYear;
+      }
+    }
+  }
+  if (action === 'v150-strategy' && ['P6','P12'].includes(state.pageId)) { const code=control.dataset.value; if (code==='none' || official?.strategies?.some(x=>x.strategy_code===code)) { state.session.comparisonStrategy=code;
+    const start=Number(official?.strategies?.find(x=>x.strategy_code===code)?.start_year);
+    if (code!=='none' && Number(state.session.policyYear)<start) state.session.policyYear=supportedYears(official,'none').find(year=>year>=start) ?? state.session.policyYear;
+  } }
   if (action === 'select-withdrawal-start') {
     selectPhaseWithdrawal(state.session, Number(control.dataset.phaseId || 1), control.dataset.strategyCode, official);
   }

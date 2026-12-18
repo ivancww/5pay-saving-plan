@@ -38,7 +38,7 @@ test('P07 shows calculated bank and saving results without the old four-card are
  assert.doesNotMatch(h,/<summary><strong>定期存款|<summary><strong>股票／ETF/);
  const details=draw('P4',[],session); assert.match(details,/<summary><strong>定期存款/); assert.match(details,/<summary><strong>股票／ETF/);
  assert.doesNotMatch(h,/data-market-chart|data-optional="market"/);
- assert.match(h,/HK\$ 200,000/); assert.match(h,/總額 HK\$ 200,000/);assert.doesNotMatch(h,/加入儲蓄計劃|未分開保證及非保證利益/);
+ assert.match(h,/HK\$ 200,000/); assert.doesNotMatch(h,/加入儲蓄計劃|未分開保證及非保證利益/);
  h=draw('P3',[],{...session,annualContribution:20000}); assert.match(h,/HK\$ 300,000/);
  h=draw('P3',[],{...session,selectedTools:['cash']}); assert.doesNotMatch(h,/<summary>定期存款|<summary>股票／ETF/);
 });
