@@ -33,7 +33,7 @@ jobs:
           node --test tests/v1132_review.test.mjs
           node --test tests/v1140_experience.test.mjs
           node --test tests/v1142_journey.test.mjs tests/v1142_partial.test.mjs tests/journey_sync.test.mjs tests/saving-v116-journey.test.mjs
-          node --test tests/admin-journey-navigation.test.mjs tests/saving-v117-journey.test.mjs tests/saving-v117-migration.test.mjs tests/v150-comparison.test.mjs
+          node --test tests/admin-journey-navigation.test.mjs tests/saving-v117-journey.test.mjs tests/saving-v117-migration.test.mjs tests/v150-comparison.test.mjs tests/saving-v1171-refinement.test.mjs
           node --test tests/mandatory_update.test.mjs
           node --test tests/market_cloud.test.mjs
           node --test tests/market_rollover.test.mjs
