@@ -66,6 +66,13 @@ function draw(focus = null, resetRails = []) {
     app.innerHTML = '<div class="ava-status ava-status--warning" role="alert"><strong>此 AVA 入口未啟用。</strong><p>Saving 目前只支援 Frontstage 和 User/Edit 入口。</p></div>';
     return;
   }
+  if (state.session.scenario === 'unified' && ['P6','P12'].includes(state.pageId) && state.session.comparisonStrategy == null) {
+    const first=phaseStrategyChoices(official).find(point => point.strategy_code !== 'none');
+    if (first) {
+      state.session.comparisonStrategy=first.strategy_code;
+      if (Number(state.session.policyYear)<first.policyYear) state.session.policyYear=supportedYears(official,'none').find(year=>year>=first.policyYear) ?? state.session.policyYear;
+    }
+  }
   const base = official || { flow: [], page_content: [], strategies: [], current_methods: [], return_tables: {}, version: {} };
   const effectiveOverrides = previewOverrides || overrides;
   // Snapshot only the currently rendered controls; never carry positions between pages.
@@ -74,10 +81,14 @@ function draw(focus = null, resetRails = []) {
   }]));
   const samePage = app.dataset?.renderedPage === state.pageId && app.dataset?.customerView === String(state.customerView);
   if (samePage && state.session.scenario === 'unified') app.querySelectorAll('details[data-optional]').forEach(item => { state.session.optionalOpen[item.dataset.optional] = item.open; });
+  const sameComparison = samePage && app.dataset?.comparisonMode === (state.session.comparisonStrategy || 'none');
+  const openComparison = sameComparison ? [...app.querySelectorAll('details[data-comparison-panel][open]')].map(item => item.dataset.comparisonPanel) : null;
   const openDetails = samePage ? [...app.querySelectorAll('details[data-breakdown][open]')].map(item => item.dataset.breakdown) : [];
   render(app, state, applyLocalOverrides(base, effectiveOverrides), effectiveOverrides, meta);
   if (app.dataset) {
     app.dataset.renderedPage = state.pageId;
+    app.dataset.comparisonMode = state.session.comparisonStrategy || 'none';
+    if (openComparison) app.querySelectorAll('details[data-comparison-panel]').forEach(item => { item.open = openComparison.includes(item.dataset.comparisonPanel); });
     app.dataset.customerView = String(state.customerView);
     app.querySelectorAll('details[data-breakdown]').forEach(item => { item.open = openDetails.includes(item.dataset.breakdown); });
   }
@@ -266,6 +277,13 @@ app.addEventListener('input', event => {
   if (marketEditing) { updateMarketSimulatorLive(); return; }
   if (!liveField) return;
 });
+// Also enforce exclusive disclosures on browsers without native details[name] support.
+app.addEventListener('toggle', event => {
+  const panel=event.target;
+  if (panel.isConnected && panel.matches?.('details[data-comparison-panel]') && panel.open) {
+    app.querySelectorAll('details[data-comparison-panel]').forEach(other => { if (other!==panel) other.open=false; });
+  }
+}, true);
 app.addEventListener('click', event => {
   const control = event.target.closest('[data-action]'); if (!control) return;
   const action = control.dataset.action;
