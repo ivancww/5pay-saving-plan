@@ -46,7 +46,7 @@ test('comparison account labels and empty holdings stay concise',()=>{
 });
 test('goal bars show the surplus and target without the footer note',()=>{
   const html=page(state(),'P6');
-  assert.match(html,/goal-bar-marker/);assert.match(html,/goal-bar-surplus/);
+  assert.match(html,/goal-bar-marker/);assert.match(html,/account-segment--cash/);assert.match(html,/account-segment--plan/);
   assert.match(html,/超出期望 \+HK\$ 50,000/);
   assert.doesNotMatch(html,/兩個累積情境使用相同每年儲蓄及時間/);
   const s=state();s.session.targetCapital=300000;
