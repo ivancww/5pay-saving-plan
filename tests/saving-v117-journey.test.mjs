@@ -49,8 +49,8 @@ test('goal comparison and cumulative results use the appropriate phases',()=>{
   assert.doesNotMatch(total,/5 年總投入/);
   state.session.comparisonStrategy='withdraw7_from8';
   const income=page(state,'P12');
-  assert.match(income,/各份被動收入合計/);
-  assert.match(income,/每月收入等值與期望/); assert.match(income,/銀行＋Saving Plan/);
+  assert.match(income,/各份 Saving Plan · 每月收入等值/);
+  assert.match(income,/data-comparison-panel="income" open/); assert.match(income,/銀行＋Saving Plan/);
   assert.equal((income.match(/data-action="part-strategy"/g)||[]).length,3);
 });
 test('resource disclosure and navigation stay within the approved sequence',()=>{
