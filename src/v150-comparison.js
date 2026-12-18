@@ -35,7 +35,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   if(fixed==null) return {available:false,reason:"請完成定期存款本金、年期及年息。"};
   bank+=fixed;
   const adjustedSaving=saving==null?null:saving+fixed;
-  const base={available:true,bank,saving:adjustedSaving,complete,rateKnown:rawRate != null && rawRate !== '',reason:complete?'':'部分已開始期數未有對應官方年份，沒有插值。'};
+  const base={available:true,bank,saving:adjustedSaving,complete,savingPlanValue:complete?auto.reduce((sum,x)=>sum+x.futureValue,0):null,rateKnown:rawRate != null && rawRate !== '',reason:complete?'':'部分已開始期數未有對應官方年份，沒有插值。'};
   if(strategyCode==='none') return base;
   const strategy=official?.strategies?.find(x=>x.strategy_code===strategyCode && Number(x.start_year)>0);
   if(!strategy) return {...base,incomeAvailable:false,incomeReason:'未有可用的官方領取安排。'};
@@ -68,7 +68,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
       bankRemaining-=paid;
       bankShortfall+=scheduled-paid;
     }
-    withdrawalComparison={bankRemaining:bankRemaining+fixed,savingRemaining:remainingValue==null ? null : savingBank+remainingValue+fixed,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
+    withdrawalComparison={savingPlanValue:remainingValue,bankRemaining:bankRemaining+fixed,savingRemaining:remainingValue==null ? null : savingBank+remainingValue+fixed,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
   }
   return {...base,incomeAvailable,incomeReason:incomeAvailable ? '' : '所選年份超出官方領取資料範圍。',annualUsable:incomeAvailable ? annualUsable : null,cumulativeUsed:incomeAvailable ? cumulativeUsed : null,remainingValue,withdrawalComparison};
 }

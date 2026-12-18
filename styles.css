@@ -474,3 +474,10 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 }
 .front-wrap[data-journey-step="2"] .journey-actions{margin:12px 0 0;padding:0;justify-content:space-between}
 .front-wrap[data-journey-step="2"] .ava-support:empty{display:none}
+.account-segment--cash{background:#8bbbc6}
+.account-segment--fixed{background:#d4b780}
+.account-segment--plan{background:#b9abd4}
+.account-segment{display:block;height:100%;flex-shrink:0}
+.account-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:10px}
+.account-legend span{display:inline-flex;align-items:center;gap:5px}
+.account-legend i{width:10px;height:10px;border-radius:3px}
