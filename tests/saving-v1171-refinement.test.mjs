@@ -13,7 +13,7 @@ function state() {
   const s=createState({currentAge:40});
   Object.assign(s.session,{annualContribution:10000,targetCapital:150000,targetAge:50,
     policyYear:10,selectedTools:['cash','fixed_deposit','market'],
-    assumptions:{existingDeposit:100000}});
+    assumptions:{existingDeposit:100000,fixedDeposits:[{principal:0,termYears:1,annualRate:0}]}});
   return s;
 }
 function page(s,id) {
@@ -40,8 +40,8 @@ test('compact age outcome shows only the labelled bank total',()=>{
 test('comparison account labels and empty holdings stay concise',()=>{
   const html=page(state(),'P4');
   assert.match(html,/加入複利戶口/);assert.match(html,/銀行＋複利戶口/);
-  assert.match(html,/data-optional="comparison-fixed"/);
-  assert.match(html,/data-optional="comparison-market"/);
+  assert.doesNotMatch(html,/data-optional="comparison-fixed"/);
+  assert.doesNotMatch(html,/data-optional="comparison-market"/);
   assert.doesNotMatch(html,/暫未有完整定期資料|暫未輸入股票本金/);
 });
 test('goal bars show the surplus and target without the footer note',()=>{

@@ -86,20 +86,22 @@ try:
             assert page.locator('.journey-guide').inner_text() == '你認為理想財富需要靠時間慢慢累積，還是希望一夜之間達成或接近目標？'
             for selector,value in [('#customer-age','40'),('[data-field="targetAge"]','55'),('[data-field="targetMonthly"]','30000'),('[data-field="targetCapital"]','2000000')]:
                 page.locator(selector).fill(value)
-            click(page,'continue-gap'); check(page,6,tablet)
+            click(page,'continue-gap'); assert page.locator('.eyebrow').first.inner_text().startswith('P7')
             assert '平衡穩定性' in page.locator('.journey-guide').inner_text()
-            click(page,'continue-concerns')
             page.locator('#annual-contribution').fill('50000')
             page.locator('#existing-deposit').fill('200000')
             assert 'HK$ 950,000' in page.locator('[data-target-age-outcome]').inner_text()
             assert page.locator('[data-market-chart]').count()==0
             assert page.locator('details.unified-optional').count()==0
+            page.locator('[data-holding-field="principal"]').first.fill('100000')
+            page.locator('[data-holding-field="termYears"]').first.fill('2')
+            page.locator('[data-holding-field="annualRate"]').first.fill('3')
+            page.locator('[data-field="inflationRate"]').fill('2')
+            assert '今日購買力' in page.locator('[data-real-value]').inner_text()
             click(page,'next')
             selected=page.locator('#comparison-time-rail [aria-selected="true"]')
             assert selected.inner_text().startswith('55歲'), selected.inner_text()
             assert selected.evaluate('(e)=>{const a=e.getBoundingClientRect(), b=e.parentElement.getBoundingClientRect();return a.left>=b.left-2 && a.right<=b.right+2}')
-            for name in ('定期存款','股票／ETF'):
-                page.locator('details[data-optional] summary').filter(has_text=name).click()
             page.locator('#comparison-time-rail [data-value="10"]').click()
             assert page.locator('#comparison-time-rail [aria-selected="true"]').inner_text().startswith('50歲')
             click(page,'next')

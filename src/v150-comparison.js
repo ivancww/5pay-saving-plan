@@ -1,6 +1,15 @@
 import { activeSavingPhases, calculateOfficial, supportedYears, phaseStrategyChoices } from './calculation.js';
 import { normalizeMoneyValue } from './money.js';
 
+// Existing deposits remain separate from new savings. After maturity the
+// proceeds are held at 0% unless a new contract is entered.
+export function existingFixedValue(session, year) {
+  if (!(session.selectedTools || []).includes('fixed_deposit')) return 0;
+  const items=session.assumptions?.fixedDeposits || [];
+  if (!items.length || items.some(x=>x.principal==null || x.principal==='' || x.termYears==null || x.termYears==='' || x.annualRate==null || x.annualRate==='' || !Number.isFinite(Number(x.principal)) || Number(x.principal)<0 || !Number.isFinite(Number(x.termYears)) || Number(x.termYears)<=0 || !Number.isFinite(Number(x.annualRate)) || Number(x.annualRate)<0)) return null;
+  return items.reduce((sum,x)=>sum+Number(x.principal)*(1+Number(x.annualRate)/100)**Math.min(year,Number(x.termYears)),0);
+}
+
 // Both paths receive exactly the same annual budget. The saving path allocates
 // each active phase's five premiums out of that budget; any remainder stays in
 // bank. A budget shortfall is unknown funding, never an implicit extra deposit.
@@ -22,7 +31,11 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   const auto=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode:'none',official}));
   const complete=auto.length>0 && auto.every(x=>x.available);
   const saving=complete ? savingBank+auto.reduce((sum,x)=>sum+x.futureValue,0) : null;
-  const base={available:true,bank,saving,complete,rateKnown:rawRate != null && rawRate !== '',reason:complete?'':'部分已開始期數未有對應官方年份，沒有插值。'};
+  const fixed=existingFixedValue(session,n);
+  if(fixed==null) return {available:false,reason:"請完成定期存款本金、年期及年息。"};
+  bank+=fixed;
+  const adjustedSaving=saving==null?null:saving+fixed;
+  const base={available:true,bank,saving:adjustedSaving,complete,rateKnown:rawRate != null && rawRate !== '',reason:complete?'':'部分已開始期數未有對應官方年份，沒有插值。'};
   if(strategyCode==='none') return base;
   const strategy=official?.strategies?.find(x=>x.strategy_code===strategyCode && Number(x.start_year)>0);
   if(!strategy) return {...base,incomeAvailable:false,incomeReason:'未有可用的官方領取安排。'};
@@ -55,7 +68,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
       bankRemaining-=paid;
       bankShortfall+=scheduled-paid;
     }
-    withdrawalComparison={bankRemaining,savingRemaining:remainingValue==null ? null : savingBank+remainingValue,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
+    withdrawalComparison={bankRemaining:bankRemaining+fixed,savingRemaining:remainingValue==null ? null : savingBank+remainingValue+fixed,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
   }
   return {...base,incomeAvailable,incomeReason:incomeAvailable ? '' : '所選年份超出官方領取資料範圍。',annualUsable:incomeAvailable ? annualUsable : null,cumulativeUsed:incomeAvailable ? cumulativeUsed : null,remainingValue,withdrawalComparison};
 }
@@ -96,6 +109,9 @@ export function compareIndependent({session, official, selections}) {
     if(premium>budget) return {available:false,parts,reason:'部分份數保費高於每年儲蓄。'};
     shared=shared*(1+rate)+budget-premium;
   }
+  const fixed=existingFixedValue(session,horizon);
+  if(fixed==null) return {available:false,parts,reason:"請完成定期存款本金、年期及年息。"};
+  shared+=fixed;
   const bank=shared+parts.reduce((sum,p)=>sum+p.bank,0);
   const saving=parts.every(p=>p.saving!=null)?shared+parts.reduce((sum,p)=>sum+p.saving,0):null;
   return {available:parts.every(p=>p.valid),parts,shared,bank,saving,

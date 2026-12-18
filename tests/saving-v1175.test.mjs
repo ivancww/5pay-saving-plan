@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {existingFixedValue,compareAtYear,compareIndependent} from '../src/v150-comparison.js';
+import {realValueText,render} from '../src/views.js';
+import {createState} from '../src/state.js';
+const session={annualContribution:10000,targetCapital:250000,currentAge:40,targetAge:50,policyYear:10,inflationRate:2,selectedTools:['cash','fixed_deposit','market'],assumptions:{existingDeposit:100000,cashRate:0,fixedDeposits:[{principal:50000,termYears:2,annualRate:3}]}};
+const official={strategyMap:{none:'auto'},return_tables:{auto:[{policy_year:10,multiplier:2}]}};
+test('existing fixed deposits stop earning at maturity and are included on both sides',()=>{
+ const fixed=50000*1.03**2;
+ assert.equal(existingFixedValue(session,10),fixed);
+ const a=compareAtYear({session,year:10,official});
+ const b=compareAtYear({session:{...session,selectedTools:['cash']},year:10,official});
+ assert.ok(Math.abs(a.bank-b.bank-fixed)<1e-7);
+ assert.ok(Math.abs(a.saving-b.saving-fixed)<1e-7);
+ const c=compareIndependent({session,official,selections:{1:{year:10,code:'none'}}});
+ assert.ok(Math.abs(c.bank-a.bank)<1e-7);
+ assert.equal(existingFixedValue({...session,assumptions:{}},10),null);
+});
+test('inflation uses real purchasing power and the goal gap',()=>{
+ assert.match(realValueText(session),/今日購買力/);
+ assert.match(realValueText(session),/距離期望相差/);
+ assert.equal(realValueText({...session,inflationRate:null}),'');
+});
+test('tools and maturity appear on page seven and not page eight',()=>{
+ const s=createState();Object.assign(s.session,session);const app={innerHTML:''};
+ s.pageId='P3';render(app,s,official);assert.match(app.innerHTML,/到期後再決定/);assert.match(app.innerHTML,/data-holding-field/);
+ s.pageId='P4';render(app,s,official);assert.doesNotMatch(app.innerHTML,/data-holding-field|到期後再決定/);
+});
