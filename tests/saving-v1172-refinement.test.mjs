@@ -76,22 +76,16 @@ test('passive mode has income and post-withdrawal account comparisons, including
   assert.equal(unknown.withdrawalComparison.missingPhases,1);
 });
 
-test('exclusive panels show policy income, unwithdrawn bank and inflation-adjusted values',()=>{
+test('exclusive panels show policy income and unwithdrawn bank without inflation',()=>{
   const s=state();s.session.comparisonStrategy=code;s.session.inflationRate=2;
   const h=page(s,'P6');
   assert.match(h,/data-comparison-panel="income" open/);
   assert.match(h,/data-comparison-panel="goal" >/);
-  assert.match(h,/data-comparison-panel="inflation" >/);
+  assert.doesNotMatch(h,/data-comparison-panel="inflation"/);
   assert.match(h,/累積領取 3 年，共 HK\$ 10,500/);
   assert.match(h,/銀行未提取收入/);
   assert.match(h,/戶口價值＋累積已領取/);
-  const power=h.slice(h.indexOf('data-comparison-panel="inflation"'));
-  assert.match(power,/50歲時/);
-  assert.match(power,/只放銀行/);
-  assert.match(power,/銀行＋Saving Plan/);
-  const money=n=>'HK$ '+Math.round(n).toLocaleString('en-US');
-  assert.ok(power.includes(money(200000/1.02**10)));
-  assert.ok(power.includes(money(225000/1.02**10)));
+
 });
 
 test('independent bank baseline does not deduct policy withdrawals',async()=>{
