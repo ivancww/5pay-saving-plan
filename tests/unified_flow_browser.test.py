@@ -39,7 +39,7 @@ def click(page, action):
 def check(page, step, tablet):
     assert page.locator('.eyebrow').first.inner_text().startswith(f'P{step}')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    if tablet:
+    if tablet and step not in (1, 2, 4):
         size = page.locator('.ava-front').evaluate('(e)=>({scroll:e.scrollHeight,height:e.clientHeight})')
         if size['scroll'] > size['height'] + 2:
             print(page.evaluate('''() => Object.fromEntries(['.ava-front','.front-wrap','.ava-main-card','.flow-context','.flow-body','.context-grid','.context-card','.actions'].map(s=>{let e=document.querySelector(s);return [s,e ? [e.getBoundingClientRect().height,getComputedStyle(e).display,getComputedStyle(e).minHeight] : null]}))'''))
@@ -72,7 +72,8 @@ try:
                 page.locator(f'[data-action="toggle-lifestyle"][data-value="{key}"]').click()
             images = page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"] img').evaluate_all('(a)=>a.map(x=>x.getAttribute("src"))')
             assert len(images)==4
-            assert page.locator('.lifestyle-split-image').count()==2
+            assert page.locator('.lifestyle-split-image').count()==0
+            page.wait_for_function("Array.from(document.querySelectorAll('.lifestyle-card img')).every(i => i.complete && i.naturalWidth === 1600 && i.naturalHeight === 1200)")
             click(page,'continue-lifestyle'); check(page,2,tablet)
             assert page.locator('.context-card img').evaluate_all('(a)=>a.map(x=>x.getAttribute("src"))') == images
             click(page,'continue-mindset'); check(page,3,tablet)

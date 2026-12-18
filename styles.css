@@ -356,3 +356,23 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
   .compact-withdrawal,.phase-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));font-size:clamp(12px,3.2vw,16px);overflow-wrap:anywhere}
   .compact-withdrawal>div,.phase-summary-grid .outcome-card{padding:8px;min-width:0}
 }
+
+/* Responsive 4:3 lifestyle photographs. */
+.lifestyle-card img,.context-card img,.bridge-images img,.summary-lifestyles img{
+  aspect-ratio:4/3;height:auto;object-fit:cover;
+}
+.front-wrap[data-journey-step="1"] .lifestyle-card img,
+.front-wrap[data-journey-step="2"] .context-card img,
+.front-wrap[data-journey-step="4"] .bridge-images img{
+  aspect-ratio:4/3;height:auto;object-fit:cover;
+}
+.card-back{justify-content:flex-start}
+.outcome-grid--bank-only{grid-template-columns:minmax(0,1fr)}
+.outcome-grid--bank-only strong{font-size:clamp(22px,3vw,32px);font-variant-numeric:tabular-nums}
+.goal-bar{margin-top:10px}
+.goal-bar-track{display:flex;position:relative;overflow:hidden;height:28px;border-radius:8px;background:rgba(255,255,255,.8)}
+.goal-bar-base{background:var(--comparison-color)}
+.goal-bar-surplus{background:repeating-linear-gradient(135deg,#d38226 0 8px,#f4b94b 8px 16px)}
+.goal-bar-marker{position:absolute;top:0;bottom:0;width:3px;background:#263642;transform:translateX(-50%)}
+.goal-bar-caption{margin-top:6px;font-size:14px}
+.goal-bar-over{display:inline-block;padding:3px 9px;border-radius:8px;background:#fff0ce;color:#793b06;font-weight:800}
