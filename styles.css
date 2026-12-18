@@ -485,3 +485,7 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .front-wrap[data-journey-step="2"] .context-grid:has(.context-card:only-child){width:min(100%,320px)}
 .front-wrap[data-journey-step="2"] .context-card img{max-height:min(26dvh,220px);object-fit:contain;background:#edf5f8}
 .front-wrap[data-journey-step="2"] .flow-context .ava-support{margin:0 0 8px}
+/* Override the tablet two-row reservation, including when only one card exists. */
+.front-wrap[data-journey-step="2"] .flow-body .context-grid{
+  grid-template-rows:none;grid-auto-rows:auto;flex:none;align-content:start
+}
