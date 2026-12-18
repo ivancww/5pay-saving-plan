@@ -42,7 +42,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   const remainingValue=known.length===income.length ? known.reduce((sum,x)=>sum+x.remainingValue,0) : null;
   const knownSavingValue=savingBank+known.reduce((sum,x)=>sum+x.remainingValue,0);
   let withdrawalComparison=null;
-  if (Number.isFinite(withdrawalRate) && withdrawalRate>0 && Number(strategy.start_year)>0) {
+  if (incomeAvailable) {
     let bankRemaining=deposit, bankShortfall=0;
     // Both paths use the same budget and the same scheduled year-end income.
     // A bank balance cannot become negative when it cannot fund a withdrawal.

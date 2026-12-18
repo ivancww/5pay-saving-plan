@@ -22,3 +22,10 @@ test('official scheduled income remains available when a later part has no early
   assert.ok(r.withdrawalComparison.bankRemaining>0);
   assert.ok(r.withdrawalComparison.knownSavingValue>0);
 });
+
+test('no withdrawal comparison beyond the official strategy horizon',()=>{
+  const r=compareAtYear({session:base,year:20,official,strategyCode:'take'});
+  assert.equal(r.incomeAvailable,false);
+  assert.equal(r.annualUsable,null);
+  assert.equal(r.withdrawalComparison,null);
+});
