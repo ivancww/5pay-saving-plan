@@ -209,11 +209,15 @@ function gapPage(state, official, overrides) {
 }
 
 const LIFESTYLE_PROMPTS = {enjoy:'如果生活可以留更多時間畀自己，你最想怎樣享受每一天？',work:'如果每月多一份被動收入，你最想用呢筆收入安排啲咩？',family:'如果有資源實現一直想做的事，你最想先完成哪個夢想？',future:'未來想維持怎樣的生活質素，才令你覺得安心？'};
+function lifestylePrompt(official, overrides, key) {
+  const prompt=journeyRecord(official, `prompt-${key}`)?.content ?? journeyText(official, overrides, 'MINDSET', `v142-p02-${key}`, LIFESTYLE_PROMPTS[key]);
+  return key==='work' && prompt.includes('工作變成選擇而非必須') ? LIFESTYLE_PROMPTS.work : prompt;
+}
 function mindsetPage(state, official, overrides) {
   const labels = lifestyleLabels(official, overrides), images = lifestyleImages(official);
   const allowed = LIFESTYLES.map(([key]) => key);
   const selected = orderedJourney(LIFESTYLES, official, 'prompt').filter(([key]) => journeyVisible(official, `card-${key}`) && journeyCondition(rawJourneyRecord(official, `prompt-${key}`), state.session.lifestyles || [], allowed, key));
-  const content = selected.length ? selected.map(([key]) => `<article class="context-card"><img src="${esc(images[key])}" alt=""><div><strong>${esc(labels[key])}</strong><p data-journey-content="v142-p02-${key}">${esc((overrides?.cards?.[`v142-p02-${key}`]?.headline ?? (key==='work' ? LIFESTYLE_PROMPTS.work : journeyRecord(official, `prompt-${key}`)?.content ?? journeyText(official, overrides, 'MINDSET', `v142-p02-${key}`, LIFESTYLE_PROMPTS[key]))))}</p></div></article>`).join('') : '<p>你想像中的未來生活，最希望有哪些選擇？</p>';
+  const content = selected.length ? selected.map(([key]) => `<article class="context-card"><img src="${esc(images[key])}" alt=""><div><strong>${esc(labels[key])}</strong><p data-journey-content="v142-p02-${key}">${esc((overrides?.cards?.[`v142-p02-${key}`]?.headline ?? lifestylePrompt(official, overrides, key)))}</p></div></article>`).join('') : '<p>你想像中的未來生活，最希望有哪些選擇？</p>';
   return `<div class="context-grid">${content}</div><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-mindset">繼續 →</button></div>`;
 }
 
