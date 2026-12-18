@@ -76,7 +76,8 @@ try:
                 click(page,'continue-lifestyle')
                 page.locator('.context-card img').first.wait_for()
                 assert page.locator('.context-card').count() == (1 if key == 'enjoy' else 2)
-                assert page.evaluate("""() => [...document.querySelectorAll('.context-card img, .journey-actions [data-action="back"], .journey-actions [data-action="continue-mindset"]')].every(e => {const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight})""")
+                bounds = page.evaluate("""() => [...document.querySelectorAll('.context-card img, .journey-actions [data-action="back"], .journey-actions [data-action="continue-mindset"]')].map(e=>{const r=e.getBoundingClientRect();return [e.tagName,r.top,r.bottom,innerHeight]})""")
+                assert all(top>=0 and bottom<=height for _,top,bottom,height in bounds), (width,height,key,bounds)
                 assert page.locator('.ava-front').evaluate('(e)=>e.scrollTop') == 0
                 click(page,'back')
             for key in ('enjoy','work'):

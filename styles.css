@@ -481,3 +481,7 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .account-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:10px}
 .account-legend span{display:inline-flex;align-items:center;gap:5px}
 .account-legend i{width:10px;height:10px;border-radius:3px}
+.front-wrap[data-journey-step="2"] .context-grid{width:min(100%,680px)}
+.front-wrap[data-journey-step="2"] .context-grid:has(.context-card:only-child){width:min(100%,320px)}
+.front-wrap[data-journey-step="2"] .context-card img{max-height:min(26dvh,220px);object-fit:contain;background:#edf5f8}
+.front-wrap[data-journey-step="2"] .flow-context .ava-support{margin:0 0 8px}
