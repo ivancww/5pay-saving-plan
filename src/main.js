@@ -2,7 +2,7 @@ import { independentSelections } from './v150-comparison.js';
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, resolveTargetYear, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
-import { realValueText, gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, phaseComparison, savingComparisonPosterOutcome, targetAgeOutcome, render } from './views.js';
+import { gapResult, lifestyleImages, lifestyleLabels, marketSimulatorResult, phaseComparison, savingComparisonPosterOutcome, targetAgeOutcome, render } from './views.js';
 import { MEDIA_TYPES, MEDIA_LIMITS, normalizeMedia } from './media.js';
 import { downloadPortableBackup, validatePortableBackup } from './portable.js';
 import { ENTRY_MODES, avaReturnHref, getEntryMode } from './integration.js';
@@ -258,7 +258,6 @@ app.addEventListener('input', event => {
   if (p3Editing) {
     handleP3InputEvent({ state: state.session, session: state.session, target, querySelector: selector => document.querySelector(selector) });
     if (target.matches('[data-market-principal]')) { state.session.marketPrincipal = readInputValue(target); updateMarketSimulatorLive(); }
-    const real = app.querySelector('[data-real-value]'); if (real) real.innerHTML = realValueText(state.session);
     const outcome = app.querySelector('[data-target-age-outcome]'); const fixedTotal=app.querySelector('[data-fixed-total]');
     if (fixedTotal) {
       const items=state.session.assumptions?.fixedDeposits || [];
@@ -333,7 +332,7 @@ app.addEventListener('click', event => {
   }
   if (action === 'select-confidence' && state.pageId === 'P2' && ['confident','partial','uncertain','uncalculated'].includes(control.dataset.value)) state.session.confidence = state.session.confidence === control.dataset.value ? null : control.dataset.value;
   if (action === 'continue-unified-purpose' && state.pageId === 'P2') goTo(state, nextJourney('P2','GAP'));
-  if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['inflation','market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
+  if (action === 'toggle-concern' && state.pageId === 'CONCERNS' && ['market','deposit','income'].includes(control.dataset.value)) { const selected = state.session.concerns || []; state.session.concerns = selected.includes(control.dataset.value) ? selected.filter(item => item !== control.dataset.value) : [...selected, control.dataset.value]; }
   if (action === 'continue-concerns' && state.pageId === 'CONCERNS') goTo(state, nextJourney('CONCERNS','P3'));
   if (action === 'market-view-full') state.session.marketChartView = 'full';
   if (action === 'market-view-period') state.session.marketChartView = 'period';
