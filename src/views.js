@@ -241,14 +241,13 @@ function unifiedChoices(state, official, overrides, pageId) {
   return `${emotional}<div class="conversation-grid">${options}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="${pageId === 'P1' ? 'continue-unified-tools' : 'continue-unified-purpose'}" type="button" ${selected.length ? '' : 'disabled'}>${pageId === 'P1' ? '繼續 →' : '繼續下一步 →'}</button></div>`;
 }
 const CONCERNS = [
-  ['inflation','購買力','今日嘅 $10,000，十年後仲可以買到同樣嘅嘢嗎？'],
   ['market','市場波動','當你需要用錢嘅時候，如果市場剛好下跌，你會點樣安排？'],
   ['deposit','息口變化','如果將來定期息口下降，你預期嘅利息收入又會有咩改變？'],
   ['income','未來收入','如果有一日唔再依賴工作，你現有嘅資產可以每月為你帶來幾多收入？']
 ];
 function concernsPage(state, official, overrides = {}) {
   const selected = state.session.selectedTools || [];
-  const concerns = {cash:['銀行存款','低利息及物價上升可能影響未來購買力。'],fixed_deposit:['定期存款','定期到期後，續期息率、年期及不同銀行的條件都可能改變。會否繼續存放，亦要視乎當時情況。'],market:['股票／ETF','市場走勢難以預計，因此未來需要用錢時，資產價值亦無法預先確定。'],saving_plan:['儲蓄計劃','可按保單條款了解保證及非保證利益。']};
+  const concerns = {cash:['銀行存款','銀行存款年息可能隨市場息口改變。'],fixed_deposit:['定期存款','定期到期後，續期息率、年期及不同銀行的條件都可能改變。會否繼續存放，亦要視乎當時情況。'],market:['股票／ETF','市場走勢難以預計，因此未來需要用錢時，資產價值亦無法預先確定。'],saving_plan:['儲蓄計劃','可按保單條款了解保證及非保證利益。']};
   const allowed = Object.keys(concerns);
   const cards = orderedJourney(Object.entries(concerns), official, 'concern').filter(([key]) => selected.includes(key) && journeyCondition(rawJourneyRecord(official, `concern-${key}`), selected, allowed, key)).map(([key,entry]) => `<article class="ava-card guided-card"><strong>${esc(journeyRecord(official, `concern-${key}`)?.subject ?? entry[0])}</strong><p>${esc(journeyRecord(official, `concern-${key}`)?.content || entry[1])}</p></article>`).join('');
   const guide = guideText(official, 'concern-guide', '如果有一種安排，可以配合你現有嘅理財工具，幫你平衡穩定性、增長潛力同靈活性，你會點睇？', overrides);
@@ -261,16 +260,7 @@ function unifiedP3(state, official, overrides) {
   const fixed=currentInstrumentSummary({method:'fixed_deposit',assumptions:s.assumptions});
   const market=tools.includes('market') ? `<article class="resource-card"><h3>股票／ETF · 價值會波動</h3><div class="risk-wave" aria-hidden="true">↗ ↘ ↗</div><p>需要用錢時，市場可能下跌，當時價值未能預先確定。</p></article>` : '';
   const deposit=tools.includes('fixed_deposit') ? `<article class="resource-card"><h3>定期存款 · 到期後再決定</h3><div class="maturity-line">存入 ━━━━ ● 到期</div><p>今期到期金額可按條款計算，續期息率及年期要到時再確認。</p>${holdingEditor('fixedDeposits','定期存款','年期',s.assumptions?.fixedDeposits)}<p data-fixed-total>${fixed.available ? `今期到期合計 ${money(fixed.value)}` : ''}</p></article>` : '';
-  return `<p class="current-tools-line">你用緊嘅方法 · <strong>${esc(labels || '未選擇')}</strong></p><div class="ava-card input-card"><div class="input-section"><h3>每年儲蓄</h3><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" value="${inputMoney(s.annualContribution)}"></div></div><div class="input-section"><h3>目前銀行存款</h3><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" value="${inputMoney(s.assumptions?.existingDeposit)}"></div><label class="ava-label">銀行年息 <input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(s.assumptions?.cashRate ?? '')}"> %</label><label class="ava-label">假設每年通脹 <input data-field="inflationRate" type="number" min="0" step="0.1" value="${esc(s.inflationRate ?? '')}"> %</label></div></div><section class="gap-comparison" data-target-age-outcome>${targetAgeOutcome(s,official,overrides,{compact:true})}</section><div class="real-value-result" data-real-value>${realValueText(s)}</div><div class="concern-grid">${market}${deposit}</div><p class="journey-guide">如果有一種安排，可以配合你現有嘅理財工具，幫你平衡穩定性、增長潛力同靈活性，你會點睇？</p><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
-}
-
-export function realValueText(s) {
-  const rate=s.inflationRate == null || s.inflationRate === '' ? null : Number(s.inflationRate);
-  const years=Number(s.targetAge)-Number(s.currentAge), deposit=normalizeMoneyValue(s.assumptions?.existingDeposit);
-  if (rate==null || !Number.isFinite(rate) || rate<0 || years<=0 || deposit==null) return '';
-  const nominal=calculateBankProjection({existingDeposit:deposit,cashRate:s.assumptions?.cashRate,annualContribution:normalizeMoneyValue(s.annualContribution) ?? 0,projectionYears:years}).value;
-  const real=nominal/(1+rate/100)**years, goal=normalizeMoneyValue(s.targetCapital);
-  return `<h3>銀行存款 · 扣除通脹後購買力</h3><strong>${money(real)}</strong><p>${goal==null ? '未填寫期望總金額' : real>=goal ? '達到期望，超出 '+money(real-goal) : '距離期望相差 '+money(goal-real)}</p><small>以今日購買力比較，期望金額按今日幣值理解。</small>`;
+  return `<p class="current-tools-line">你用緊嘅方法 · <strong>${esc(labels || '未選擇')}</strong></p><div class="ava-card input-card"><div class="input-section"><h3>每年儲蓄</h3><div class="money-input"><span>HK$</span><input id="annual-contribution" data-field="annualContribution" data-money-input inputmode="numeric" value="${inputMoney(s.annualContribution)}"></div></div><div class="input-section"><h3>目前銀行存款</h3><div class="money-input"><span>HK$</span><input id="existing-deposit" data-assumption="existing-deposit" data-money-input inputmode="numeric" value="${inputMoney(s.assumptions?.existingDeposit)}"></div><label class="ava-label">銀行年息 <input id="cash-rate" data-assumption="cash-rate" type="number" min="0" step="0.1" value="${esc(s.assumptions?.cashRate ?? '')}"> %</label></div></div><section class="gap-comparison" data-target-age-outcome>${targetAgeOutcome(s,official,overrides,{compact:true})}</section><div class="concern-grid">${market}${deposit}</div><p class="journey-guide">如果有一種安排，可以配合你現有嘅理財工具，幫你平衡穩定性、增長潛力同靈活性，你會點睇？</p><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
 }
 
 export function v150BankOutcome(session) {
@@ -741,18 +731,6 @@ function comparisonDisclosure(id, title, content, open, pageId) {
   return `<details class="comparison-disclosure" name="comparison-${esc(pageId)}" data-comparison-panel="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="comparison-disclosure-body">${content}</div></details>`;
 }
 
-function purchasingPowerPanel({bank,saving,goal,inflation,year,age,official,pageId,realValues=null}) {
-  if (inflation==null || !Number.isFinite(inflation) || inflation<0 || !Number.isFinite(year) || year<=0) return comparisonDisclosure('inflation','通脹後購買力','<p>請先輸入有效通脹率及年齡。</p>',false,pageId);
-  const factor=(1+inflation/100)**year;
-  const realBank=realValues ? realValues.bank : bank==null ? null : bank/factor, realSaving=realValues ? realValues.saving : saving==null ? null : saving/factor;
-  const scale=Math.max(realBank??0,realSaving??0,goal??0,1);
-  const when=realValues ? '各份所選年齡' : age==null ? `第 ${year} 年` : `${age}歲時`;
-  return comparisonDisclosure('inflation', `通脹後購買力 · ${when}`, 
-    `<p>以今日幣值比較 · 每年通脹 ${inflation}%${realValues ? ' · 各份按所選年齡折算，共用資金按最遲年齡折算。' : ''}</p>${goal==null ? '' : `<strong>期望 ${money(goal)}</strong>`}
-    ${comparisonGoalBar({title:'只放銀行',value:realBank,kind:'bank',goal,official,maxValue:scale})}
-    ${comparisonGoalBar({title:'銀行＋Saving Plan',value:realSaving,kind:'saving',goal,official,maxValue:scale})}`,false,pageId);
-}
-
 function receivedTotalComparison(bank,saving,received) {
   if (bank==null || saving==null || received==null) return '';
   const total=saving+received, gap=total-bank;
@@ -788,13 +766,11 @@ function unifiedComparison(state, official) {
   const savingValue = passiveMode ? withdrawal?.savingRemaining ?? null : fair.saving;
   const scale = Math.max(bankValue ?? 0,savingValue ?? 0,totalGoal ?? 0,1);
   const difference = bankValue != null && savingValue != null ? savingValue-bankValue : null;
-  const inflation= session.inflationRate == null || session.inflationRate === '' ? null : Number(session.inflationRate);
-  const powerPanel=purchasingPowerPanel({bank:bankValue,saving:savingValue,goal:totalGoal,inflation,year,age:ageAtPolicyYear(state,year),official,pageId:state.pageId});
   const phaseSummary = state.pageId === 'P12' ? `<div class="phase-summary-grid">${phases.map(p=>`<div class="outcome-card"><h3>${['第一份','第二份','第三份'][p.id-1]}</h3><strong>${money(p.annualContribution == null ? null : p.annualContribution * 5)}</strong></div>`).join('')}</div>` : '';
   return `${phaseSummary}${startChoices}<div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>觀察年齡</span></div>${ageYearRail({id:'withdrawal-explore-rail',items:years.map(year=>({year})),selected:year,state})}</div>${session.targetYearFallback ? `<p class="calculation-note">${esc(session.targetYearFallback)}</p>` : ''}${passiveMode ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
   ${comparisonDisclosure('goal',text('p09-target','你期望要到達的目標'),`<section class="gap-comparison"><strong>${goalLabel}</strong>${passiveMode ? '<p class="calculation-note">銀行未提取收入；Saving Plan 顯示領取後戶口價值。</p>' : ''}<div class="outcome-grid v150-target-bars">${accountGoalBar({title:rawTitle('p09-bank','只放銀行'),value:bankValue,kind:'bank',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year)})}${accountGoalBar({title:rawTitle('p09-bank-saving','銀行＋Saving Plan'),value:savingValue,kind:'saving',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year),plan:passiveMode?withdrawal?.savingPlanValue:fair.savingPlanValue})}</div>${difference == null ? '' : `<div class="comparison-difference"><span>兩個安排相差</span><strong>${difference > 0 ? '+' : difference < 0 ? '−' : ''}${money(Math.abs(difference))}</strong></div>`}${passiveMode ? receivedTotalComparison(bankValue,savingValue,fair.cumulativeUsed) : ''}${!passiveMode && fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${passiveMode && withdrawal?.missingPhases ? `<p>部分份數未有對應官方戶口價值。已知部分合計 ${money(withdrawal.knownSavingValue)}，未能顯示完整總額及差距。</p>` : ''}${passiveMode && !withdrawal ? '<p>未有完整官方數值，暫未能比較領取後戶口價值。</p>' : ''}</section>
 `,!passiveMode,state.pageId)}
-  ${powerPanel}<div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>${state.pageId === 'P6' ? '<button class="ava-button ava-button--secondary" data-action="customer-view" type="button">一鍵客戶頁</button>' : ''}</div>`;
+  <div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>${state.pageId === 'P6' ? '<button class="ava-button ava-button--secondary" data-action="customer-view" type="button">一鍵客戶頁</button>' : ''}</div>`;
 }
 
 function independentComparison(state, official) {
@@ -815,15 +791,8 @@ function independentComparison(state, official) {
   const plan=fair.parts?.every(p=>p.saving!=null) ? fair.parts.reduce((sum,p)=>sum+p.saving,0) : null;
   const incomePanel=`<strong>期望 ${money(monthly)}</strong>${comparisonGoalBar({title:'各份 Saving Plan · 每月收入等值',value:fair.annualUsable==null?null:fair.annualUsable/12,goal:monthly,kind:'saving',official,maxValue:incomeScale})}${(fair.parts||[]).map(p=>`<p>${['第一份','第二份','第三份'][p.id-1]} · 累積領取 ${p.withdrawalYears} 年，共 ${money(p.cumulative)}</p>`).join('')}`;
   const goalPanel=`<section class="gap-comparison"><strong>期望 ${money(goal)}</strong><div class="outcome-grid">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${passive ? receivedTotalComparison(fair.bank,fair.saving,fair.cumulativeUsed) : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>`;
-  const inflation=session.inflationRate==null || session.inflationRate==='' ? null : Number(session.inflationRate);
-  const factor=y=>(1+inflation/100)**y;
-  const realValues=inflation!=null && Number.isFinite(inflation) && inflation>=0 && fair.shared!=null && fair.parts ? {
-    bank:fair.shared/factor(horizon)+fair.parts.reduce((sum,p)=>sum+p.bank/factor(p.offset+p.year),0),
-    saving:fair.saving==null ? null : fair.shared/factor(horizon)+fair.parts.reduce((sum,p)=>sum+p.saving/factor(p.offset+p.year),0)
-  } : null;
-  const powerPanel=purchasingPowerPanel({bank:fair.bank,saving:fair.saving,goal,inflation,year:horizon,age:ageAtPolicyYear(state,horizon),official,pageId:state.pageId,realValues});
   return `${parts}${passive ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
-  ${comparisonDisclosure('goal','你期望要到達的目標',goalPanel,!passive,state.pageId)}${powerPanel}
+  ${comparisonDisclosure('goal','你期望要到達的目標',goalPanel,!passive,state.pageId)}
   <div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看客戶頁 →</button></div>`;
 }
 
