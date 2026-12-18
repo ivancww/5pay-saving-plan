@@ -732,6 +732,30 @@ function comparisonModeControl(state, official) {
   return `<div class="comparison-mode" role="group" aria-label="顯示安排"><button type="button" data-action="comparison-mode" data-value="auto" aria-pressed="${selected === 'none'}">${esc(journeyRecord(official,'p09-auto')?.subject || '自動滾存')}</button><button type="button" data-action="comparison-mode" data-value="income" aria-pressed="${selected !== 'none'}" ${hasIncome ? '' : 'disabled'}>${esc(journeyRecord(official,'p09-passive')?.subject || '被動收入')}</button></div>`;
 }
 
+// Native disclosures keep one comparison visible at a time.
+function comparisonDisclosure(id, title, content, open, pageId) {
+  return `<details class="comparison-disclosure" name="comparison-${esc(pageId)}" data-comparison-panel="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="comparison-disclosure-body">${content}</div></details>`;
+}
+
+function purchasingPowerPanel({bank,saving,goal,inflation,year,age,official,pageId,realValues=null}) {
+  if (inflation==null || !Number.isFinite(inflation) || inflation<0 || !Number.isFinite(year) || year<=0) return comparisonDisclosure('inflation','通脹後購買力','<p>請先輸入有效通脹率及年齡。</p>',false,pageId);
+  const factor=(1+inflation/100)**year;
+  const realBank=realValues ? realValues.bank : bank==null ? null : bank/factor, realSaving=realValues ? realValues.saving : saving==null ? null : saving/factor;
+  const scale=Math.max(realBank??0,realSaving??0,goal??0,1);
+  const when=realValues ? '各份所選年齡' : age==null ? `第 ${year} 年` : `${age}歲時`;
+  return comparisonDisclosure('inflation', `通脹後購買力 · ${when}`, 
+    `<p>以今日幣值比較 · 每年通脹 ${inflation}%${realValues ? ' · 各份按所選年齡折算，共用資金按最遲年齡折算。' : ''}</p>${goal==null ? '' : `<strong>期望 ${money(goal)}</strong>`}
+    ${comparisonGoalBar({title:'只放銀行',value:realBank,kind:'bank',goal,official,maxValue:scale})}
+    ${comparisonGoalBar({title:'銀行＋Saving Plan',value:realSaving,kind:'saving',goal,official,maxValue:scale})}`,false,pageId);
+}
+
+function receivedTotalComparison(bank,saving,received) {
+  if (bank==null || saving==null || received==null) return '';
+  const total=saving+received, gap=total-bank;
+  const difference=gap===0 ? '與只放銀行相同' : '較只放銀行 '+(gap>0 ? '多 ' : '少 ')+money(Math.abs(gap));
+  return `<div class="comparison-difference"><span>Saving Plan 安排 · 戶口價值＋累積已領取</span><strong>${money(total)}</strong></div><p>${difference}。已領取金額按原額合計。</p>`;
+}
+
 function unifiedComparison(state, official) {
   if (state.pageId === 'P12') return independentComparison(state, official);
   const session=state.session, years=supportedYears(official,'none');
@@ -755,18 +779,18 @@ function unifiedComparison(state, official) {
   }).join('')}</div></div>` : '';
   const incomeValue = fair.incomeAvailable ? fair.annualUsable / 12 : null;
   const incomeScale = Math.max(incomeValue ?? 0, incomeGoal ?? 0, 1);
-  const incomePanel = passiveMode ? `<section class="gap-comparison income-comparison"><h2>每月收入等值與期望</h2><div class="income-goal-label">期望每月收入 <strong>${money(incomeGoal)}</strong></div>${comparisonGoalBar({title:'被動收入 · 每月等值',value:incomeValue,goal:incomeGoal,kind:'saving',official,maxValue:incomeScale})}${fair.incomeAvailable ? `<p>每年可領取 ${money(fair.annualUsable)} · 累積已領取 ${money(fair.cumulativeUsed)}</p>` : `<p>${esc(fair.incomeReason || '所選年份未有完整官方領取數值。')}</p>`}<small>每月等值按年領金額除以 12，實際領取按產品安排。</small></section>` : '';
-  const bankValue = passiveMode ? withdrawal?.bankRemaining ?? null : fair.bank;
+  const incomePanel = passiveMode ? `<div class="income-goal-label">期望每月收入 <strong>${money(incomeGoal)}</strong></div>${comparisonGoalBar({title:'Saving Plan · 每月收入等值',value:incomeValue,goal:incomeGoal,kind:'saving',official,maxValue:incomeScale})}${fair.incomeAvailable ? `<p>每年可領取 ${money(fair.annualUsable)} · 累積領取 ${fair.withdrawalYears} 年，共 ${money(fair.cumulativeUsed)}</p>` : `<p>${esc(fair.incomeReason || '所選年份未有完整官方領取數值。')}</p>`}<small>每月等值按年領金額除以 12，實際領取按產品安排。</small>` : '';
+  const bankValue = fair.bank;
   const savingValue = passiveMode ? withdrawal?.savingRemaining ?? null : fair.saving;
   const scale = Math.max(bankValue ?? 0,savingValue ?? 0,totalGoal ?? 0,1);
   const difference = bankValue != null && savingValue != null ? savingValue-bankValue : null;
   const inflation= session.inflationRate == null || session.inflationRate === '' ? null : Number(session.inflationRate);
-  const realBank=bankValue!=null && inflation!=null && Number.isFinite(inflation) && inflation>=0 ? bankValue/(1+inflation/100)**year : null;
-  const realNote=realBank==null ? '' : `<div class="real-value-result"><h3>銀行存款 · 今日購買力</h3><strong>${money(realBank)}</strong><p>${totalGoal==null ? '未輸入期望' : realBank>=totalGoal ? '超出期望 '+money(realBank-totalGoal) : '距離期望相差 '+money(totalGoal-realBank)}</p><small>按每年通脹 ${inflation}% 折算，期望按今日幣值比較。</small></div>`;
+  const powerPanel=purchasingPowerPanel({bank:bankValue,saving:savingValue,goal:totalGoal,inflation,year,age:ageAtPolicyYear(state,year),official,pageId:state.pageId});
   const phaseSummary = state.pageId === 'P12' ? `<div class="phase-summary-grid">${phases.map(p=>`<div class="outcome-card"><h3>${['第一份','第二份','第三份'][p.id-1]}</h3><strong>${money(p.annualContribution == null ? null : p.annualContribution * 5)}</strong></div>`).join('')}</div>` : '';
-  return `${phaseSummary}${startChoices}<div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>觀察年齡</span></div>${ageYearRail({id:'withdrawal-explore-rail',items:years.map(year=>({year})),selected:year,state})}</div>${session.targetYearFallback ? `<p class="calculation-note">${esc(session.targetYearFallback)}</p>` : ''}${incomePanel}
-  <section class="gap-comparison"><h2>${passiveMode ? '領取收入後的戶口價值' : text('p09-target','你期望要到達的目標')}</h2><strong>${goalLabel}</strong><div class="outcome-grid v150-target-bars">${accountGoalBar({title:rawTitle('p09-bank','只放銀行'),value:bankValue,kind:'bank',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year)})}${accountGoalBar({title:rawTitle('p09-bank-saving','銀行＋Saving Plan'),value:savingValue,kind:'saving',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year),plan:passiveMode?withdrawal?.savingPlanValue:fair.savingPlanValue})}</div>${difference == null ? '' : `<div class="comparison-difference"><span>兩個安排相差</span><strong>${difference > 0 ? '+' : difference < 0 ? '−' : ''}${money(Math.abs(difference))}</strong></div>`}${passiveMode && withdrawal?.bankShortfall > 0 ? `<p>銀行安排未能全數支付相同收入，累積尚差 ${money(withdrawal.bankShortfall)}。</p>` : ''}${!passiveMode && fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${passiveMode && withdrawal?.missingPhases ? `<p>部分份數未有對應官方戶口價值。已知部分合計 ${money(withdrawal.knownSavingValue)}，未能顯示完整總額及差距。</p>` : ''}${passiveMode && !withdrawal ? '<p>未有完整官方數值，暫未能比較領取後戶口價值。</p>' : ''}</section>
-  ${realNote}<div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>${state.pageId === 'P6' ? '<button class="ava-button ava-button--secondary" data-action="customer-view" type="button">一鍵客戶頁</button>' : ''}</div>`;
+  return `${phaseSummary}${startChoices}<div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>觀察年齡</span></div>${ageYearRail({id:'withdrawal-explore-rail',items:years.map(year=>({year})),selected:year,state})}</div>${session.targetYearFallback ? `<p class="calculation-note">${esc(session.targetYearFallback)}</p>` : ''}${passiveMode ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
+  ${comparisonDisclosure('goal',text('p09-target','你期望要到達的目標'),`<section class="gap-comparison"><strong>${goalLabel}</strong>${passiveMode ? '<p class="calculation-note">銀行未提取收入；Saving Plan 顯示領取後戶口價值。</p>' : ''}<div class="outcome-grid v150-target-bars">${accountGoalBar({title:rawTitle('p09-bank','只放銀行'),value:bankValue,kind:'bank',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year)})}${accountGoalBar({title:rawTitle('p09-bank-saving','銀行＋Saving Plan'),value:savingValue,kind:'saving',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year),plan:passiveMode?withdrawal?.savingPlanValue:fair.savingPlanValue})}</div>${difference == null ? '' : `<div class="comparison-difference"><span>兩個安排相差</span><strong>${difference > 0 ? '+' : difference < 0 ? '−' : ''}${money(Math.abs(difference))}</strong></div>`}${passiveMode ? receivedTotalComparison(bankValue,savingValue,fair.cumulativeUsed) : ''}${!passiveMode && fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${passiveMode && withdrawal?.missingPhases ? `<p>部分份數未有對應官方戶口價值。已知部分合計 ${money(withdrawal.knownSavingValue)}，未能顯示完整總額及差距。</p>` : ''}${passiveMode && !withdrawal ? '<p>未有完整官方數值，暫未能比較領取後戶口價值。</p>' : ''}</section>
+`,!passiveMode,state.pageId)}
+  ${powerPanel}<div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>${state.pageId === 'P6' ? '<button class="ava-button ava-button--secondary" data-action="customer-view" type="button">一鍵客戶頁</button>' : ''}</div>`;
 }
 
 function independentComparison(state, official) {
@@ -785,7 +809,17 @@ function independentComparison(state, official) {
   const horizon=Math.max(0,...activeSavingPhases(session).map(p=>(selections[p.id]?.year||0)+p.offset));
   const fixed=existingFixedValue(session,horizon);
   const plan=fair.parts?.every(p=>p.saving!=null) ? fair.parts.reduce((sum,p)=>sum+p.saving,0) : null;
-  return `${parts}${passive ? `<section class="gap-comparison"><h2>每月收入等值與期望</h2><strong>期望 ${money(monthly)}</strong>${comparisonGoalBar({title:'各份被動收入合計 · 每月等值',value:fair.annualUsable==null?null:fair.annualUsable/12,goal:monthly,kind:'saving',official,maxValue:incomeScale})}</section>` : ''}<section class="gap-comparison"><h2>你期望要到達的目標</h2><strong>期望 ${money(goal)}</strong>${(session.selectedTools||[]).includes('fixed_deposit') ? `<p>兩個安排均計入現有定期 ${money(existingFixedValue(session,Math.max(0,...Object.values(selections).map((x,i)=>x.year+i*5))))}</p>` : ''}<div class="outcome-grid">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>
+  const incomePanel=`<strong>期望 ${money(monthly)}</strong>${comparisonGoalBar({title:'各份 Saving Plan · 每月收入等值',value:fair.annualUsable==null?null:fair.annualUsable/12,goal:monthly,kind:'saving',official,maxValue:incomeScale})}${(fair.parts||[]).map(p=>`<p>${['第一份','第二份','第三份'][p.id-1]} · 累積領取 ${p.withdrawalYears} 年，共 ${money(p.cumulative)}</p>`).join('')}`;
+  const goalPanel=`<section class="gap-comparison"><strong>期望 ${money(goal)}</strong><div class="outcome-grid">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${passive ? receivedTotalComparison(fair.bank,fair.saving,fair.cumulativeUsed) : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>`;
+  const inflation=session.inflationRate==null || session.inflationRate==='' ? null : Number(session.inflationRate);
+  const factor=y=>(1+inflation/100)**y;
+  const realValues=inflation!=null && Number.isFinite(inflation) && inflation>=0 && fair.shared!=null && fair.parts ? {
+    bank:fair.shared/factor(horizon)+fair.parts.reduce((sum,p)=>sum+p.bank/factor(p.offset+p.year),0),
+    saving:fair.saving==null ? null : fair.shared/factor(horizon)+fair.parts.reduce((sum,p)=>sum+p.saving/factor(p.offset+p.year),0)
+  } : null;
+  const powerPanel=purchasingPowerPanel({bank:fair.bank,saving:fair.saving,goal,inflation,year:horizon,age:ageAtPolicyYear(state,horizon),official,pageId:state.pageId,realValues});
+  return `${parts}${passive ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
+  ${comparisonDisclosure('goal','你期望要到達的目標',goalPanel,!passive,state.pageId)}${powerPanel}
   <div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看客戶頁 →</button></div>`;
 }
 
