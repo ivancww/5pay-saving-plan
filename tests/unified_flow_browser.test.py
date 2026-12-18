@@ -122,9 +122,17 @@ try:
             click(page,'next')
             assert page.locator('[data-journey-step="10"]').count()==1
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
-            assert page.get_by_text('每月收入等值與期望').is_visible()
-            assert page.get_by_text('領取收入後的戶口價值').is_visible()
-            assert page.locator('.income-comparison .goal-bar').count() == 1
+            income=page.locator('[data-comparison-panel="income"]')
+            goal=page.locator('[data-comparison-panel="goal"]')
+            power=page.locator('[data-comparison-panel="inflation"]')
+            assert income.get_attribute('open') is not None
+            assert income.locator('.goal-bar').count() == 1
+            goal.locator('summary').click()
+            assert income.get_attribute('open') is None
+            assert goal.get_by_text('銀行未提取收入', exact=False).is_visible()
+            power.locator('summary').click()
+            assert goal.get_attribute('open') is None
+            assert power.get_by_text('以今日幣值比較', exact=False).is_visible()
             page.locator('[data-action="comparison-mode"][data-value="auto"]').click()
             assert not page.locator('.income-comparison').count()
             click(page,'next')
@@ -139,7 +147,8 @@ try:
             assert page.locator('.part-comparison').count()==3
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
             assert page.locator('[data-action="part-strategy"]').count()==3
-            assert page.get_by_text('每月收入等值與期望').is_visible()
+            assert page.locator('[data-comparison-panel="income"]').get_attribute('open') is not None
+            assert page.get_by_text('累積領取', exact=False).first.is_visible()
             page.locator('[data-action="part-year"][data-part="1"]').first.click()
             assert page.locator('[data-action="part-year"][data-part="1"][aria-pressed="true"]').count()==1
             page.locator('[data-action="customer-view"]').click()
