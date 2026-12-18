@@ -63,7 +63,7 @@ try:
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.locator('[data-action="toggle-lifestyle"]').first.wait_for()
             assert not page.locator('#app-header').is_visible()
-            assert page.locator('#return-ava').is_visible()
+            assert not page.locator('#return-ava').is_visible()
             page.locator('#header-expand').click()
             assert page.locator('.brand-mark').inner_text() == 'S'
             assert page.locator('#return-ava').is_visible()
@@ -110,7 +110,7 @@ try:
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
             assert page.get_by_text('每月收入等值與期望').is_visible()
             assert page.get_by_text('領取收入後的戶口價值').is_visible()
-            assert page.locator('.income-comparison .goal-bar').count() == 2
+            assert page.locator('.income-comparison .goal-bar').count() == 1
             page.locator('[data-action="comparison-mode"][data-value="auto"]').click()
             assert not page.locator('.income-comparison').count()
             click(page,'next')

@@ -70,6 +70,7 @@ test('passive mode has income and post-withdrawal account comparisons, including
   assert.match(savingComparisonPosterOutcome(s,official),/領取後/);
   s.session.policyYear=11;
   const unknown=compareAtYear({session:s.session,year:11,official,strategyCode:code});
-  assert.equal(unknown.incomeAvailable,false);
-  assert.equal(unknown.withdrawalComparison,undefined);
+  assert.equal(unknown.incomeAvailable,true);
+  assert.equal(unknown.withdrawalComparison.savingRemaining,null);
+  assert.equal(unknown.withdrawalComparison.missingPhases,1);
 });

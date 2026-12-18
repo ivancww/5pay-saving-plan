@@ -431,3 +431,7 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
     min-height:0
   }
 }
+/* The AVA return control is visible only with the expanded header. */
+.header-actions .return-ava{display:inline-flex;align-items:center;gap:5px}
+.income-goal-label{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.income-comparison .outcome-card{width:100%}

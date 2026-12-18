@@ -10,6 +10,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   const rate=rawRate == null || rawRate === '' ? 0 : Number(rawRate)/100;
   if (!Number.isInteger(n) || n<=0 || deposit==null || annual==null || !Number.isFinite(rate) || rate<0) return {available:false,reason:'請輸入銀行存款、每年儲蓄及有效年齡。'};
   const phases=activeSavingPhases(session);
+  if (phases.some(p=>p.annualContribution==null)) return {available:false,reason:'請輸入每份的每年安排金額。'};
   let bank=deposit, savingBank=deposit;
   for(let t=1;t<=n;t++) {
     const premium=phases.reduce((sum,p)=>sum+(t>p.offset && t<=p.offset+5 ? (p.annualContribution ?? 0) : 0),0);
@@ -25,14 +26,23 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
   if(strategyCode==='none') return base;
   const strategy=official?.strategies?.find(x=>x.strategy_code===strategyCode && Number(x.start_year)>0);
   if(!strategy) return {...base,incomeAvailable:false,incomeReason:'未有可用的官方領取安排。'};
-  const income=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode:n-p.offset >= Number(strategy.start_year) ? strategyCode : 'none',official}));
-  if(income.some(x=>!x.available)) return {...base,incomeAvailable:false,incomeReason:'部分份數沒有對應官方年份，未能合計。'};
-  const annualUsable=income.reduce((sum,x)=>sum+x.annualUsable,0);
-  const cumulativeUsed=income.reduce((sum,x)=>sum+x.cumulativeUsed,0);
-  const remainingValue=income.reduce((sum,x)=>sum+x.remainingValue,0);
-  const withdrawalRate=Number(strategy.withdraw_rate);
+  const start=Number(strategy.start_year), withdrawalRate=Number(strategy.withdraw_rate);
+  if (!Number.isFinite(withdrawalRate) || withdrawalRate<=0)
+    return {...base,incomeAvailable:false,incomeReason:'未有有效的官方領取比例。'};
+  // Scheduled income uses the configured annual rate. An early policy year
+  // can lack an account-value row while its scheduled income is still known.
+  const sheet=official?.strategyMap?.[strategyCode] || strategy.sheet_name;
+  const rows=official?.return_tables?.[sheet] || [];
+  const lastYear=Math.max(0,...rows.map(r=>Number(r.policy_year)).filter(Number.isFinite));
+  const incomeAvailable=started.every(p=>n-p.offset<start || n-p.offset<=lastYear);
+  const annualUsable=started.reduce((sum,p)=>sum+(n-p.offset>=start ? p.annualContribution*5*withdrawalRate : 0),0);
+  const cumulativeUsed=started.reduce((sum,p)=>sum+Math.max(0,n-p.offset-start+1)*p.annualContribution*5*withdrawalRate,0);
+  const income=started.map(p=>calculateOfficial({annualContribution:p.annualContribution,policyYear:n-p.offset,strategyCode:n-p.offset>=start ? strategyCode : 'none',official}));
+  const known=income.filter(x=>x.available);
+  const remainingValue=known.length===income.length ? known.reduce((sum,x)=>sum+x.remainingValue,0) : null;
+  const knownSavingValue=savingBank+known.reduce((sum,x)=>sum+x.remainingValue,0);
   let withdrawalComparison=null;
-  if (Number.isFinite(withdrawalRate) && withdrawalRate>0 && Number(strategy.start_year)>0) {
+  if (incomeAvailable) {
     let bankRemaining=deposit, bankShortfall=0;
     // Both paths use the same budget and the same scheduled year-end income.
     // A bank balance cannot become negative when it cannot fund a withdrawal.
@@ -45,7 +55,7 @@ export function compareAtYear({session, year, official, strategyCode='none'}) {
       bankRemaining-=paid;
       bankShortfall+=scheduled-paid;
     }
-    withdrawalComparison={bankRemaining,savingRemaining:savingBank+remainingValue,bankShortfall};
+    withdrawalComparison={bankRemaining,savingRemaining:remainingValue==null ? null : savingBank+remainingValue,bankShortfall,knownSavingValue,missingPhases:income.length-known.length};
   }
-  return {...base,incomeAvailable:true,annualUsable,cumulativeUsed,remainingValue,withdrawalComparison};
+  return {...base,incomeAvailable,incomeReason:incomeAvailable ? '' : '所選年份超出官方領取資料範圍。',annualUsable:incomeAvailable ? annualUsable : null,cumulativeUsed:incomeAvailable ? cumulativeUsed : null,remainingValue,withdrawalComparison};
 }
