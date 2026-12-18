@@ -127,11 +127,13 @@ export function render(app, state, official, overrides = {}, meta = {}) {
     <section class="ava-concept ava-main-card" aria-labelledby="page-title">
       <div class="flow-context">
         <div class="eyebrow">${esc(displayId)} · ${state.mode === 'edit' ? '編輯模式' : '對話進行中'}</div>
-        <h1 class="ava-page-title" id="page-title">${esc(title)}</h1>
+        <div class="flow-title-row"><h1 class="ava-page-title" id="page-title">${esc(title)}</h1>${state.session.scenario === 'unified' && ['P6','P12'].includes(state.pageId) ? comparisonModeControl(state, official) : ''}</div>
         <p class="ava-support">${esc(subtitle)}</p>
       </div>
-      <div class="flow-body">${body}</div>
-      ${state.history.length ? '<div class="card-back"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : ''}
+      <div class="flow-body">${state.history.length && body.lastIndexOf('<div class="actions">') >= 0
+        ? body.slice(0, body.lastIndexOf('<div class="actions">')) + body.slice(body.lastIndexOf('<div class="actions">')).replace('<div class="actions">','<div class="actions journey-actions"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button>')
+        : body + (state.history.length ? '<div class="actions journey-actions"><button class="ava-button ava-button--secondary back-link" data-action="back" type="button" aria-label="返回上一頁">← 返回</button></div>' : '')}</div>
+
     </section>
   </div>`;
   if (state.mode === 'edit') renderEditPanel(app, state, page, title, subtitle, official);
@@ -290,8 +292,8 @@ export function targetAgeOutcome(session, official = {}, overrides = {}, {showAl
   const ageHeading = validAge ? `${esc(targetAge)} 歲時的效果` : '目標年齡的效果';
   if (compact) {
     const bankTotal = outcome.bankTotal;
-    const heading = label('v142-outcome-bank', '銀行存款');
-    return `<h2>${ageHeading}</h2><div class="outcome-grid outcome-grid--bank-only"><article class="outcome-card"><h3>${heading}</h3><strong>總額 ${bankTotal == null ? '—' : money(bankTotal)}</strong>${compare(bankTotal)}</article></div>`;
+    const heading = overrides?.cards?.['v142-outcome-bank']?.headline ?? pageContent(official, 'P3').find(row => row.content_id === 'v142-outcome-bank')?.headline ?? '銀行存款';
+    return `<h2>${validAge ? `${esc(targetAge)} 歲期望效果` : '目標年齡期望效果'}</h2><div class="outcome-grid outcome-grid--bank-only">${comparisonGoalBar({title:heading,value:bankTotal,goal:capital,kind:'bank',official})}</div>`;
   }
   return `<h2>${ageHeading}</h2><div class="outcome-grid">${showBank ? `<article class="outcome-card"><h3 data-journey-content="v142-outcome-bank">${label('v142-outcome-bank','銀行存款')}</h3><p>${bank}</p>${compare(outcome.bankTotal)}</article>` : ''}${showFixed ? `<article class="outcome-card"><h3 data-journey-content="v142-outcome-fixed">${label('v142-outcome-fixed','定期存款')}</h3><p data-journey-content="v142-outcome-fixed-note">${label('v142-outcome-fixed-note','今期條款可作參考；到期後的續期利率和條件尚未確定，能否達成未來目標？')}</p>${fixedText}</article>` : ''}${showMarket ? `<article class="outcome-card"><h3 data-journey-content="v142-outcome-market">${label('v142-outcome-market','股票／ETF')}</h3><p data-journey-content="v142-outcome-market-note">${label('v142-outcome-market-note','價值會受市場波動影響，需要用錢時的價值不能預先確定，能否達成未來目標？')}</p></article>` : ''}<article class="outcome-card outcome-card--saving"><h3 data-journey-content="v142-outcome-saving">${label('v142-outcome-saving','加入儲蓄計劃')}</h3><p>${saving}</p>${compare(outcome.savingTotal)}<p data-monthly-outcome>${incomeText}</p></article></div><p class="calculation-note">以上是模擬及客戶期望；銀行假設並非未來利率保證。儲蓄計劃數值按現有官方資料及每年儲蓄計算，未分開保證及非保證利益，詳情以正式產品文件為準。${normalizeMoneyValue(session.targetMonthly) == null ? '' : `期望每月收入 ${money(session.targetMonthly)}；${income?.available && year >= Number(strategy?.start_year) ? '所示每月數字只是年領金額除以 12，並不代表按月支付或終身持續。上方累積價值與所選領取安排為不同情境，不可直接相加。' : '未有足夠資料計算所選安排的每月等值。'}` }</p>`;
 }
@@ -315,17 +317,21 @@ function unifiedP4(state, official, overrides = {}) {
   const open = state.session.optionalOpen || {};
   const note = (id, fallback) => esc(overrides.cards?.[id]?.headline ?? pageContent(official, 'P3').find(row => row.content_id === id)?.headline ?? fallback);
   const existing = `${hasFixed ? `<details class="resource-card resource-card--collapsible" data-optional="comparison-fixed" ${open['comparison-fixed'] ? 'open' : ''}><summary><strong>定期存款</strong></summary>${fixed.available ? fixed.details.map((item,index)=>`<p>第 ${index+1} 筆 · 本金 ${money(item.principal)} · ${esc(item.termYears)} 年 · 年息 ${pct(item.annualRate)} · 今期到期 ${money(item.value)}</p>`).join('') : ''}<p>今期條款按輸入資料計算，續期條件需另行確認。</p></details>` : ''}${hasMarket ? `<details class="resource-card resource-card--collapsible" data-optional="comparison-market" ${open['comparison-market'] ? 'open' : ''}><summary><strong>股票／ETF</strong></summary>${normalizeMoneyValue(state.session.marketPrincipal) == null ? '' : `<p>現有本金 ${money(state.session.marketPrincipal)}</p>`}<p>${note('v142-outcome-market-note','市場價值會波動，未來價值未能預先確定。')}</p></details>` : ''}`;
-  return `${fallbackNote}<div class="p4-common-principal"><span>目前銀行存款</span><strong>${money(deposit)}</strong><small>每年新增儲蓄 ${money(annual)} · 第${esc(year)}年累積新增儲蓄本金 ${money(total)}</small></div><div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>向左右探索時間</span><span>左右滑動查看更多</span></div>${rail}</div><section class="p4-visual-story" data-p4-design="unified"><h2>加入複利戶口</h2><div class="p4-split-bars"><div class="p4-bar-title"><strong>全部放銀行</strong><strong>${money(total)}</strong></div><div class="p4-colored-bar"><span class="p4-color-bank" style="width:100%"></span></div><div class="p4-bar-title"><strong>銀行＋複利戶口</strong><strong>${money(total)}</strong></div><div class="p4-colored-bar"><span class="p4-color-saving" style="width:${ratio}%"></span><span class="p4-color-bank" style="width:${100-ratio}%"></span></div><p class="p4-bar-key"><span><i class="p4-key-saving"></i>首5年複利戶口</span><span><i class="p4-key-bank"></i>其後銀行儲蓄</span></p></div><div class="p4-simple-outcomes"><div class="p4-simple-outcome"><span>全部銀行</span><strong>${money(fair.bankTotal)}</strong></div><div class="p4-simple-outcome p4-simple-outcome--saving"><span>加入複利戶口</span><strong>${money(fair.savingTotal)}</strong></div></div>${difference == null ? '<p class="p4-small-caveat">官方價值暫不可用，未能計算模擬差額。</p>' : `<div class="p4-total-difference"><span>第${esc(year)}年模擬差額</span><strong${difference > 0 ? ' class="p4-difference-positive"' : ''}>${difference > 0 ? '+' : ''}${money(difference)}</strong></div>`}<p class="p4-small-caveat">結果包含目前銀行存款及其假設利息${unifiedCashRate(state.session) == null || unifiedCashRate(state.session) === '' ? '（未輸入年息，按0%計算）' : ''}；柱圖只顯示新增儲蓄本金。複利戶口使用該年官方總值，目前未分開保證及非保證部分；並非保證較銀行有利，可提取金額及限制以保單條款為準。</p>${existing}</section><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">了解點樣運作 →</button></div>`;
+  return `${fallbackNote}<div class="p4-common-principal"><span>目前銀行存款</span><strong>${money(deposit)}</strong><small>每年新增儲蓄 ${money(annual)} · 第${esc(year)}年累積新增儲蓄本金 ${money(total)}</small></div><div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>向左右探索時間</span><span>左右滑動查看更多</span></div>${rail}</div><section class="p4-visual-story" data-p4-design="unified"><h2>加入複利戶口</h2><div class="p4-split-bars"><div class="p4-bar-title"><strong>全部放銀行</strong><strong>${money(total)}</strong></div><div class="p4-colored-bar"><span class="p4-color-bank" style="width:100%"></span></div><div class="p4-bar-title"><strong>銀行＋複利戶口</strong><strong>${money(total)}</strong></div><div class="p4-colored-bar"><span class="p4-color-saving" style="width:${ratio}%"></span><span class="p4-color-bank" style="width:${100-ratio}%"></span></div><p class="p4-bar-key"><span><i class="p4-key-saving"></i>首5年複利戶口</span><span><i class="p4-key-bank"></i>其後銀行儲蓄</span></p></div><div class="p4-simple-outcomes"><div class="p4-simple-outcome"><span>全部銀行</span><strong>${money(fair.bankTotal)}</strong></div><div class="p4-simple-outcome p4-simple-outcome--saving"><span>加入複利戶口</span><strong>${money(fair.savingTotal)}</strong></div></div>${difference == null ? '<p class="p4-small-caveat">官方價值暫不可用，未能計算模擬差額。</p>' : `<div class="p4-total-difference"><span>加入複利戶口後，${difference === 0 ? '與只放銀行相同' : '較只放銀行' + (difference < 0 ? '少' : '多')}</span><strong${difference > 0 ? ' class="p4-difference-positive"' : ''}>${difference > 0 ? '+' : difference < 0 ? '−' : ''}${money(Math.abs(difference))}</strong></div>`}${existing}</section><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">了解點樣運作 →</button></div>`;
 }
 function p1(state, official, overrides) { if (state.session.scenario === 'unified') return unifiedChoices(state, official, overrides, 'P1'); return `<div class="conversation-grid">${pageContent(official, 'P1').map(card => choice(card, 'method')).join('')}</div><p class="quiet-note">你可以先講，我哋只係用呢個選擇幫手接住之後嘅畫面。</p>`; }
-function p2(state, official, overrides) { if (state.session.scenario === 'unified') {
-  const names = {cash:'銀行存款',fixed_deposit:'定期存款',market:'股票／ETF',saving_plan:'儲蓄計劃'};
-  const tools = (state.session.selectedTools || []).map(k => names[k]).filter(Boolean).map(esc);
+function p2(state, official, overrides) {
+  if (state.session.scenario !== 'unified') return `<div class="conversation-grid">${pageContent(official, 'P2').map(card => choice(card, 'purpose')).join('')}</div>`;
   const life = orderedJourney(LIFESTYLES, official, 'card').filter(([key]) => (state.session.lifestyles || []).includes(key));
   const labels = lifestyleLabels(official, overrides), images = lifestyleImages(official);
+  const tools = (state.session.selectedTools || []).map(toolLabel);
   const txt = (id, fallback) => esc(journeyText(official, overrides, 'P2', id, fallback));
-  return `<section class="journey-bridge"><div class="bridge-tools"><span data-journey-content="v142-p04-current">${txt('v142-p04-current','你現有的安排')}</span><strong>${tools.join(' · ') || '尚未選擇'}</strong></div><div class="bridge-arrow" aria-hidden="true">↓</div><div class="bridge-destination"><span data-journey-content="v142-p04-future">${txt('v142-p04-future','你想要的未來')}</span><div class="bridge-images">${life.length ? life.map(([key]) => `<figure><img src="${esc(images[key])}" alt=""><figcaption>${esc(labels[key])}</figcaption></figure>`).join('') : '<p>你心目中的生活</p>'}</div></div><p data-journey-content="v142-p04-question">${txt('v142-p04-question','你現有的安排，可以帶你去到想要的未來嗎？')}</p><div class="conversation-grid">${orderedJourney([['confident','有信心可以達到'],['partial','應該可以，但未必完全達到'],['uncertain','暫時未有把握'],['uncalculated','未有認真計算過']], official, 'confidence').map(([value,label]) => `<button type="button" class="ava-card ava-card--interactive ${state.session.confidence === value ? 'is-selected' : ''}" data-action="select-confidence" data-value="${value}" aria-pressed="${state.session.confidence === value}">${esc(journeyRecord(official, `confidence-${value}`)?.subject ?? label)}</button>`).join('')}</div></section><div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-unified-purpose">繼續下一步 →</button></div>`;
- } return `<div class="conversation-grid">${pageContent(official, 'P2').map(card => choice(card, 'purpose')).join('')}</div>`; }
+  const choices = orderedJourney([['confident','有信心可以達到'],['partial','應該可以，但未必完全達到'],['uncertain','暫時未有把握'],['uncalculated','未有認真計算過']], official, 'confidence');
+  return `<section class="bridge-summary"><div><span>${txt('v142-p04-current','你現有的安排')}</span><strong>${esc(tools.join(' · ') || '尚未選擇')}</strong></div><div><span>${txt('v142-p04-future','你想要的未來')}</span><div class="bridge-images">${life.length ? life.map(([key]) => `<figure><img src="${esc(images[key])}" alt=""><figcaption>${esc(labels[key])}</figcaption></figure>`).join('') : '<p>你心目中的生活</p>'}</div></div></section>
+  <p class="bridge-question" data-journey-content="v142-p04-question">${txt('v142-p04-question','你現有的安排，可以帶你去到想要的未來嗎？')}</p>
+  <div class="conversation-grid">${choices.map(([value,label]) => `<button type="button" class="ava-card ava-card--interactive ${state.session.confidence === value ? 'is-selected' : ''}" data-action="select-confidence" data-value="${value}" aria-pressed="${state.session.confidence === value}">${esc(journeyRecord(official, `confidence-${value}`)?.subject ?? label)}</button>`).join('')}</div>
+  <div class="actions"><button type="button" class="ava-button ava-button--primary" data-action="continue-unified-purpose">繼續下一步 →</button></div>`;
+}
 function choice(card, kind) { return `<button class="ava-card ava-card--interactive" data-action="select-${kind}" data-value="${esc(card.action_key)}" data-card-id="${esc(card.content_id || card.action_key)}" type="button"><span class="card-icon" aria-hidden="true">${kind === 'method' ? '○' : '✦'}</span><span><strong>${esc(card.headline)}</strong><small>${esc(card.subtext)}</small></span></button>`; }
 
 function scenario2Tools(state, official) {
@@ -642,17 +648,20 @@ function p4Scenario(state, official, selectedYear, timeline) {
 function p5(state, official) {
   if (state.session.scenario !== 'unified') return legacyP5(state, official);
   const phases = activeSavingPhases(state.session);
-  const cards = savingPhaseCards(phases);
+  const cards = savingPhaseCards(phases, state);
   return `<div class="phase-journey">${cards}</div>${phases.length < 3 ? `<div class="actions phase-add"><button class="ava-button ava-button--secondary" data-action="add-saving-phase" type="button">${phases.length === 1 ? '＋ 新增第二份' : '＋ 新增第三份'}</button></div>` : ''}<div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">查看累積效果 →</button></div>`;
 }
 
-function savingPhaseCards(phases) {
+function savingPhaseCards(phases, state) {
   const cards = phases.map(phase => {
     const amount = Number(phase.annualContribution);
     const total = Number.isFinite(amount) && amount > 0 ? amount * 5 : null;
-    const years = Array.from({ length: 5 }, (_, index) => phase.offset + index + 1);
-    const amountControl = `<div class='money-input phase-amount-input'><span>HK$</span><input data-phase-annual='${phase.id}' data-money-input inputmode='numeric' type='text' value='${inputMoney(amount)}' placeholder='例如 80000' aria-label='${phase.label}每年安排'></div>`;
-    return `<section class='ava-card saving-phase' data-saving-phase='${phase.id}'><div class='phase-heading'><h2>${phase.label} 複利儲蓄安排</h2>${phase.id > 1 ? `<button class='ava-button ava-button--subtle' data-action='remove-saving-phase' data-phase-id='${phase.id}' type='button'>${phase.id === 2 && phases.length === 3 ? '收起第二、三期' : `收起${phase.label}`}</button>` : ''}</div><div class='phase-flow'><div class='phase-step'><span class='phase-step-number'>1</span><div><span>每年安排</span>${amountControl}</div></div><div class='phase-flow-arrow' aria-hidden='true'>↓</div><div class='phase-step'><span class='phase-step-number'>2</span><div><span>${years.map(year => `第${year}年`).join(' → ')}</span><small>連續 5 年的安排時間</small></div></div><div class='phase-flow-arrow' aria-hidden='true'>↓</div><div class='phase-step'><span class='phase-step-number'>3</span><div><span>5年總投入</span><strong data-phase-total='${phase.id}'>${money(total)}</strong></div></div></div></section>`;
+    const names = ['第一份','第二份','第三份'];
+    const label = names[phase.id-1];
+    const age = getCustomerAge(state);
+    const period = age == null ? `第 ${phase.offset+1} 至 ${phase.offset+5} 年` : `由 ${age+phase.offset} 歲至 ${age+phase.offset+5} 歲`;
+    const amountControl = `<div class='money-input phase-amount-input'><span>HK$</span><input data-phase-annual='${phase.id}' data-money-input inputmode='numeric' type='text' value='${inputMoney(amount)}' placeholder='例如 80000' aria-label='${label}每年安排'></div>`;
+    return `<section class='ava-card saving-phase' data-saving-phase='${phase.id}'><div class='phase-heading'><h2>${label} 複利戶口</h2>${phase.id > 1 ? `<button class='ava-button ava-button--subtle' data-action='remove-saving-phase' data-phase-id='${phase.id}' type='button'>${phase.id === 2 && phases.length === 3 ? '收起第二、三份' : `收起${label}`}</button>` : ''}</div><div class='phase-flow'><div class='phase-step'><span class='phase-step-number'>1</span><div><span>每年安排</span>${amountControl}</div></div><div class='phase-flow-arrow' aria-hidden='true'>↓</div><div class='phase-step'><span class='phase-step-number'>2</span><div><span>${period}</span><small>連續 5 年的安排時間</small></div></div><div class='phase-flow-arrow' aria-hidden='true'>↓</div><div class='phase-step'><span class='phase-step-number'>3</span><div><span>5年總投入</span><strong data-phase-total='${phase.id}'>${money(total)}</strong></div></div></div></section>`;
   }).join('<div class="phase-arrow" aria-hidden="true">↓</div>');
   return cards;
 }
@@ -678,43 +687,56 @@ function p6(state, official) {
   const age = ageAtPolicyYear(state, selectedYear);
   return `<div class="anchor-metric"><span>截至呢個時間點已安排 · ${age == null ? '—' : `${age}歲`} · 第${selectedYear}年</span><strong>${money(result.totalContribution)}</strong><small>按各期實際供款時間計算</small></div><div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>向左右探索年齡</span><span>左右滑動查看更多</span></div>${timeline}</div><div class="result-card"><span class="card-kicker">複利儲蓄安排價值 · ${age == null ? '—' : `${age}歲`}</span><strong>${result.available ? money(result.futureValue) : '—'}</strong><span>${result.available ? `目前先顯示已有官方數值的 ${result.availablePhaseCount} 期${result.unavailablePhaseCount ? '；其他已開始期數稍後再看' : ''}` : esc(result.message)}</span></div>${state.session.scenario === 'unified' ? '<p class="calculation-note">以上為官方總值，包含保證及非保證利益；實際利益以產品文件為準。</p>' : ''}<div class="actions"><button class="ava-button ava-button--secondary" data-action="next" type="button">探索使用方式 →</button></div>`;
 }
-function targetComparisonText(value, goal, official) {
-  if (value == null || goal == null) return '';
-  const gap = value - goal;
-  const label = (id, fallback) => esc(journeyRecord(official, id)?.subject || fallback);
-  return gap === 0 ? `<p>${label('p09-gap-met','達到預期')}</p>` : gap > 0 ? `<p>${label('p09-gap-over','超出預期')} ${money(gap)}</p>` : `<p>${label('p09-gap-short','距離預期相差')} ${money(-gap)}</p>`;
+function goalCopy(official, id, fallback) {
+  return (journeyRecord(official,id)?.subject || fallback).replaceAll('預期','期望');
 }
+function comparisonGoalBar({title,value,goal,kind,official,maxValue}) {
+  const known = value != null && Number.isFinite(value), hasGoal = goal != null && Number.isFinite(goal);
+  const max = Math.max(maxValue ?? 0, known ? value : 0, hasGoal ? goal : 0, 1);
+  const width = known ? Math.max(0,Math.min(100,value/max*100)) : 0;
+  const base = known && hasGoal ? Math.min(width,Math.max(0,goal/max*100)) : width;
+  const marker = hasGoal && goal > 0 ? Math.min(100,goal/max*100) : null;
+  const gap = known && hasGoal ? value-goal : null;
+  const caption = gap == null ? '' : gap > 0 ? `${esc(goalCopy(official,'p09-gap-over','超出期望'))} +${money(gap)}` : gap === 0 ? esc(goalCopy(official,'p09-gap-met','達到期望')) : `${esc(goalCopy(official,'p09-gap-short','距離期望相差'))} ${money(-gap)}`;
+  return `<article class="outcome-card comparison-${kind}"><h3>${esc(title)}</h3><strong>${known ? money(value) : '—'}</strong>${known ? `<div class="goal-bar" role="img" aria-label="${esc(title)} ${money(value)}${hasGoal ? `，期望 ${money(goal)}` : ''}"><div class="goal-bar-track"><span class="goal-bar-base" style="width:${base}%"></span><span class="goal-bar-surplus" style="width:${Math.max(0,width-base)}%"></span>${marker == null ? '' : `<i class="goal-bar-marker" style="left:${marker}%"></i>`}</div><div class="goal-bar-caption">${caption}</div></div>` : ''}</article>`;
+}
+function comparisonModeControl(state, official) {
+  const selected = state.session.comparisonStrategy || 'none';
+  const hasIncome = phaseStrategyChoices(official).some(p => p.strategy_code !== 'none');
+  return `<div class="comparison-mode" role="group" aria-label="顯示安排"><button type="button" data-action="comparison-mode" data-value="auto" aria-pressed="${selected === 'none'}">${esc(journeyRecord(official,'p09-auto')?.subject || '自動滾存')}</button><button type="button" data-action="comparison-mode" data-value="income" aria-pressed="${selected !== 'none'}" ${hasIncome ? '' : 'disabled'}>${esc(journeyRecord(official,'p09-passive')?.subject || '被動收入')}</button></div>`;
+}
+
 function unifiedComparison(state, official) {
   const session=state.session, years=supportedYears(official,'none');
   const year=years.includes(session.policyYear) ? session.policyYear : years[0];
-  const deposit=normalizeMoneyValue(session.assumptions?.existingDeposit), annual=normalizeMoneyValue(session.annualContribution);
-  const phases=activeSavingPhases(session), first=phases[0];
+  const phases=activeSavingPhases(session);
   const selected=session.comparisonStrategy || 'none';
   const points=phaseStrategyChoices(official).filter(x=>x.strategy_code!=='none');
   const comparisonSession=state.pageId === 'P6' ? {...session,savingPhases:(session.savingPhases || []).filter(p=>p.id===1)} : session;
   const fair=compareAtYear({session:comparisonSession,year,official,strategyCode:selected});
   const totalGoal=normalizeMoneyValue(session.targetCapital), incomeGoal=normalizeMoneyValue(session.targetMonthly);
-  const strategy=points.find(p=>p.strategy_code===selected);
-  const result=fair;
-  const canWithdraw=Boolean(strategy && result?.incomeAvailable && year>=Number(strategy.policyYear));
-  const goalLabel=totalGoal == null ? '未輸入總金額目標' : money(totalGoal);
+  const goalLabel=totalGoal == null ? '未輸入期望總金額' : `期望 ${money(totalGoal)}`;
   const max=Math.max(fair.bank ?? 0, fair.saving ?? 0, totalGoal ?? 0, 1);
   const text=(id,fallback)=>esc(journeyRecord(official, id)?.subject || fallback);
-  const bar=(title,value,kind)=>{
-    const known=value != null, hasGoal=totalGoal != null;
-    const width=known ? Math.max(0,Math.min(100,value/max*100)) : 0;
-    const base=known && hasGoal ? Math.max(0,Math.min(width,totalGoal/max*100)) : width;
-    const surplus=Math.max(0,width-base);
-    const marker=hasGoal && totalGoal>0 ? Math.min(100,totalGoal/max*100) : null;
-    const gap=known && hasGoal ? value-totalGoal : null;
-    return `<article class="outcome-card comparison-${kind}"><h3>${title}</h3><strong>${known ? money(value) : '—'}</strong>${known ? `<div class="goal-bar" role="img" aria-label="${esc(title)} ${money(value)}${hasGoal ? `，目標 ${money(totalGoal)}` : ''}"><div class="goal-bar-track"><span class="goal-bar-base" style="width:${base}%"></span><span class="goal-bar-surplus" style="width:${surplus}%"></span>${marker == null ? '' : `<i class="goal-bar-marker" style="left:${marker}%"></i>`}</div><div class="goal-bar-caption">${gap == null ? '' : gap > 0 ? `<span class="goal-bar-over">${text('p09-gap-over','超出預期')} +${money(gap)}</span>` : gap === 0 ? `<span>${text('p09-gap-met','達到預期')}</span>` : `<span>${text('p09-gap-short','距離預期相差')} ${money(-gap)}</span>`}</div></div>` : ''}</article>`;
-  };
-  const passive=canWithdraw ? `<div class="withdrawal-result compact-withdrawal"><div><span>每年可領取</span><strong>${money(result.annualUsable)}</strong><small>累積已領取</small><strong>${money(result.cumulativeUsed)}</strong></div><div><span>每月等值</span><strong>${money(result.annualUsable/12)}</strong>${incomeGoal == null ? '' : `<small>期望 ${money(incomeGoal)} · ${result.annualUsable/12 === incomeGoal ? '達到預期' : `${result.annualUsable/12 > incomeGoal ? '超出目標' : '相差'} ${money(Math.abs(result.annualUsable/12-incomeGoal))}`}</small>`}</div><div><span>當時戶口價值</span><strong>${money(result.remainingValue)}</strong></div></div>` : strategy ? `<p class="calculation-note">${esc(result.incomeReason || '所選年份尚未開始領取，或未有對應官方數值。')}</p>` : '';
-  const difference = fair.bank != null && fair.saving != null ? fair.saving - fair.bank : null;
-  const phaseSummary = state.pageId === 'P12' ? `<div class="phase-summary-grid">${phases.map(p=>`<div class="outcome-card"><h3>${esc(p.label)}</h3><strong>${money(p.annualContribution == null ? null : p.annualContribution * 5)}</strong><small>5 年總投入</small></div>`).join('')}</div>` : '';
-  const autoLabel = text('p09-auto','自動滾存');
-  const passiveLabel = text('p09-passive','被動收入');
-  return `${phaseSummary}<div class="strategy-comparison compact-strategies"><section><h2>${autoLabel}</h2><button type="button" class="strategy-card ${selected==='none'?'is-selected':''}" data-action="v150-strategy" data-value="none" aria-pressed="${selected==='none'}">${autoLabel}</button></section><section><h2>${passiveLabel}</h2><div class="strategy-grid">${points.map(p=>`<button type="button" class="strategy-card ${selected===p.strategy_code?'is-selected':''}" data-action="v150-strategy" data-value="${esc(p.strategy_code)}" aria-pressed="${selected===p.strategy_code}">第 ${esc(p.policyYear)} 年開始</button>`).join('')}</div></section></div><div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>觀察年齡</span></div>${ageYearRail({id:'withdrawal-explore-rail',items:years.map(year=>({year})),selected:year,state})}</div>${session.targetYearFallback ? `<p class="calculation-note">${esc(session.targetYearFallback)}</p>` : ''}<section class="gap-comparison"><h2>${text('p09-target','你期望要到達的目標')}</h2><strong>${goalLabel}</strong><div class="outcome-grid v150-target-bars">${bar(text('p09-bank','只放銀行'),fair.bank,'bank')}${bar(text('p09-bank-saving','銀行＋ Saving Plan'),fair.saving,'saving')}</div>${difference == null ? '' : `<div class="comparison-difference"><span>兩個安排相差</span><strong>${difference > 0 ? '+' : ''}${money(difference)}</strong></div>`}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}</section>${passive}<div class="actions"><button class="ava-button ava-button--primary" data-action="${state.pageId === 'P12' ? 'customer-view' : 'next'}" type="button">${state.pageId === 'P12' ? '查看客戶頁 →' : '繼續 →'}</button></div>`;
+  const rawTitle=(id,fallback)=>journeyRecord(official,id)?.subject || fallback;
+  const bar=(title,value,kind,goal=totalGoal,scale=max)=>comparisonGoalBar({title,value,kind,goal,official,maxValue:scale});
+  const passiveMode = selected !== 'none';
+  const withdrawal = fair.withdrawalComparison;
+  const startChoices = passiveMode ? `<div class="income-start-options"><span>開始領取年齡</span><div class="strategy-grid">${points.map(p=>{
+    const age=ageAtPolicyYear(state,p.policyYear);
+    return `<button type="button" class="strategy-card ${selected===p.strategy_code?'is-selected':''}" data-action="v150-strategy" data-value="${esc(p.strategy_code)}" aria-pressed="${selected===p.strategy_code}">${age == null ? `第 ${esc(p.policyYear)} 年` : `${age} 歲`}</button>`;
+  }).join('')}</div></div>` : '';
+  const incomeValue = fair.incomeAvailable ? fair.annualUsable / 12 : null;
+  const incomeScale = Math.max(incomeValue ?? 0, incomeGoal ?? 0, 1);
+  const incomePanel = passiveMode ? `<section class="gap-comparison income-comparison"><h2>每月收入等值與期望</h2>${bar('期望每月收入',incomeGoal,'bank',null,incomeScale)}${bar('被動收入 · 每月等值',incomeValue,'saving',incomeGoal,incomeScale)}${fair.incomeAvailable ? `<p>每年可領取 ${money(fair.annualUsable)} · 累積已領取 ${money(fair.cumulativeUsed)}</p>` : `<p>${esc(fair.incomeReason || '所選年份未有完整官方領取數值。')}</p>`}<small>每月等值按年領金額除以 12，實際領取按產品安排。</small></section>` : '';
+  const bankValue = passiveMode ? withdrawal?.bankRemaining ?? null : fair.bank;
+  const savingValue = passiveMode ? withdrawal?.savingRemaining ?? null : fair.saving;
+  const scale = Math.max(bankValue ?? 0,savingValue ?? 0,totalGoal ?? 0,1);
+  const difference = bankValue != null && savingValue != null ? savingValue-bankValue : null;
+  const phaseSummary = state.pageId === 'P12' ? `<div class="phase-summary-grid">${phases.map(p=>`<div class="outcome-card"><h3>${['第一份','第二份','第三份'][p.id-1]}</h3><strong>${money(p.annualContribution == null ? null : p.annualContribution * 5)}</strong><small>5 年總投入</small></div>`).join('')}</div>` : '';
+  return `${phaseSummary}${startChoices}<div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>觀察年齡</span></div>${ageYearRail({id:'withdrawal-explore-rail',items:years.map(year=>({year})),selected:year,state})}</div>${session.targetYearFallback ? `<p class="calculation-note">${esc(session.targetYearFallback)}</p>` : ''}${incomePanel}
+  <section class="gap-comparison"><h2>${passiveMode ? '領取收入後的戶口價值' : text('p09-target','你期望要到達的目標')}</h2><strong>${goalLabel}</strong><div class="outcome-grid v150-target-bars">${bar(rawTitle('p09-bank','只放銀行'),bankValue,'bank',totalGoal,scale)}${bar(rawTitle('p09-bank-saving','銀行＋Saving Plan'),savingValue,'saving',totalGoal,scale)}</div>${difference == null ? '' : `<div class="comparison-difference"><span>兩個安排相差</span><strong>${difference > 0 ? '+' : difference < 0 ? '−' : ''}${money(Math.abs(difference))}</strong></div>`}${passiveMode && withdrawal?.bankShortfall > 0 ? `<p>銀行安排未能全數支付相同收入，累積尚差 ${money(withdrawal.bankShortfall)}。</p>` : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${passiveMode && !withdrawal ? '<p>未有完整官方數值，暫未能比較領取後戶口價值。</p>' : ''}</section>
+  <div class="actions"><button class="ava-button ava-button--primary" data-action="${state.pageId === 'P12' ? 'customer-view' : 'next'}" type="button">${state.pageId === 'P12' ? '查看客戶頁 →' : '繼續 →'}</button></div>`;
 }
 
 export function phaseComparison(state, official) { return unifiedComparison(state, official).replace('<button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>', '<button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看客戶頁 →</button>'); }
@@ -722,7 +744,7 @@ export function phaseComparison(state, official) { return unifiedComparison(stat
 function p7(state, official) {
   if (state.session.scenario === 'unified') {
     const first = activeSavingPhases(state.session).slice(0, 1);
-    return `<div class="phase-journey phase-journey--intro">${savingPhaseCards(first)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">查看目標比較 →</button></div>`;
+    return `<div class="phase-journey phase-journey--intro">${savingPhaseCards(first, state)}</div><div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">查看目標比較 →</button></div>`;
   }
   if (state.session.scenario !== 'scenario1') return p7Legacy(state, official);
   const points = phaseStrategyChoices(official);
@@ -768,8 +790,8 @@ export function savingComparisonPosterOutcome(state, official = {}) {
   const income = code === 'none' ? '自動滾存' : fair.incomeAvailable
     ? `第 ${strategy?.policyYear ?? '—'} 年開始 · 每年可領取 ${money(fair.annualUsable)} · 累積已領取 ${money(fair.cumulativeUsed)} · 每月等值 ${money(fair.annualUsable / 12)} · 戶口價值 ${money(fair.remainingValue)}`
     : fair.incomeReason || '所選年份未有完整官方領取數值。';
-  return card('只放銀行', `${age == null ? '' : age + ' 歲 · '}第 ${year ?? '—'} 年 · ${money(fair.bank)}`) +
-    card('銀行＋Saving Plan · 自動滾存', money(fair.saving)) +
+  return card('只放銀行', `${age == null ? '' : age + ' 歲 · '}第 ${year ?? '—'} 年 · ${money(code === 'none' ? fair.bank : fair.withdrawalComparison?.bankRemaining)}`) +
+    card(code === 'none' ? '銀行＋Saving Plan · 自動滾存' : '銀行＋Saving Plan · 領取後', money(code === 'none' ? fair.saving : fair.withdrawalComparison?.savingRemaining)) +
     card('領取安排', income) +
     '<p class="calculation-note">兩個情境使用相同預算。Saving Plan 使用官方總值，包含非保證利益。每月等值為年領金額除以 12。</p>';
 }
@@ -783,7 +805,7 @@ function customerView(state, official, meta, overrides = {}) {
   const contextNote = scenario === 'scenario3' ? '只記錄你揀選的方向，不作產品評分。' : '保留現有選擇，不作未有資料的推算。';
   const lead = scenario === 'unified' ? '現有安排可以繼續，同時探索另一筆預先規劃的儲蓄。' : scenario === 'scenario3' ? '未必需要一件工具負責晒所有角色；複利儲蓄安排可以係另一筆預先規劃的未來資源。' : scenario === 'scenario2' ? '現有工具可以繼續，同時看看另一筆複利儲蓄安排的官方已知價值。' : `原有 ${esc(method)} 可以繼續，同時多一筆可以預先規劃嘅未來資源。`;
   const generatedAt = new Date().toLocaleDateString('zh-HK', { year: 'numeric', month: 'long', day: 'numeric' });
-  const contributions = phases.map(phase => { const amount = Number(phase.annualContribution); const total = Number.isFinite(amount) && amount > 0 ? amount * 5 : null; return `<div class="customer-phase-row" data-contribution-phase="${phase.id}"><b>${phase.label}</b><small>每年 ${money(amount)} · 供款 5 年<br>供款總額 ${money(total)}</small></div>`; }).join('');
+  const contributions = phases.map(phase => { const amount = Number(phase.annualContribution); const total = Number.isFinite(amount) && amount > 0 ? amount * 5 : null; return `<div class="customer-phase-row" data-contribution-phase="${phase.id}"><b>${scenario === 'unified' ? ['第一份','第二份','第三份'][phase.id-1] : phase.label}</b><small>每年 ${money(amount)} · 供款 5 年<br>供款總額 ${money(total)}</small></div>`; }).join('');
   const arrangement = phases.map(phase => {
     const choice = phase.autoAccumulation ? '自動滾存' : phase.startYear == null ? '暫未有可用安排' : `第 ${phase.startYear} 年開始`;
     const age = ageAtPolicyYear(state, phase.overallPolicyYear);
@@ -804,7 +826,7 @@ function customerView(state, official, meta, overrides = {}) {
     const income = code === 'none' ? '<p>自動滾存</p>' : fair.incomeAvailable
       ? `<p>第 ${esc(strategy?.policyYear ?? '—')} 年開始領取</p><div class="withdrawal-result compact-withdrawal"><div><span>每年可領取</span><strong>${money(fair.annualUsable)}</strong><small>累積已領取</small><strong>${money(fair.cumulativeUsed)}</strong></div><div><span>每月等值</span><strong>${money(fair.annualUsable / 12)}</strong></div><div><span>當時戶口價值</span><strong>${money(fair.remainingValue)}</strong></div></div><p class="calculation-note">每月等值為年領金額除以 12，實際領取按產品安排。</p>`
       : `<p class="calculation-note">${esc(fair.incomeReason || '所選年份未有完整官方領取數值。')}</p>`;
-    return `<div class="customer-view" data-ava-mode="presentation">${personal}<section class="customer-poster-outcome"><h2>邁向目標的可能性</h2>${targetAgeOutcome(state.session, official, overrides)}</section><div class="presentation-label">AVA Saving · 客戶總結</div><h1>你期望要到達的目標</h1><p class="presentation-lead">${age == null ? '' : `${age} 歲 · `}第 ${esc(year ?? '—')} 年</p><div class="customer-grid"><div class="customer-block"><span>${contextLabel}</span><strong>${context}</strong><small>${contextNote}</small></div><div class="customer-block customer-block--accent"><span>只放銀行</span><strong>${money(fair.bank)}</strong></div><div class="customer-block customer-block--accent"><span>銀行＋Saving Plan · 自動滾存</span><strong>${money(fair.saving)}</strong></div></div><div class="customer-block customer-block--phases"><span>各期供款安排</span>${contributions}</div><section class="customer-block"><h2>領取安排</h2>${income}</section><p class="disclosure">銀行與儲蓄計劃採用相同預算。Saving Plan 使用官方總值，包含非保證利益。欠缺官方年份時不作估算。</p><div class="actions presentation-actions customer-summary-actions"><button class="ava-button ava-button--primary" data-action="poster-save" type="button">儲存 PNG 圖片</button><button class="ava-button ava-button--secondary" data-action="poster-share" type="button">分享圖片</button><button class="ava-button ava-button--secondary" data-action="print" type="button">匯出客戶頁 PDF</button><button class="ava-button ava-button--secondary" data-action="close-customer" type="button">返回對話</button></div></div>`;
+    return `<div class="customer-view" data-ava-mode="presentation">${personal}<section class="customer-poster-outcome"><h2>邁向目標的可能性</h2>${targetAgeOutcome(state.session, official, overrides)}</section><div class="presentation-label">AVA Saving · 客戶總結</div><h1>你期望要到達的目標</h1><p class="presentation-lead">${age == null ? '' : `${age} 歲 · `}第 ${esc(year ?? '—')} 年</p><div class="customer-grid"><div class="customer-block"><span>${contextLabel}</span><strong>${context}</strong><small>${contextNote}</small></div><div class="customer-block customer-block--accent"><span>只放銀行</span><strong>${money(code === 'none' ? fair.bank : fair.withdrawalComparison?.bankRemaining)}</strong></div><div class="customer-block customer-block--accent"><span>銀行＋Saving Plan · ${code === 'none' ? '自動滾存' : '領取後'}</span><strong>${money(code === 'none' ? fair.saving : fair.withdrawalComparison?.savingRemaining)}</strong></div></div><div class="customer-block customer-block--phases"><span>各份供款安排</span>${contributions}</div><section class="customer-block"><h2>領取安排</h2>${income}</section><p class="disclosure">銀行與儲蓄計劃採用相同預算。Saving Plan 使用官方總值，包含非保證利益。欠缺官方年份時不作估算。</p><div class="actions presentation-actions customer-summary-actions"><button class="ava-button ava-button--primary" data-action="poster-save" type="button">儲存 PNG 圖片</button><button class="ava-button ava-button--secondary" data-action="poster-share" type="button">分享圖片</button><button class="ava-button ava-button--secondary" data-action="print" type="button">匯出客戶頁 PDF</button><button class="ava-button ava-button--secondary" data-action="close-customer" type="button">返回對話</button></div></div>`;
   }
   return `<div class="customer-view" data-ava-mode="presentation">${personal}<section class="customer-poster-outcome"><h2>邁向目標的可能性</h2>${targetAgeOutcome(state.session, official, overrides)}</section><div class="presentation-label">Customer Presentation · ${meta.stale ? '離線快取資料' : 'AVA Saving'}</div><h1>${scenario === 'scenario3' ? '你重視的方向' : '現有方法'} ＋ 新增安排<br><span>＝ 新嘅整體資源畫面</span></h1><p class="presentation-lead">${lead}</p><div class="customer-grid"><div class="customer-block"><span>${contextLabel}</span><strong>${context}</strong><small>${contextNote}</small></div><div class="customer-block customer-block--accent"><span>複利儲蓄安排 · ${phases.length} 期</span><strong>${result.available ? money(result.remainingValue) : '—'}</strong><small>${result.available ? `${phases.length}期合計戶口價值 · 按各期目前使用設定` : esc(result.message)}</small></div><div class="customer-block customer-block--phases"><span>各期供款安排</span>${contributions}${phases.length > 1 ? `<div class="customer-contribution-total"><span>合計供款</span><strong>${money(result.totalContribution)}</strong></div>` : ''}</div><div class="customer-block customer-block--phases"><span>各期使用安排</span>${arrangement}</div></div>${summary}<p class="disclosure">以上複利儲蓄安排數字按各期現有官方資料計算；客戶輸入的現有方法及任何假設會清楚分開展示。資料版本：${esc(official.version?.data_version || '未提供')}；生成日期：${generatedAt}。</p><div class="actions presentation-actions customer-summary-actions" data-summary-actions="right"><button class="ava-button ava-button--primary" data-action="poster-save" type="button">儲存 PNG 圖片</button><button class="ava-button ava-button--secondary" data-action="poster-share" type="button">分享圖片</button><button class="ava-button ava-button--secondary" data-action="print" type="button">匯出客戶頁 PDF</button><button class="ava-button ava-button--secondary" data-action="close-customer" type="button">返回對話</button></div></div>`;
 }

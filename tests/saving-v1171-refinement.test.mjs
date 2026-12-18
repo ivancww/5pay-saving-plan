@@ -33,7 +33,7 @@ test('all four lifestyle files have 1600 × 1200 WebP dimensions',()=>{
 });
 test('compact age outcome shows only the labelled bank total',()=>{
   const html=targetAgeOutcome(state().session,official,{}, {compact:true});
-  assert.match(html,/總額 HK\$ 200,000/);
+  assert.match(html,/<strong>HK\$ 200,000<\/strong>/);
   assert.equal((html.match(/class="outcome-card/g)||[]).length,1);
   assert.doesNotMatch(html,/加入儲蓄計劃|calculation-note|按輸入的銀行年息假設/);
 });
@@ -47,16 +47,17 @@ test('comparison account labels and empty holdings stay concise',()=>{
 test('goal bars show the surplus and target without the footer note',()=>{
   const html=page(state(),'P6');
   assert.match(html,/goal-bar-marker/);assert.match(html,/goal-bar-surplus/);
-  assert.match(html,/超出預期 \+HK\$ 50,000/);
+  assert.match(html,/超出期望 \+HK\$ 50,000/);
   assert.doesNotMatch(html,/兩個累積情境使用相同每年儲蓄及時間/);
   const s=state();s.session.targetCapital=300000;
-  assert.match(page(s,'P6'),/距離預期相差/);
+  assert.match(page(s,'P6'),/距離期望相差/);
   assert.doesNotMatch(page(s,'P6'),/goal-bar-over"/);
   s.session.targetCapital=null;
   assert.doesNotMatch(page(s,'P6'),/goal-bar-marker/);
 });
 test('journey back control is aligned to the left',()=>{
   const s=state();s.history=['LIFESTYLE'];
-  assert.match(page(s,'P4'),/class="card-back"/);
-  assert.match(readFileSync('styles.css','utf8'),/\.card-back\{justify-content:flex-start\}/);
+  const html=page(s,'P4');
+  assert.match(html,/class="actions journey-actions"><button[^>]+data-action="back"[\s\S]*?data-action="next"/);
+  assert.match(readFileSync('styles.css','utf8'),/\.journey-actions\{justify-content:space-between/);
 });
