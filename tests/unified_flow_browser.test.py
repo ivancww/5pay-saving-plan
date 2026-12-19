@@ -147,6 +147,10 @@ try:
             assert page.get_by_text('累積領取', exact=False).first.is_visible()
             page.locator('[data-action="part-year"][data-part="1"]').first.click()
             assert page.locator('[data-action="part-year"][data-part="1"][aria-pressed="true"]').count()==1
+            click(page,'next')
+            assert page.locator('[data-journey-step="13"]').count()==1
+            assert page.get_by_text('既然而家嘅安排可以幫你更接近目標，由今日開始逐步部署，你認為呢？').is_visible()
+            assert page.locator('[data-comparison-panel="inflation"], [data-field="inflationRate"]').count()==0
             page.locator('[data-action="customer-view"]').click()
             assert page.get_by_text('客人現有安排').is_visible()
             assert not page.locator('[data-action="poster-pdf"]').count()
