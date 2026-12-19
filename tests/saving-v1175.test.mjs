@@ -38,3 +38,10 @@ test('closing uses stated goals and premiums without projected benefits',()=>{
  assert.match(app.innerHTML,/你認為呢？/);assert.match(app.innerHTML,/查看方案/);assert.match(app.innerHTML,/合計供款/);
  assert.doesNotMatch(app.innerHTML,/非保證|通脹|data-comparison-panel|inflationRate/);
 });
+
+test('closing reads official journey copy',()=>{
+ const state=createState();state.pageId='CLOSING';
+ const journey=[{record_id:'page13',page_id:'CLOSING',subject:'測試標題',enabled:true},{record_id:'closing-question',content:'測試引導',enabled:true},{record_id:'closing-action',subject:'測試方案',enabled:true}];
+ const app={innerHTML:''};render(app,state,{...official,journey});
+ assert.match(app.innerHTML,/測試標題/);assert.match(app.innerHTML,/測試引導/);assert.match(app.innerHTML,/測試方案/);
+});
