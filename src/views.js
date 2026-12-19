@@ -908,6 +908,8 @@ export function savingComparisonPosterOutcome(state, official = {}) {
 
 function independentPoster(state, official) {
   const session=state.session, phases=activeSavingPhases(session);
+  const label=(id,fallback)=>journeyRecord(official,id)?.subject || fallback;
+  const timelineLabel=esc(label('summary-timeline','同步觀察時間點'));
   const codes=customerSummaryCodes(session,official);
   const years=customerSummaryTimeline(session,official,codes);
   const selected=customerSummarySelectedYear(session,years);
@@ -917,7 +919,7 @@ function independentPoster(state, official) {
   const age=year=>ageAtPolicyYear(state,year)==null ? '第 '+year+' 年' : ageAtPolicyYear(state,year)+' 歲';
   const title=id=>['第一份','第二份','第三份'][id-1] || '';
   const context=(session.selectedTools||[]).map(key=>({cash:'銀行存款',fixed_deposit:'定期存款',market:'股票／ETF',saving_plan:'儲蓄計劃'})[key]||key).join(' ＋ ');
-  const timeline=years.length ? `<div class="summary-timeline" role="group" aria-label="同步觀察時間點"><span>同步觀察時間點</span><div>${years.map(y=>`<button type="button" data-action="summary-year" data-value="${y}" aria-pressed="${y===selected}" class="${y===selected?'is-selected':''}">${age(y)}<small>第 ${y} 年</small></button>`).join('')}</div></div>` : '<p>未有足夠共同官方年份可比較。</p>';
+  const timeline=years.length ? `<div class="summary-timeline" role="group" aria-label="${timelineLabel}"><span>${timelineLabel}</span><div>${years.map(y=>`<button type="button" data-action="summary-year" data-value="${y}" aria-pressed="${y===selected}" class="${y===selected?'is-selected':''}">${age(y)}<small>第 ${y} 年</small></button>`).join('')}</div></div>` : '<p>未有足夠共同官方年份可比較。</p>';
   const hasPassive=Object.values(codes).some(c=>c!=='none');
   const bankCard=`<article class="outcome-card summary-bank-card"><h3>銀行／${savingPlanText('銀行＋Saving Plan')}</h3><p>期望 ${money(goal)}</p>${snapshots.map(({year,result:r})=>{
     const total=r.saving==null || (hasPassive && r.cumulativeUsed==null) ? null : r.saving+(hasPassive?r.cumulativeUsed:0);
@@ -926,7 +928,7 @@ function independentPoster(state, official) {
   const partCards=phases.map(p=>{
     const code=codes[p.id]||'none', passive=code!=='none';
     const strategies=phaseStrategyChoices(official).filter(x=>x.strategy_code!=='none');
-    const controls=`<div class="summary-mode" role="group" aria-label="${title(p.id)}顯示安排">${[['auto','自動滾存'],['income','被動收入']].map(([mode,label])=>`<button type="button" data-action="summary-mode" data-part="${p.id}" data-value="${mode}" aria-pressed="${mode==='income'?passive:!passive}">${label}</button>`).join('')}</div>
+    const controls=`<div class="summary-mode" role="group" aria-label="${title(p.id)}顯示安排">${[['auto',label('p09-auto','自動滾存')],['income',label('p09-passive','被動收入')]].map(([mode,label])=>`<button type="button" data-action="summary-mode" data-part="${p.id}" data-value="${mode}" aria-pressed="${mode==='income'?passive:!passive}">${esc(label)}</button>`).join('')}</div>
       ${passive ? `<div class="summary-strategies">${strategies.map(x=>`<button type="button" data-action="summary-strategy" data-part="${p.id}" data-value="${esc(x.strategy_code)}" aria-pressed="${x.strategy_code===code}">第 ${x.policyYear} 年開始領取</button>`).join('')}</div>` : ''}`;
     const points=snapshots.map(({year,result:r})=>{
       const part=r.parts?.find(x=>x.id===p.id);
@@ -940,12 +942,12 @@ function independentPoster(state, official) {
     ? `<article class="outcome-card summary-part-card"><h3>被動收入合計</h3><p>${age(selected)} · 第 ${selected} 年</p><p>每年可領取 ${money(selectedResult.annualUsable)}</p><p>每月等值 ${money(selectedResult.annualUsable/12)}</p></article>` : '';
   const contributions=phases.map(p=>{
     const start=ageAtPolicyYear(state,p.offset),end=ageAtPolicyYear(state,p.offset+5);
-    return `<article class="outcome-card summary-contribution-card"><h3>${title(p.id)} · 供款安排</h3><p>${start==null||end==null?'第 '+(p.offset+1)+' 至 '+(p.offset+5)+' 年':start+' 歲至 '+end+' 歲'} · 供款 5 年</p><p>每年 ${money(p.annualContribution)}</p><p>供款總額 ${money(p.annualContribution==null?null:p.annualContribution*5)}</p></article>`;
+    return `<article class="outcome-card summary-contribution-card"><h3>${title(p.id)} · ${esc(label('summary-contribution','供款安排'))}</h3><p>${start==null||end==null?'第 '+(p.offset+1)+' 至 '+(p.offset+5)+' 年':start+' 歲至 '+end+' 歲'} · 供款 5 年</p><p>每年 ${money(p.annualContribution)}</p><p>供款總額 ${money(p.annualContribution==null?null:p.annualContribution*5)}</p></article>`;
   }).join('');
   return `${timeline}<div class="summary-comparison-grid">
     <article class="outcome-card"><h3>客人現有安排</h3><p>${esc(context || '未選擇')}</p></article>
     ${bankCard}${partCards}${incomeTotal}${contributions}</div>
-    <p class="summary-note">銀行與方案按同一觀察年比較。方案總額包括戶口價值及累積已領取金額。官方總值包含非保證利益。</p>`;
+    <p class="summary-note">銀行與方案按同一觀察年比較。方案總額包括戶口價值及累積已領取金額。實際結果可能因保單條款及所選假設而不同。</p>`;
 }
 
 function customerView(state, official, meta, overrides = {}) {
