@@ -515,3 +515,6 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .saving-closing h2{font-size:1.15rem;margin-bottom:8px}
 .closing-plan strong{display:block;margin-top:8px}
 .closing-question{font-size:clamp(1.15rem,2.4vw,1.6rem);font-weight:700;line-height:1.5;padding:14px 0;color:#243e78}
+
+.return-detail-part + .return-detail-part{border-top:1px solid #d4dfe2;margin-top:16px;padding-top:16px}
+.return-detail-part small{display:block;margin-top:8px}
