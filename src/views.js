@@ -739,6 +739,33 @@ function receivedTotalComparison(bank,saving,received) {
   return `<div class="comparison-difference"><span>Saving Plan 安排 · 戶口價值＋累積已領取</span><strong>${money(total)}</strong></div><p>${difference}。已領取金額按原額合計。</p>`;
 }
 
+// Keep the selected return scenario's breakdown separate from the goal bars.
+function savingReturnDetails(state, official, entries, passive) {
+  const label=(id,fallback)=>journeyRecord(official,'return-detail-'+id)?.subject || fallback;
+  const row=(id,fallback,value)=>detailRow(label(id,fallback),value);
+  const signed=value=>value==null ? '—' : (value<0 ? '−' : '')+money(Math.abs(value));
+  const sections=entries.map(entry=>{
+    const {id,year,offset=0,annual,value,code,income,cumulative}=entry;
+    const strategy=official?.strategies?.find(s=>s.strategy_code===code);
+    const start=Number(strategy?.start_year);
+    const age=year==null ? null : ageAtPolicyYear(state,offset+year);
+    const paid=annual==null || year==null ? null : annual*Math.min(5,year);
+    const startAge=start>0 ? ageAtPolicyYear(state,offset+start) : null;
+    const title=['第一份','第二份','第三份'][id-1] || '';
+    return `<section class="return-detail-part">
+      ${entries.length>1 ? `<h3>${esc(title)}</h3>` : ''}
+      <p class="calculation-note">${age==null ? '' : age+' 歲 · '}第 ${year==null ? '—' : esc(year)} 年</p>
+      ${passive ? `<div class="comparison-detail"><span>${esc(label('start','開始領取'))}</span><strong>${start>0 ? '第 '+start+' 年'+(startAge==null ? '' : ' · '+startAge+' 歲') : '—'}</strong></div>
+        ${row('annual','每年可領取',income)}${row('monthly','每月等值',income==null ? null : income/12)}
+        ${row('cumulative','累積已領取',cumulative)}${row('value','當時戶口價值',value)}
+        <small>每月等值按年領金額除以 12；累積已領取與戶口價值分開顯示。</small>` :
+        `${row('paid','累積供款',paid)}${row('value','當時戶口價值',value)}
+        <div class="comparison-detail"><span>${esc(label('growth','累積增長'))}</span><strong>${signed(value==null || paid==null ? null : value-paid)}</strong></div>`}
+    </section>`;
+  }).join('');
+  return `<details class="comparison-disclosure return-details" data-return-details="${passive ? 'income' : 'auto'}"><summary>${esc(label('title','回報明細'))} · ${esc(passive ? '被動收入' : '自動滾存')}</summary><div class="comparison-disclosure-body">${sections || '<p>暫未有可顯示嘅回報資料。</p>'}</div></details>`;
+}
+
 function unifiedComparison(state, official) {
   if (state.pageId === 'P12') return independentComparison(state, official);
   const session=state.session, years=supportedYears(official,'none');
@@ -767,11 +794,17 @@ function unifiedComparison(state, official) {
   const savingValue = passiveMode ? withdrawal?.savingRemaining ?? null : fair.saving;
   const scale = Math.max(bankValue ?? 0,savingValue ?? 0,totalGoal ?? 0,1);
   const difference = bankValue != null && savingValue != null ? savingValue-bankValue : null;
+  const detailPhase=activeSavingPhases(comparisonSession)[0];
+  const details=savingReturnDetails(state,official,detailPhase ? [{
+    id:detailPhase.id,year,offset:detailPhase.offset,annual:detailPhase.annualContribution,code:selected,
+    value:passiveMode ? (fair.incomeAvailable ? withdrawal?.savingPlanValue ?? null : null) : fair.savingPlanValue ?? null,
+    income:fair.incomeAvailable ? fair.annualUsable : null,cumulative:fair.incomeAvailable ? fair.cumulativeUsed : null
+  }] : [],passiveMode);
   const phaseSummary = state.pageId === 'P12' ? `<div class="phase-summary-grid">${phases.map(p=>`<div class="outcome-card"><h3>${['第一份','第二份','第三份'][p.id-1]}</h3><strong>${money(p.annualContribution == null ? null : p.annualContribution * 5)}</strong></div>`).join('')}</div>` : '';
   return `${phaseSummary}${startChoices}<div class="time-bar-card timeline-rail-card"><div class="time-bar-heading"><span>觀察年齡</span></div>${ageYearRail({id:'withdrawal-explore-rail',items:years.map(year=>({year})),selected:year,state})}</div>${session.targetYearFallback ? `<p class="calculation-note">${esc(session.targetYearFallback)}</p>` : ''}${passiveMode ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
   ${comparisonDisclosure('goal',text('p09-target','你期望要到達的目標'),`<section class="gap-comparison"><strong>${goalLabel}</strong>${passiveMode ? '<p class="calculation-note">銀行未提取收入；Saving Plan 顯示領取後戶口價值。</p>' : ''}<div class="outcome-grid v150-target-bars">${accountGoalBar({title:rawTitle('p09-bank','只放銀行'),value:bankValue,kind:'bank',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year)})}${accountGoalBar({title:rawTitle('p09-bank-saving','銀行＋Saving Plan'),value:savingValue,kind:'saving',goal:totalGoal,official,maxValue:scale,fixed:existingFixedValue(session,year),plan:passiveMode?withdrawal?.savingPlanValue:fair.savingPlanValue})}</div>${difference == null ? '' : `<div class="comparison-difference"><span>兩個安排相差</span><strong>${difference > 0 ? '+' : difference < 0 ? '−' : ''}${money(Math.abs(difference))}</strong></div>`}${passiveMode ? receivedTotalComparison(bankValue,savingValue,fair.cumulativeUsed) : ''}${!passiveMode && fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${passiveMode && withdrawal?.missingPhases ? `<p>部分份數未有對應官方戶口價值。已知部分合計 ${money(withdrawal.knownSavingValue)}，未能顯示完整總額及差距。</p>` : ''}${passiveMode && !withdrawal ? '<p>未有完整官方數值，暫未能比較領取後戶口價值。</p>' : ''}</section>
 `,!passiveMode,state.pageId)}
-  <div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>${state.pageId === 'P6' ? '<button class="ava-button ava-button--secondary" data-action="customer-view" type="button">一鍵客戶頁</button>' : ''}</div>`;
+  ${details}<div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>${state.pageId === 'P6' ? '<button class="ava-button ava-button--secondary" data-action="customer-view" type="button">一鍵客戶頁</button>' : ''}</div>`;
 }
 
 function independentComparison(state, official) {
@@ -791,10 +824,15 @@ function independentComparison(state, official) {
   const fixed=existingFixedValue(session,horizon);
   const plan=fair.parts?.every(p=>p.saving!=null) ? fair.parts.reduce((sum,p)=>sum+p.saving,0) : null;
   const incomePanel=`<strong>期望 ${money(monthly)}</strong>${comparisonGoalBar({title:'各份 Saving Plan · 每月收入等值',value:fair.annualUsable==null?null:fair.annualUsable/12,goal:monthly,kind:'saving',official,maxValue:incomeScale})}${(fair.parts||[]).map(p=>`<p>${['第一份','第二份','第三份'][p.id-1]} · 累積領取 ${p.withdrawalYears} 年，共 ${money(p.cumulative)}</p>`).join('')}`;
+  const details=savingReturnDetails(state,official,(fair.parts || []).map(p=>({
+    id:p.id,year:p.year,offset:p.offset,annual:p.annualContribution,code:p.code,
+    value:fair.available ? p.saving : null,income:fair.available && p.valid ? p.income : null,
+    cumulative:fair.available && p.valid ? p.cumulative : null
+  })),passive);
   const goalPanel=`<section class="gap-comparison"><strong>期望 ${money(goal)}</strong><div class="outcome-grid">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${passive ? receivedTotalComparison(fair.bank,fair.saving,fair.cumulativeUsed) : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>`;
   return `${parts}${passive ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
   ${comparisonDisclosure('goal','你期望要到達的目標',goalPanel,!passive,state.pageId)}
-  <div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
+  ${details}<div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
 }
 
 // Closing uses the customer's stated goals and planned premiums only. The
