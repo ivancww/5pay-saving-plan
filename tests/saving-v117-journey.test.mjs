@@ -91,5 +91,52 @@ test('shared image outcome matches the selected comparison',()=>{
   const html=savingComparisonPosterOutcome(state,official);
   assert.match(html,/每年可領取/);
   assert.match(html,/HK\$ 10,500/);
-  assert.match(html,/銀行＋Saving Plan/);
+  assert.match(html.replace(/<[^>]*>/g, ''),/銀行＋Saving Plan/);
+});
+
+test('customer summary shares exact observation years across bank and each part',async()=>{
+  const {customerSummaryTimeline,customerSummarySnapshot,customerSummaryCodes,customerSummarySelectedYear}=await import('../src/v150-comparison.js');
+  const state=make();activateSavingPhase(state.session);activateSavingPhase(state.session);
+  const years=customerSummaryTimeline(state.session,official,customerSummaryCodes(state.session,official));
+  assert.ok(years.length>=1 && years.length<=4);
+  const snap=customerSummarySnapshot(state.session,official,20,{1:'none',2:'none',3:'none'});
+  assert.equal(snap.parts.length,3);
+  assert.equal(customerSummarySelectedYear(state.session,years),20);
+  state.customerView=true;const app={innerHTML:''};render(app,state,official);
+  assert.match(app.innerHTML,/summary-bank-card/);
+  assert.equal((app.innerHTML.match(/summary-contribution-card/g)||[]).length,3);
+  assert.match(app.innerHTML,/40 歲至 45 歲/);
+  assert.match(app.innerHTML,/data-action="summary-mode"/);
+  assert.match(app.innerHTML,/data-action="summary-year"/);
+});
+test('summary preserves unstarted parts and uses no invented official values',async()=>{
+  const {customerSummarySnapshot}=await import('../src/v150-comparison.js');
+  const state=make();activateSavingPhase(state.session);activateSavingPhase(state.session);
+  const snap=customerSummarySnapshot(state.session,official,10,{1:'none',2:'none',3:'none'});
+  assert.equal(snap.parts.length,2);
+  assert.equal(customerSummarySnapshot(state.session,official,11,{1:'none'}).saving,null);
+});
+
+test('passive summary includes accumulated receipts in the goal total',async()=>{
+  const {customerSummarySnapshot}=await import('../src/v150-comparison.js');
+  const state=make();activateSavingPhase(state.session);
+  state.session.comparisonStrategy='withdraw7_from8';
+  const snap=customerSummarySnapshot(state.session,official,20,{1:'withdraw7_from8',2:'withdraw7_from8'});
+  const total=snap.saving+snap.cumulativeUsed;
+  state.customerView=true;const app={innerHTML:''};render(app,state,official);
+  assert.ok(app.innerHTML.includes('總額 HK$ '+Math.round(total).toLocaleString('en-US')));
+  assert.match(app.innerHTML,/累積已領取/);
+});
+
+test('PNG summary preserves selected return mode and withdrawal start', async () => {
+  const { posterCardContent } = await import('../src/pdf.js');
+  const card = {
+    querySelector: () => ({textContent:'第一份'}),
+    querySelectorAll: selector => selector === 'p'
+      ? [{textContent:'戶口價值 HK$ 100'}]
+      : [{textContent:'被動收入'},{textContent:'第 8 年開始領取'}]
+  };
+  assert.deepEqual(posterCardContent(card), {
+    title:'第一份', body:['被動收入','第 8 年開始領取','戶口價值 HK$ 100']
+  });
 });

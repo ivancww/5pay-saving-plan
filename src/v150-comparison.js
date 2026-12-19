@@ -131,3 +131,56 @@ export function independentSelections(session, official, passive) {
     return [p.id,{code,year,years}];
   }));
 }
+
+
+// Customer summary uses a single policy-year clock for every card.
+// Only exact official rows are shown, including each part's local policy year.
+export function customerSummaryTimeline(session, official, codes = {}) {
+  const phases=activeSavingPhases(session);
+  const autoYears=supportedYearsForSummary(official,'none');
+  const candidates=autoYears.filter(year=>phases.every(p=>{
+    const local=year-p.offset, code=codes[p.id] || 'none';
+    const start=Number(official?.strategies?.find(s=>s.strategy_code===code)?.start_year)||0;
+    return (code==='none' || start>0) && (local<=0 ||
+      supportedYearsForSummary(official,code!=='none' && local>=start ? code : 'none').includes(local));
+  })).sort((a,b)=>a-b);
+  if (!candidates.length) return [];
+  const target=Number(session.policyYear)||15;
+  const min=candidates[0], span=target-min;
+  const anchors=span>=15 ? [target-15,target-10,target-5,target] : span>=3 ? [min,min+span/3,min+2*span/3,target] : [min,min+5,min+10,min+15];
+  const chosen=[];
+  for (const anchor of anchors) {
+    const next=candidates.filter(y=>!chosen.includes(y)).sort((a,b)=>Math.abs(a-anchor)-Math.abs(b-anchor)||a-b)[0];
+    if(next!=null) chosen.push(next);
+  }
+  return chosen.sort((a,b)=>a-b);
+}
+
+function supportedYearsForSummary(official, code) {
+  return supportedYears(official,code).filter(y=>Number.isInteger(y)&&y>0);
+}
+
+export function customerSummarySnapshot(session, official, year, codes = {}) {
+  if(!Number.isInteger(year) || year<=0) return {available:false,reason:'請選擇有效年份。'};
+  const started=activeSavingPhases(session).filter(p=>year>p.offset);
+  const activeIds=new Set(started.map(p=>p.id));
+  const current={...session,savingPhases:(session.savingPhases||[]).filter(p=>activeIds.has(p.id))};
+  const selections=Object.fromEntries(started.map(p=>[p.id,{year:year-p.offset,code:codes[p.id]||'none'}]));
+  return compareIndependent({session:current,official,selections});
+}
+
+export function customerSummaryCodes(session, official) {
+  const passive=(session.comparisonStrategy||'none')!=='none';
+  const defaults=independentSelections(session,official,passive);
+  const allowed=new Set(['none',...(official?.strategies||[]).filter(s=>Number(s.start_year)>0).map(s=>s.strategy_code)]);
+  return Object.fromEntries(activeSavingPhases(session).map(p=>{
+    const code=session.summaryCodes?.[p.id] ?? defaults[p.id]?.code ?? 'none';
+    return [p.id,allowed.has(code) ? code : 'none'];
+  }));
+}
+
+export function customerSummarySelectedYear(session, years) {
+  if(!years.length) return null;
+  const preferred=Number(session.summaryYear ?? session.policyYear);
+  return [...years].sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred)||a-b)[0];
+}
