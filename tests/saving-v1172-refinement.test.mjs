@@ -98,3 +98,26 @@ test('independent bank baseline does not deduct policy withdrawals',async()=>{
   assert.equal(income.parts[1].withdrawalYears,3);
   assert.ok(income.saving<auto.saving);
 });
+
+test('return details follow auto and passive selections on both comparison pages',()=>{
+  const s=state();
+  for(const id of ['P6','P12']){
+    s.session.comparisonStrategy='none';
+    let h=page(s,id);
+    assert.match(h,/data-return-details="auto"/);
+    assert.match(h,/累積供款/);assert.match(h,/當時戶口價值/);assert.match(h,/累積增長/);
+    s.session.comparisonStrategy=code;
+    h=page(s,id);
+    assert.match(h,/data-return-details="income"/);
+    assert.match(h,/開始領取/);assert.match(h,/每年可領取/);assert.match(h,/每月等值/);assert.match(h,/累積已領取/);
+    assert.doesNotMatch(h,/data-return-details="auto"/);
+  }
+});
+test('return details follow independently selected years and never invent missing values',()=>{
+  const s=state();activateSavingPhase(s.session);
+  s.session.comparisonStrategy=code;s.session.partComparisons={1:{code,year:10},2:{code,year:15}};
+  const h=page(s,'P12');
+  assert.match(h,/data-return-details="income"/);
+  const detail=h.slice(h.indexOf('data-return-details="income"')).split('</details>')[0];
+  assert.match(detail,/第一份/);assert.match(detail,/第二份/);assert.match(detail,/第 10 年/);assert.match(detail,/第 15 年/);
+});
