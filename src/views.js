@@ -918,7 +918,11 @@ function independentPoster(state, official) {
   const title=id=>['第一份','第二份','第三份'][id-1] || '';
   const context=(session.selectedTools||[]).map(key=>({cash:'銀行存款',fixed_deposit:'定期存款',market:'股票／ETF',saving_plan:'儲蓄計劃'})[key]||key).join(' ＋ ');
   const timeline=years.length ? `<div class="summary-timeline" role="group" aria-label="同步觀察時間點"><span>同步觀察時間點</span><div>${years.map(y=>`<button type="button" data-action="summary-year" data-value="${y}" aria-pressed="${y===selected}" class="${y===selected?'is-selected':''}">${age(y)}<small>第 ${y} 年</small></button>`).join('')}</div></div>` : '<p>未有足夠共同官方年份可比較。</p>';
-  const bankCard=`<article class="outcome-card summary-bank-card"><h3>銀行／${savingPlanText('銀行＋Saving Plan')}</h3><p>期望 ${money(goal)}</p>${snapshots.map(({year,result:r})=>`<div class="summary-point ${year===selected?'is-selected':''}"><p><b>${age(year)} · 第 ${year} 年</b></p><p>只放銀行 ${money(r.bank ?? null)} · ${gap(r.bank)}</p><p>${savingPlanText('銀行＋Saving Plan')} ${money(r.saving ?? null)} · ${gap(r.saving)}</p></div>`).join('')}${snapshots.some(x=>x.result.reason)?'<p>部分時間點資料未完整，暫未能合計。</p>':''}</article>`;
+  const hasPassive=Object.values(codes).some(c=>c!=='none');
+  const bankCard=`<article class="outcome-card summary-bank-card"><h3>銀行／${savingPlanText('銀行＋Saving Plan')}</h3><p>期望 ${money(goal)}</p>${snapshots.map(({year,result:r})=>{
+    const total=r.saving==null || (hasPassive && r.cumulativeUsed==null) ? null : r.saving+(hasPassive?r.cumulativeUsed:0);
+    return `<div class="summary-point ${year===selected?'is-selected':''}"><p><b>${age(year)} · 第 ${year} 年</b></p><p>只放銀行 ${money(r.bank ?? null)} · ${gap(r.bank)}</p><p>${savingPlanText('銀行＋Saving Plan')} 總額 ${money(total)} · ${gap(total)}</p>${hasPassive ? `<p>戶口 ${money(r.saving ?? null)} ＋ 累積已領取 ${money(r.cumulativeUsed ?? null)}</p>` : ''}</div>`;
+  }).join('')}${snapshots.some(x=>x.result.reason)?'<p>部分時間點資料未完整，暫未能合計。</p>':''}</article>`;
   const partCards=phases.map(p=>{
     const code=codes[p.id]||'none', passive=code!=='none';
     const strategies=phaseStrategyChoices(official).filter(x=>x.strategy_code!=='none');
@@ -941,7 +945,7 @@ function independentPoster(state, official) {
   return `${timeline}<div class="summary-comparison-grid">
     <article class="outcome-card"><h3>客人現有安排</h3><p>${esc(context || '未選擇')}</p></article>
     ${bankCard}${partCards}${incomeTotal}${contributions}</div>
-    <p class="summary-note">銀行與方案按同一觀察年比較。被動收入情境將戶口價值與累積已領取金額分開列示。官方總值包含非保證利益。</p>`;
+    <p class="summary-note">銀行與方案按同一觀察年比較。方案總額包括戶口價值及累積已領取金額。官方總值包含非保證利益。</p>`;
 }
 
 function customerView(state, official, meta, overrides = {}) {
