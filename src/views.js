@@ -118,11 +118,12 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   if (journeyHeading && (!revisedPage || revisedJourney)) heading = { title: journeyHeading.subject, subtitle: journeyHeading.content };
   const localPage = overrides.pages?.[state.pageId] || {};
   if (state.session.scenario === 'unified' && ['GAP','P3'].includes(state.pageId)) heading=unifiedDefaults[state.pageId];
+  if (state.pageId === 'CLOSING') heading={title:'配合 Saving Plan，讓理想更容易實現',subtitle:''};
   const title = Object.prototype.hasOwnProperty.call(localPage, 'title') ? localPage.title : bondOnly ? '如果債券有到期日，下一步會點？' : heading?.title || page.title;
   const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle ?? page.subtitle;
   const synthetic = scenarioPage(state.pageId);
-  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ LIFESTYLE:lifestylePage, GAP:gapPage, MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7, P12:unifiedComparison }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
-  const step = ['LIFESTYLE', 'MINDSET', 'P1', 'P2', 'GAP', 'CONCERNS', 'P3', 'P4', 'P7', 'P6', 'P5', 'P12'].indexOf(state.pageId);
+  const body = page.page_id.startsWith('LOCAL_') ? customPage(page) : (synthetic?.body(state, official) || ({ LIFESTYLE:lifestylePage, GAP:gapPage, MINDSET:mindsetPage, P1:p1, P2:p2, CONCERNS:concernsPage, P3:p3, P4:p4, P5:p5, P6:p6, P7:p7, P12:unifiedComparison, CLOSING:closingPage }[state.pageId]?.(state, official, overrides) || unavailable('未有這一頁的官方內容。')));
+  const step = ['LIFESTYLE', 'MINDSET', 'P1', 'P2', 'GAP', 'CONCERNS', 'P3', 'P4', 'P7', 'P6', 'P5', 'P12', 'CLOSING'].indexOf(state.pageId);
   const displayId = state.session.scenario === 'unified' && step >= 0 ? `P${step + 1}` : page.page_id;
   app.innerHTML = `<div class="front-wrap" data-ava-mode="${state.mode}" data-journey-step="${state.session.scenario === 'unified' && step >= 0 ? step + 1 : ''}">
     <section class="ava-concept ava-main-card" aria-labelledby="page-title">
@@ -793,7 +794,29 @@ function independentComparison(state, official) {
   const goalPanel=`<section class="gap-comparison"><strong>期望 ${money(goal)}</strong><div class="outcome-grid">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${passive ? receivedTotalComparison(fair.bank,fair.saving,fair.cumulativeUsed) : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>`;
   return `${parts}${passive ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
   ${comparisonDisclosure('goal','你期望要到達的目標',goalPanel,!passive,state.pageId)}
-  <div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看客戶頁 →</button></div>`;
+  <div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
+}
+
+// Closing uses the customer's stated goals and planned premiums only. The
+// current official multiplier does not identify guaranteed benefits separately.
+function closingPage(state, official, overrides = {}) {
+  const s=state.session, labels=lifestyleLabels(official,overrides), images=lifestyleImages(official);
+  const selected=LIFESTYLES.filter(([key])=>(s.lifestyles || []).includes(key));
+  const phases=activeSavingPhases(s);
+  const amounts=phases.map(p=>normalizeMoneyValue(p.annualContribution));
+  const total=amounts.length && amounts.every(a=>a!=null) ? amounts.reduce((sum,a)=>sum+a*5,0) : null;
+  const goal=normalizeMoneyValue(s.targetCapital), monthly=normalizeMoneyValue(s.targetMonthly);
+  const photos=selected.map(([key,label])=>`<figure><img src="${esc(images[key])}" alt=""><figcaption>${esc(labels[key] || label)}</figcaption></figure>`).join('');
+  return `<section class="saving-closing" aria-label="方案部署總結">
+    ${photos ? `<div class="summary-lifestyles closing-lifestyles">${photos}</div>` : ''}
+    <div class="closing-goal"><h2>你嘅理想目標</h2><p>${s.targetAge == null || s.targetAge === '' ? '' : esc(s.targetAge)+' 歲 · '}${goal == null ? '未設定總金額' : '期望總金額 '+money(goal)}${monthly == null ? '' : ` · 期望每月收入 ${money(monthly)}`}</p></div>
+    ${normalizeMoneyValue(s.existingCapital) == null && normalizeMoneyValue(s.existingMonthly) == null ? '' : `<div class="closing-current"><h2>現有安排</h2><p>${normalizeMoneyValue(s.existingCapital) == null ? '' : '預計總金額 '+money(s.existingCapital)}${normalizeMoneyValue(s.existingMonthly) == null ? '' : ' · 預計每月收入 '+money(s.existingMonthly)}</p></div>`}
+    <div class="closing-plan"><h2>新增 Saving Plan</h2>
+      ${phases.map((p,i)=>`<p>${['第一份','第二份','第三份'][p.id-1]} · 每年 ${money(amounts[i])}，供款 5 年</p>`).join('')}
+      ${total == null ? '' : `<strong>合計供款 ${money(total)}</strong>`}
+    </div>
+    <p class="closing-question">既然而家嘅安排可以幫你更接近目標，由今日開始逐步部署，你認為呢？</p>
+  </section><div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看方案 →</button></div>`;
 }
 
 export function phaseComparison(state, official) { return unifiedComparison(state, official).replace('<button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>', '<button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看客戶頁 →</button>'); }
