@@ -30,7 +30,7 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   const images = await Promise.all(choices.map(key => posterImage(imageRefs[key] ?? POSTER_LIFESTYLES[key][1])));
   const temp = document.createElement('div'); temp.innerHTML = outcome;
   const sections = [...temp.querySelectorAll('.outcome-card')].map(card => ({ title: card.querySelector('h3')?.textContent.trim() || '', body: [...card.querySelectorAll('p')].map(p => p.textContent.trim()).filter(Boolean) }));
-  const disclosure = temp.querySelector('.calculation-note')?.textContent.trim() || '';
+  const disclosure = temp.querySelector('.summary-note, .calculation-note')?.textContent.trim() || '';
   ctx.font = '23px sans-serif';
   const cards = sections.map(section => ({...section, lines:section.body.flatMap(text => posterLines(ctx,text,490))}));
   const rows = [];
