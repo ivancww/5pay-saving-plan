@@ -121,3 +121,16 @@ test('return details follow independently selected years and never invent missin
   const detail=h.slice(h.indexOf('data-return-details="income"')).split('</details>')[0];
   assert.match(detail,/第一份/);assert.match(detail,/第二份/);assert.match(detail,/第 10 年/);assert.match(detail,/第 15 年/);
 });
+
+test('comparison cards emphasize the Saving Plan name in headings and legends',()=>{
+  const s=state();
+  for(const mode of ['none',code]){
+    s.session.comparisonStrategy=mode;
+    for(const id of ['P6','P12']){
+      const h=page(s,id);
+      assert.match(h,/<h3>銀行＋<strong class="saving-plan-name">Saving Plan<\/strong><\/h3>/);
+      assert.match(h,/<strong class="saving-plan-name">Saving Plan<\/strong> HK\$/);
+    }
+  }
+  assert.match(readFileSync('styles.css','utf8'),/\.saving-plan-name\{font-weight:800/);
+});
