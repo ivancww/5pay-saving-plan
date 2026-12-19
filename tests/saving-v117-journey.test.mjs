@@ -127,3 +127,16 @@ test('passive summary includes accumulated receipts in the goal total',async()=>
   assert.ok(app.innerHTML.includes('總額 HK$ '+Math.round(total).toLocaleString('en-US')));
   assert.match(app.innerHTML,/累積已領取/);
 });
+
+test('PNG summary preserves selected return mode and withdrawal start', async () => {
+  const { posterCardContent } = await import('../src/pdf.js');
+  const card = {
+    querySelector: () => ({textContent:'第一份'}),
+    querySelectorAll: selector => selector === 'p'
+      ? [{textContent:'戶口價值 HK$ 100'}]
+      : [{textContent:'被動收入'},{textContent:'第 8 年開始領取'}]
+  };
+  assert.deepEqual(posterCardContent(card), {
+    title:'第一份', body:['被動收入','第 8 年開始領取','戶口價值 HK$ 100']
+  });
+});
