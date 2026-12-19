@@ -91,5 +91,5 @@ test('shared image outcome matches the selected comparison',()=>{
   const html=savingComparisonPosterOutcome(state,official);
   assert.match(html,/每年可領取/);
   assert.match(html,/HK\$ 10,500/);
-  assert.match(html,/銀行＋Saving Plan/);
+  assert.match(html.replace(/<[^>]*>/g, ''),/銀行＋Saving Plan/);
 });
