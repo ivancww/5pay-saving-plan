@@ -1,4 +1,4 @@
-import { independentSelections } from './v150-comparison.js';
+import { independentSelections, customerSummaryCodes, customerSummaryTimeline } from './v150-comparison.js';
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, resolveTargetYear, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
@@ -408,8 +408,27 @@ app.addEventListener('click', event => {
   if (action === 'add-saving-phase' && state.pageId === 'P5') activateSavingPhase(state.session);
   if (action === 'remove-saving-phase' && state.pageId === 'P5') removeSavingPhase(state.session, Number(control.dataset.phaseId));
   if (action === 'select-strategy') state.session.strategyCode = control.dataset.value;
+  if (state.customerView && state.session.scenario==='unified' && ['summary-year','summary-mode','summary-strategy'].includes(action)) {
+    const session=state.session, codes=customerSummaryCodes(session,official), id=Number(control.dataset.part);
+    if(action==='summary-year') {
+      const year=Number(control.dataset.value);
+      if(customerSummaryTimeline(session,official,codes).includes(year)) session.summaryYear=year;
+    } else if(Object.hasOwn(codes,id)) {
+      session.summaryCodes={...codes};
+      session.summaryIncomeCodes ||= {};
+      const points=phaseStrategyChoices(official).filter(p=>p.strategy_code!=='none');
+      if(action==='summary-mode') {
+        if(codes[id]!=='none') session.summaryIncomeCodes[id]=codes[id];
+        const preferred=session.summaryIncomeCodes[id];
+        session.summaryCodes[id]=control.dataset.value==='auto' ? 'none' : (points.find(p=>p.strategy_code===preferred)?.strategy_code || points[0]?.strategy_code || 'none');
+      } else if(points.some(p=>p.strategy_code===control.dataset.value)) {
+        session.summaryCodes[id]=control.dataset.value;
+        session.summaryIncomeCodes[id]=control.dataset.value;
+      }
+    }
+  }
   if (action === 'customer-view') state.customerView = true;
-  if (action === 'close-customer') state.customerView = false;
+  if (action === 'close-customer') { state.customerView = false; delete state.session.summaryCodes; delete state.session.summaryIncomeCodes; delete state.session.summaryYear; }
   if (action === 'print') exportCustomerView();
   if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, images:lifestyleImages(official || {}), labels:lifestyleLabels(official || {}, previewOverrides || overrides), outcome:state.session.scenario === 'unified' ? savingComparisonPosterOutcome(state, official || {}) : targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
   if (action === 'backup') downloadPortableBackup(overrides);
