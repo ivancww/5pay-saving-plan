@@ -116,3 +116,14 @@ test('summary preserves unstarted parts and uses no invented official values',as
   assert.equal(snap.parts.length,2);
   assert.equal(customerSummarySnapshot(state.session,official,11,{1:'none'}).saving,null);
 });
+
+test('passive summary includes accumulated receipts in the goal total',async()=>{
+  const {customerSummarySnapshot}=await import('../src/v150-comparison.js');
+  const state=make();activateSavingPhase(state.session);
+  state.session.comparisonStrategy='withdraw7_from8';
+  const snap=customerSummarySnapshot(state.session,official,20,{1:'withdraw7_from8',2:'withdraw7_from8'});
+  const total=snap.saving+snap.cumulativeUsed;
+  state.customerView=true;const app={innerHTML:''};render(app,state,official);
+  assert.ok(app.innerHTML.includes('總額 HK$ '+Math.round(total).toLocaleString('en-US')));
+  assert.match(app.innerHTML,/累積已領取/);
+});
