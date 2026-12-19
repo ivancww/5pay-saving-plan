@@ -118,7 +118,7 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   if (journeyHeading && (!revisedPage || revisedJourney)) heading = { title: journeyHeading.subject, subtitle: journeyHeading.content };
   const localPage = overrides.pages?.[state.pageId] || {};
   if (state.session.scenario === 'unified' && ['GAP','P3'].includes(state.pageId)) heading=unifiedDefaults[state.pageId];
-  if (state.pageId === 'CLOSING') heading={title:'配合 Saving Plan，讓理想更容易實現',subtitle:''};
+  if (state.pageId === 'CLOSING') heading={title:journeyRecord(official,'page13')?.subject || '配合 Saving Plan，讓理想更容易實現',subtitle:''};
   const title = Object.prototype.hasOwnProperty.call(localPage, 'title') ? localPage.title : bondOnly ? '如果債券有到期日，下一步會點？' : heading?.title || page.title;
   const subtitle = Object.prototype.hasOwnProperty.call(localPage, 'subtitle') ? localPage.subtitle : heading?.subtitle ?? page.subtitle;
   const synthetic = scenarioPage(state.pageId);
@@ -801,6 +801,8 @@ function independentComparison(state, official) {
 // current official multiplier does not identify guaranteed benefits separately.
 function closingPage(state, official, overrides = {}) {
   const s=state.session, labels=lifestyleLabels(official,overrides), images=lifestyleImages(official);
+  const label=(id,fallback)=>journeyRecord(official,id)?.subject || fallback;
+  const question=journeyRecord(official,'closing-question')?.content || '既然而家嘅安排可以幫你更接近目標，由今日開始逐步部署，你認為呢？';
   const selected=LIFESTYLES.filter(([key])=>(s.lifestyles || []).includes(key));
   const phases=activeSavingPhases(s);
   const amounts=phases.map(p=>normalizeMoneyValue(p.annualContribution));
@@ -809,14 +811,14 @@ function closingPage(state, official, overrides = {}) {
   const photos=selected.map(([key,label])=>`<figure><img src="${esc(images[key])}" alt=""><figcaption>${esc(labels[key] || label)}</figcaption></figure>`).join('');
   return `<section class="saving-closing" aria-label="方案部署總結">
     ${photos ? `<div class="summary-lifestyles closing-lifestyles">${photos}</div>` : ''}
-    <div class="closing-goal"><h2>你嘅理想目標</h2><p>${s.targetAge == null || s.targetAge === '' ? '' : esc(s.targetAge)+' 歲 · '}${goal == null ? '未設定總金額' : '期望總金額 '+money(goal)}${monthly == null ? '' : ` · 期望每月收入 ${money(monthly)}`}</p></div>
-    ${normalizeMoneyValue(s.existingCapital) == null && normalizeMoneyValue(s.existingMonthly) == null ? '' : `<div class="closing-current"><h2>現有安排</h2><p>${normalizeMoneyValue(s.existingCapital) == null ? '' : '預計總金額 '+money(s.existingCapital)}${normalizeMoneyValue(s.existingMonthly) == null ? '' : ' · 預計每月收入 '+money(s.existingMonthly)}</p></div>`}
-    <div class="closing-plan"><h2>新增 Saving Plan</h2>
+    <div class="closing-goal"><h2>${esc(label('closing-goal','你嘅理想目標'))}</h2><p>${s.targetAge == null || s.targetAge === '' ? '' : esc(s.targetAge)+' 歲 · '}${goal == null ? '未設定總金額' : '期望總金額 '+money(goal)}${monthly == null ? '' : ` · 期望每月收入 ${money(monthly)}`}</p></div>
+    ${normalizeMoneyValue(s.existingCapital) == null && normalizeMoneyValue(s.existingMonthly) == null ? '' : `<div class="closing-current"><h2>${esc(label('closing-current','現有安排'))}</h2><p>${normalizeMoneyValue(s.existingCapital) == null ? '' : '預計總金額 '+money(s.existingCapital)}${normalizeMoneyValue(s.existingMonthly) == null ? '' : ' · 預計每月收入 '+money(s.existingMonthly)}</p></div>`}
+    <div class="closing-plan"><h2>${esc(label('closing-plan','新增 Saving Plan'))}</h2>
       ${phases.map((p,i)=>`<p>${['第一份','第二份','第三份'][p.id-1]} · 每年 ${money(amounts[i])}，供款 5 年</p>`).join('')}
       ${total == null ? '' : `<strong>合計供款 ${money(total)}</strong>`}
     </div>
-    <p class="closing-question">既然而家嘅安排可以幫你更接近目標，由今日開始逐步部署，你認為呢？</p>
-  </section><div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看方案 →</button></div>`;
+    <p class="closing-question">${esc(question)}</p>
+  </section><div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">${esc(label('closing-action','查看方案'))} →</button></div>`;
 }
 
 export function phaseComparison(state, official) { return unifiedComparison(state, official).replace('<button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button>', '<button class="ava-button ava-button--primary" data-action="customer-view" type="button">查看客戶頁 →</button>'); }
