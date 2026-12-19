@@ -518,3 +518,8 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 
 .return-detail-part + .return-detail-part{border-top:1px solid #d4dfe2;margin-top:16px;padding-top:16px}
 .return-detail-part small{display:block;margin-top:8px}
+
+/* Emphasize the plan name in comparison cards and their legends. */
+.saving-plan-name{font-weight:800;letter-spacing:.01em;color:inherit}
+.comparison-saving .saving-plan-name{color:#493764}
+.account-legend .saving-plan-name{font-weight:800}
