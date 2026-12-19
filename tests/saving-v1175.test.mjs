@@ -32,3 +32,9 @@ test('comparison omits duplicate fixed deposit notes but retains its bar legend'
  assert.match(app.innerHTML,/現有定期/);
  assert.doesNotMatch(app.innerHTML,/已計入現有定期|兩個安排均計入現有定期/);
 });
+
+test('closing uses stated goals and premiums without projected benefits',()=>{
+ const s=createState();Object.assign(s.session,session,{scenario:'unified',lifestyles:['enjoy'],targetAge:50});s.pageId='CLOSING';const app={innerHTML:''};render(app,s,official);
+ assert.match(app.innerHTML,/你認為呢？/);assert.match(app.innerHTML,/查看方案/);assert.match(app.innerHTML,/合計供款/);
+ assert.doesNotMatch(app.innerHTML,/非保證|通脹|data-comparison-panel|inflationRate/);
+});
