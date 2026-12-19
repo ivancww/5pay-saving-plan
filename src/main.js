@@ -160,7 +160,7 @@ function nextPage() {
     document.querySelector('#customer-age')?.focus();
     return;
   }
-  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P5',P5:'P12'}[state.pageId]; if (next) { if (state.pageId==='P3' && !state.session.targetYearInitialized) { selectTargetYear(); state.session.targetYearInitialized=true; } goTo(state,state.pageId==='P3' ? 'P4' : nextJourney(state.pageId,next)); draw(); return; } }
+  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P5',P5:'P12',P12:'CLOSING'}[state.pageId]; if (next) { if (state.pageId==='P3' && !state.session.targetYearInitialized) { selectTargetYear(); state.session.targetYearInitialized=true; } goTo(state,['P3','P12'].includes(state.pageId) ? next : nextJourney(state.pageId,next)); draw(); return; } }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
   const next = flow.slice(current + 1).find(page => page.enabled !== false && (page.page_id !== 'CONCERNS' || state.session.scenario === 'unified') && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
