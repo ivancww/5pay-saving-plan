@@ -504,3 +504,14 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body .lifestyle-grid,
 .front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body .context-grid{flex:none}
 .front-wrap:is([data-journey-step="1"],[data-journey-step="2"]) .flow-body .actions{margin:4px 0 0;padding:0}
+
+/* Closing conversation */
+.saving-closing{display:grid;gap:16px}
+.saving-closing h2,.saving-closing p{margin:0}
+.closing-lifestyles{justify-content:center}
+.closing-lifestyles figure{flex:1 1 120px;max-width:240px}
+.closing-goal,.closing-current,.closing-plan{padding:18px 22px;border:1px solid #cbdcdd;border-radius:16px;background:#edf5f4}
+.closing-plan{background:#f0ecf8;border-color:#dcd3eb;color:#403359}
+.saving-closing h2{font-size:1.15rem;margin-bottom:8px}
+.closing-plan strong{display:block;margin-top:8px}
+.closing-question{font-size:clamp(1.15rem,2.4vw,1.6rem);font-weight:700;line-height:1.5;padding:14px 0;color:#243e78}

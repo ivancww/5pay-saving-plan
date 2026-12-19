@@ -108,8 +108,7 @@ try:
             page.locator('[data-holding-field="principal"]').first.fill('100000')
             page.locator('[data-holding-field="termYears"]').first.fill('2')
             page.locator('[data-holding-field="annualRate"]').first.fill('3')
-            page.locator('[data-field="inflationRate"]').fill('2')
-            assert '今日購買力' in page.locator('[data-real-value]').inner_text()
+            assert page.locator('[data-field="inflationRate"], [data-real-value]').count()==0
             click(page,'next')
             selected=page.locator('#comparison-time-rail [aria-selected="true"]')
             assert selected.inner_text().startswith('55歲'), selected.inner_text()
@@ -124,15 +123,12 @@ try:
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
             income=page.locator('[data-comparison-panel="income"]')
             goal=page.locator('[data-comparison-panel="goal"]')
-            power=page.locator('[data-comparison-panel="inflation"]')
+            assert page.locator('[data-comparison-panel="inflation"]').count()==0
             assert income.get_attribute('open') is not None
             assert income.locator('.goal-bar').count() == 1
             goal.locator('summary').click()
             assert income.get_attribute('open') is None
             assert goal.get_by_text('銀行未提取收入', exact=False).is_visible()
-            power.locator('summary').click()
-            assert goal.get_attribute('open') is None
-            assert power.get_by_text('以今日幣值比較', exact=False).is_visible()
             page.locator('[data-action="comparison-mode"][data-value="auto"]').click()
             assert not page.locator('.income-comparison').count()
             click(page,'next')
@@ -151,6 +147,10 @@ try:
             assert page.get_by_text('累積領取', exact=False).first.is_visible()
             page.locator('[data-action="part-year"][data-part="1"]').first.click()
             assert page.locator('[data-action="part-year"][data-part="1"][aria-pressed="true"]').count()==1
+            click(page,'next')
+            assert page.locator('[data-journey-step="13"]').count()==1
+            assert page.get_by_text('既然而家嘅安排可以幫你更接近目標，由今日開始逐步部署，你認為呢？').is_visible()
+            assert page.locator('[data-comparison-panel="inflation"], [data-field="inflationRate"]').count()==0
             page.locator('[data-action="customer-view"]').click()
             assert page.get_by_text('客人現有安排').is_visible()
             assert not page.locator('[data-action="poster-pdf"]').count()
