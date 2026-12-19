@@ -8,6 +8,7 @@ import { MINDSETS } from './scenario-flow.js';
 import { SCENARIO2_MARKET_HISTORY, marketHistoryKeys, normalizedMarketSeries, simulateMarketHistory, marketChartObservations } from './scenario2-market-history.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+const savingPlanText = value => esc(value).replaceAll('Saving Plan', '<strong class="saving-plan-name">Saving Plan</strong>');
 export function formatCustomerMoney(value) { const parsed = normalizeMoneyValue(value); return parsed == null ? '—' : `HK$ ${Math.round(parsed).toLocaleString('en-US')}`; }
 const money = formatCustomerMoney;
 const inputMoney = value => formatMoneyInput(value);
@@ -707,7 +708,7 @@ function comparisonGoalBar({title,value,goal,kind,official,maxValue}) {
   const marker = hasGoal && goal > 0 ? Math.min(100,goal/max*100) : null;
   const gap = known && hasGoal ? value-goal : null;
   const caption = gap == null ? '' : gap > 0 ? `${esc(goalCopy(official,'p09-gap-over','超出期望'))} +${money(gap)}` : gap === 0 ? esc(goalCopy(official,'p09-gap-met','達到期望')) : `${esc(goalCopy(official,'p09-gap-short','距離期望相差'))} ${money(-gap)}`;
-  return `<article class="outcome-card comparison-${kind}"><h3>${esc(title)}</h3><strong>${known ? money(value) : '—'}</strong>${known ? `<div class="goal-bar" role="img" aria-label="${esc(title)} ${money(value)}${hasGoal ? `，期望 ${money(goal)}` : ''}"><div class="goal-bar-track"><span class="goal-bar-base" style="width:${base}%"></span><span class="goal-bar-surplus" style="width:${Math.max(0,width-base)}%"></span>${marker == null ? '' : `<i class="goal-bar-marker" style="left:${marker}%"></i>`}</div><div class="goal-bar-caption">${caption}</div></div>` : ''}</article>`;
+  return `<article class="outcome-card comparison-${kind}"><h3>${savingPlanText(title)}</h3><strong>${known ? money(value) : '—'}</strong>${known ? `<div class="goal-bar" role="img" aria-label="${esc(title)} ${money(value)}${hasGoal ? `，期望 ${money(goal)}` : ''}"><div class="goal-bar-track"><span class="goal-bar-base" style="width:${base}%"></span><span class="goal-bar-surplus" style="width:${Math.max(0,width-base)}%"></span>${marker == null ? '' : `<i class="goal-bar-marker" style="left:${marker}%"></i>`}</div><div class="goal-bar-caption">${caption}</div></div>` : ''}</article>`;
 }
 // A common scale keeps the cash, fixed deposit and policy portions comparable.
 function accountGoalBar({title,value,goal,kind,official,maxValue,fixed=0,plan=0}) {
@@ -717,7 +718,7 @@ function accountGoalBar({title,value,goal,kind,official,maxValue,fixed=0,plan=0}
   const segments=[['cash','銀行存款',cash],['fixed','現有定期',fixed||0],['plan','Saving Plan',plan||0]].filter(x=>x[2]>0);
   const scale=Math.max(maxValue||0,goal||0,value,1);
   const spans=segments.map(([key,label,amount])=>`<span class="account-segment account-segment--${key}" style="width:${amount/scale*100}%"></span>`).join('');
-  const legend=segments.map(([key,label,amount])=>`<span><i class="account-segment--${key}"></i>${label} ${money(amount)}</span>`).join('');
+  const legend=segments.map(([key,label,amount])=>`<span><i class="account-segment--${key}"></i>${key === 'plan' ? savingPlanText(label) : esc(label)} ${money(amount)}</span>`).join('');
   return html.replace(/<span class="goal-bar-base"[^>]*><\/span><span class="goal-bar-surplus"[^>]*><\/span>/,spans)
     .replace('</article>',`<div class="account-legend">${legend}</div></article>`);
 }
@@ -736,7 +737,7 @@ function receivedTotalComparison(bank,saving,received) {
   if (bank==null || saving==null || received==null) return '';
   const total=saving+received, gap=total-bank;
   const difference=gap===0 ? '與只放銀行相同' : '較只放銀行 '+(gap>0 ? '多 ' : '少 ')+money(Math.abs(gap));
-  return `<div class="comparison-difference"><span>Saving Plan 安排 · 戶口價值＋累積已領取</span><strong>${money(total)}</strong></div><p>${difference}。已領取金額按原額合計。</p>`;
+  return `<div class="comparison-difference"><span>${savingPlanText('Saving Plan 安排 · 戶口價值＋累積已領取')}</span><strong>${money(total)}</strong></div><p>${difference}。已領取金額按原額合計。</p>`;
 }
 
 // Keep the selected return scenario's breakdown separate from the goal bars.
@@ -909,7 +910,7 @@ function independentPoster(state, official) {
   const session=state.session, selections=independentSelections(session,official,(session.comparisonStrategy||'none')!=='none');
   const fair=compareIndependent({session,official,selections}), goal=normalizeMoneyValue(session.targetCapital);
   const gap=value=>value==null || goal==null ? '未有完整資料' : value===goal ? '達到期望' : value>goal ? `超出期望 +${money(value-goal)}` : `距離期望相差 ${money(goal-value)}`;
-  const card=(title,value)=>`<article class="outcome-card"><h3>${title}</h3><p>${money(value)}</p><p>${gap(value)}</p></article>`;
+  const card=(title,value)=>`<article class="outcome-card"><h3>${savingPlanText(title)}</h3><p>${money(value)}</p><p>${gap(value)}</p></article>`;
   const context=(session.selectedTools||[]).map(key=>({cash:'銀行存款',fixed_deposit:'定期存款',market:'股票／ETF',saving_plan:'儲蓄計劃'})[key]||key).join(' ＋ ');
   return `<article class="outcome-card"><h3>客人現有安排</h3><p>${esc(context || '未選擇')}</p></article>`+
     card('只放銀行',fair.bank)+card('銀行＋Saving Plan',fair.saving)+
