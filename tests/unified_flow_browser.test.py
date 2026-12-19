@@ -124,6 +124,9 @@ try:
             income=page.locator('[data-comparison-panel="income"]')
             goal=page.locator('[data-comparison-panel="goal"]')
             assert page.locator('[data-comparison-panel="inflation"]').count()==0
+            assert page.locator('[data-return-details="income"]').count()==1
+            page.locator('[data-return-details="income"] summary').click()
+            assert page.get_by_text('每年可領取', exact=True).last.is_visible()
             assert income.get_attribute('open') is not None
             assert income.locator('.goal-bar').count() == 1
             goal.locator('summary').click()
