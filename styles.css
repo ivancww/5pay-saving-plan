@@ -544,3 +544,33 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .summary-note{font-size:13px;color:#536579;line-height:1.5}
 @media(max-width:650px){.summary-comparison-grid{grid-template-columns:1fr}}
 .summary-part-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* 2:1 lifestyle artwork. Fit the two-row tablet grid to the usable viewport. */
+.lifestyle-card img,
+.context-card img,
+.bridge-images img,
+.summary-lifestyles img {
+  aspect-ratio: 2 / 1;
+  height: auto;
+  object-fit: contain;
+}
+.front-wrap[data-journey-step="2"] .context-card img,
+.front-wrap[data-journey-step="4"] .bridge-images img {
+  aspect-ratio: 2 / 1;
+  height: auto;
+  object-fit: contain;
+}
+@media (min-width:700px) and (max-width:1366px) and (min-height:600px) {
+  .front-wrap[data-journey-step="1"] .flow-body .lifestyle-grid {
+    width: min(100%, calc(200dvh - 460px));
+    max-width: 100%;
+    align-self: center;
+    flex: none;
+    grid-template-rows: auto;
+  }
+  .front-wrap[data-journey-step="1"] .lifestyle-card img {
+    height: auto;
+    aspect-ratio: 2 / 1;
+    object-fit: contain;
+  }
+}
