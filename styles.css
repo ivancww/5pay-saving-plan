@@ -574,3 +574,19 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
     object-fit: contain;
   }
 }
+
+/* Keep the plan label at the same type size as its adjacent amount. */
+.outcome-card .saving-plan-name,.saving-plan-name,.account-legend .saving-plan-name {font-size:inherit;font-weight:700;letter-spacing:inherit}
+.return-table-scroll {max-height:360px;overflow:auto;border:1px solid #d4dfe2;border-radius:10px}
+.return-table {width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+.return-table th,.return-table td {padding:9px 12px;text-align:right;border-bottom:1px solid #dbe5e8}
+.return-table th:first-child {text-align:left}
+.return-table thead th {position:sticky;top:0;background:#e8f1f4;z-index:1}
+.return-table tr.is-selected {background:#e4effa}
+.summary-picker {max-width:880px;margin:auto;display:grid;gap:12px}
+.summary-picker h1,.summary-picker p {margin:0}
+.summary-picker-years {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;max-height:55vh;overflow:auto;padding:4px}
+.summary-picker-years button {border:1px solid #cbd9e8;border-radius:10px;padding:10px;background:#f7faff;color:#34516b}
+.summary-picker-years button[aria-pressed=true] {background:#dce8fa;border-color:#7595c4;color:#203c79;font-weight:700}
+.summary-picker-years button:disabled {opacity:.5}
+.appreciation-card {padding:18px;border-radius:16px;background:#e8f3f1;color:#264e55}

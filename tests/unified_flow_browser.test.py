@@ -19,8 +19,8 @@ flow = [dict(page_id=r['page_id'], order=i+1, title=r['subject'], subtitle=r['co
 content = read_csv('docs/v1160/page-content-changes.csv')
 for row in content:
     row['enabled'] = True
-tables = {'自動滾存': [dict(policy_year=y, multiplier=1.2+y/100) for y in (8, 10, 13, 15, 20, 30)]}
-tables['8年領取'] = [dict(policy_year=y, multiplier=1.1+y/100, withdrawal_rate=.07) for y in (8, 10, 13, 15, 20, 30)]
+tables = {'自動滾存': [dict(policy_year=y, multiplier=1.2+y/100) for y in range(8, 41)]}
+tables['8年領取'] = [dict(policy_year=y, multiplier=1.1+y/100, withdrawal_rate=.07) for y in range(8, 41)]
 strategies = [dict(strategy_code='withdraw7_from8', start_year=8, withdraw_rate=.07, sheet_name='8年領取', enabled=True)]
 bootstrap = dict(flow=flow, page_content=content, routing=[], current_methods=[], withdrawal_strategies=strategies, customer_view=[], journey=journey, return_tables=tables)
 
@@ -124,6 +124,8 @@ try:
             assert page.locator('[data-saving-phase]').count()==1
             click(page,'next')
             assert page.locator('[data-journey-step="10"]').count()==1
+            assert page.locator('[data-action="comparison-mode"][data-value="auto"]').get_attribute('aria-pressed') == 'true'
+            assert page.locator('[data-action="customer-view"]').count() == 0
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
             income=page.locator('[data-comparison-panel="income"]')
             goal=page.locator('[data-comparison-panel="goal"]')
@@ -140,26 +142,35 @@ try:
             assert not page.locator('.income-comparison').count()
             click(page,'next')
             assert page.locator('[data-journey-step="11"]').count()==1
+            assert 'Saving Plan 複息戶口' in page.locator('#page-title').inner_text()
+            click(page,'next')
+            assert page.locator('[data-journey-step="12"]').count()==1
             click(page,'add-saving-phase')
             click(page,'add-saving-phase')
             assert page.locator('[data-saving-phase]').count()==3
             assert page.get_by_text('由 45 歲至 50 歲').is_visible()
             assert page.get_by_text('由 50 歲至 55 歲').is_visible()
             click(page,'next')
-            assert page.locator('[data-journey-step="12"]').count()==1
+            assert page.locator('[data-journey-step="13"]').count()==1
             assert page.locator('.part-comparison').count()==3
+            assert page.locator('[data-action="comparison-mode"][data-value="auto"]').get_attribute('aria-pressed') == 'true'
+            assert page.locator('[data-action="customer-view"]').count() == 0
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
             assert page.locator('[data-action="part-strategy"]').count()==3
             assert page.locator('[data-comparison-panel="income"]').get_attribute('open') is not None
             assert page.get_by_text('累積領取', exact=False).first.is_visible()
             page.locator('[data-action="part-year"][data-part="1"]').first.click()
             assert page.locator('[data-action="part-year"][data-part="1"][aria-pressed="true"]').count()==1
-            click(page,'next')
-            assert page.locator('[data-journey-step="13"]').count()==1
-            assert page.get_by_text('既然而家嘅安排可以幫你更接近目標，由今日開始逐步部署，你認為呢？').is_visible()
-            assert page.locator('[data-comparison-panel="inflation"], [data-field="inflationRate"]').count()==0
             page.locator('[data-action="customer-view"]').click()
+            assert page.get_by_text('選擇客戶頁時間點').is_visible()
+            picks=page.locator('[data-action="pick-summary-year"]')
+            assert picks.count() >= 4
+            assert page.locator('[data-action="pick-summary-year"][aria-pressed="true"]').count() <= 4
+            page.locator('[data-action="pick-summary-year"][aria-pressed="true"]').first.click()
+            selected=page.locator('[data-action="pick-summary-year"][aria-pressed="true"]').evaluate_all('(els)=>els.map(e=>e.dataset.value)')
+            click(page,'confirm-summary-picker')
             assert page.get_by_text('客人現有安排').is_visible()
+            assert page.locator('[data-action="summary-year"]').evaluate_all('(els)=>els.map(e=>e.dataset.value)') == selected
             assert not page.locator('[data-action="poster-pdf"]').count()
             assert not page.get_by_text('邁向目標的可能性').count()
             assert not errors, errors

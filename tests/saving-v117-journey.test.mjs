@@ -24,7 +24,7 @@ function page(state,id) {
   state.pageId=id;
   const app={innerHTML:''}; render(app,state,official); return app.innerHTML;
 }
-test('first explanation stays single and phases are added on page 11',()=>{
+test('first explanation stays single and phases are added on page 12',()=>{
   const state=make();
   activateSavingPhase(state.session); activateSavingPhase(state.session);
   const intro=page(state,'P7');
@@ -33,7 +33,7 @@ test('first explanation stays single and phases are added on page 11',()=>{
   assert.doesNotMatch(intro,/v150-strategy/);
   const phases=page(state,'P5');
   assert.equal((phases.match(/data-saving-phase=/g)||[]).length,3);
-  assert.match(phases,/data-journey-step="11"/);
+  assert.match(phases,/data-journey-step="12"/);
   assert.doesNotMatch(phases,/compact-strategies/);
 });
 test('goal comparison and cumulative results use the appropriate phases',()=>{
@@ -44,7 +44,7 @@ test('goal comparison and cumulative results use the appropriate phases',()=>{
   assert.match(goal,/comparison-bank/); assert.match(goal,/comparison-saving/);
   assert.match(goal,/兩個安排相差/); assert.doesNotMatch(goal,/phase-summary-grid/);
   const total=page(state,'P12');
-  assert.match(total,/data-journey-step="12"/);
+  assert.match(total,/data-journey-step="13"/);
   assert.equal((total.match(/class="part-comparison"/g)||[]).length,3);
   assert.doesNotMatch(total,/5 年總投入/);
   state.session.comparisonStrategy='withdraw7_from8';
@@ -61,9 +61,9 @@ test('resource disclosure and navigation stay within the approved sequence',()=>
   assert.doesNotMatch(resources,/data-optional="comparison-market"/);
   assert.doesNotMatch(resources,/不同工具，各有作用，互補所長/);
   state.history=['P3']; assert.match(page(state,'P4'),/class="actions journey-actions"><button[^>]+data-action="back"/);
-  assert.deepEqual(JOURNEY_EDITOR_PAGES.slice(-4).map(x=>x[0]),['P7','P6','P5','P12']);
+  assert.deepEqual(JOURNEY_EDITOR_PAGES.slice(-5).map(x=>x[0]),['P7','P6','P11','P5','P12']);
   const csv=readFileSync('docs/v1170/journey.csv','utf8');
-  assert.match(csv,/page12,12,P12/);
+  assert.match(csv,/page12,13,P12/);
 });
 test('customer summary reflects the selected comparison and observation year',()=>{
   const state=make();
@@ -139,4 +139,31 @@ test('PNG summary preserves selected return mode and withdrawal start', async ()
   assert.deepEqual(posterCardContent(card), {
     title:'第一份', body:['被動收入','第 8 年開始領取','戶口價值 HK$ 100']
   });
+});
+
+test('appreciation and final comparison have the requested actions',()=>{
+  const state=make();
+  const goal=page(state,'P6'), appreciation=page(state,'P11'), final=page(state,'P12');
+  assert.doesNotMatch(goal,/data-action="customer-view"/);
+  assert.match(appreciation,/Saving Plan 複息戶口/);
+  assert.match(appreciation,/data-action="next"/);
+  assert.match(final,/data-action="customer-view"/);
+});
+test('cumulative table uses exact official years and includes received income',()=>{
+  const state=make(); state.session.comparisonStrategy='withdraw7_from8';
+  const html=page(state,'P6');
+  assert.match(html,/<table class="return-table">/);
+  assert.match(html,/累積供款/); assert.match(html,/累積已領取/);
+  assert.match(html,/第 10 年/); assert.match(html,/第 15 年/); assert.match(html,/第 20 年/);
+  assert.doesNotMatch(html,/<th scope="row">[^<]*第 11 年/);
+});
+test('customer picker limits the chosen timeline and preserves it across modes',async()=>{
+  const {customerSummaryTimeline}=await import('../src/v150-comparison.js');
+  const state=make(); state.summaryPicker={years:[10,20]};
+  const app={innerHTML:''}; render(app,state,official);
+  assert.match(app.innerHTML,/選擇客戶頁時間點/);
+  assert.match(app.innerHTML,/confirm-summary-picker/);
+  state.summaryPicker=null; state.session.summaryYears=[10,20];
+  assert.deepEqual(customerSummaryTimeline(state.session,official,{1:'none'}),[10,20]);
+  assert.deepEqual(customerSummaryTimeline(state.session,official,{1:'withdraw7_from8'}),[10,20]);
 });
