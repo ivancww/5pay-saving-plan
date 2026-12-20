@@ -64,6 +64,8 @@ try:
   assert 'HK$ 950,000' in page.locator('[data-target-age-outcome]').inner_text()
   if page.locator('#header-expand').get_attribute('aria-expanded') != 'true': page.locator('#header-expand').click()
   page.locator('#customer-view-button').click()
+  assert page.get_by_text('選擇客戶頁時間點').is_visible()
+  page.locator('[data-action="confirm-summary-picker"]').click()
   assert 'HK$ 2,000,000' in page.locator('.customer-personal').inner_text()
   with page.expect_download() as downloaded: page.locator('[data-action="poster-save"]').click()
   with open(downloaded.value.path(),'rb') as picture: assert picture.read(8)==b'\x89PNG\r\n\x1a\n'

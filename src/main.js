@@ -1,4 +1,4 @@
-import { independentSelections, customerSummaryCodes, customerSummaryTimeline } from './v150-comparison.js';
+import { independentSelections, customerSummaryCodes, customerSummaryTimeline, customerSummaryAvailableYears } from './v150-comparison.js';
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, resolveTargetYear, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
@@ -66,12 +66,9 @@ function draw(focus = null, resetRails = []) {
     app.innerHTML = '<div class="ava-status ava-status--warning" role="alert"><strong>此 AVA 入口未啟用。</strong><p>Saving 目前只支援 Frontstage 和 User/Edit 入口。</p></div>';
     return;
   }
+  // Start with the automatic accumulation view until the customer chooses income.
   if (state.session.scenario === 'unified' && ['P6','P12'].includes(state.pageId) && state.session.comparisonStrategy == null) {
-    const first=phaseStrategyChoices(official).find(point => point.strategy_code !== 'none');
-    if (first) {
-      state.session.comparisonStrategy=first.strategy_code;
-      if (Number(state.session.policyYear)<first.policyYear) state.session.policyYear=supportedYears(official,'none').find(year=>year>=first.policyYear) ?? state.session.policyYear;
-    }
+    state.session.comparisonStrategy = 'none';
   }
   const base = official || { flow: [], page_content: [], strategies: [], current_methods: [], return_tables: {}, version: {} };
   const effectiveOverrides = previewOverrides || overrides;
@@ -120,6 +117,14 @@ function draw(focus = null, resetRails = []) {
     }
   }
 }
+function openCustomerView() {
+  if (state.session.scenario !== 'unified') { state.customerView = true; return; }
+  const codes=customerSummaryCodes(state.session,official);
+  const available=customerSummaryAvailableYears(state.session,official,codes);
+  const previous=(state.session.summaryYears || []).filter(y=>available.includes(y));
+  const suggested=customerSummaryTimeline({...state.session,summaryYears:undefined},official,codes);
+  state.summaryPicker={years:(previous.length ? previous : suggested).slice(0,4)};
+}
 function makeHoldingId(method) { return `${method}-${crypto.randomUUID()}`; }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function collectEditedOverrides(base) {
@@ -143,7 +148,7 @@ function collectEditedOverrides(base) {
   });
   return next;
 }
-const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5','P12'];
+const v150Pages = ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P11','P5','P12'];
 function nextJourney(page, fallback) { const row=official?.journey?.find(x=>/^page\d+$/.test(x.record_id) && x.page_id===page && x.enabled!==false); const from=v150Pages.indexOf(page), to=v150Pages.indexOf(row?.next_page); return from>=0 && to>from ? row.next_page : fallback; }
 
 function selectTargetYear() {
@@ -160,7 +165,7 @@ function nextPage() {
     document.querySelector('#customer-age')?.focus();
     return;
   }
-  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P5',P5:'P12',P12:'CLOSING'}[state.pageId]; if (next) { if (state.pageId==='P3' && !state.session.targetYearInitialized) { selectTargetYear(); state.session.targetYearInitialized=true; } goTo(state,['P3','P12'].includes(state.pageId) ? next : nextJourney(state.pageId,next)); draw(); return; } }
+  if (state.session.scenario === 'unified') { const next = {P3:'P4',P4:'P7',P7:'P6',P6:'P11',P11:'P5',P5:'P12'}[state.pageId]; if (next) { if (state.pageId==='P3' && !state.session.targetYearInitialized) { selectTargetYear(); state.session.targetYearInitialized=true; } goTo(state,nextJourney(state.pageId,next)); draw(); return; } }
   const flow = applyLocalOverrides(official || {}, overrides).flow || [];
   const current = flow.findIndex(page => page.page_id === state.pageId);
   const next = flow.slice(current + 1).find(page => page.enabled !== false && (page.page_id !== 'CONCERNS' || state.session.scenario === 'unified') && (state.session.scenario !== 'unified' || page.page_type !== 'scenario'));
@@ -427,7 +432,18 @@ app.addEventListener('click', event => {
       }
     }
   }
-  if (action === 'customer-view') state.customerView = true;
+  if (action === 'customer-view') openCustomerView();
+  if (state.summaryPicker && action === 'pick-summary-year') {
+    const year=Number(control.dataset.value);
+    const allowed=customerSummaryAvailableYears(state.session,official,customerSummaryCodes(state.session,official));
+    const years=state.summaryPicker.years;
+    if(allowed.includes(year)) state.summaryPicker.years=years.includes(year) ? years.filter(y=>y!==year) : years.length<4 ? [...years,year].sort((a,b)=>a-b) : years;
+  }
+  if (action === 'cancel-summary-picker') state.summaryPicker=null;
+  if (action === 'confirm-summary-picker' && state.summaryPicker?.years.length) {
+    state.session.summaryYears=[...state.summaryPicker.years];
+    state.summaryPicker=null; state.customerView=true;
+  }
   if (action === 'close-customer') { state.customerView = false; delete state.session.summaryCodes; delete state.session.summaryIncomeCodes; delete state.session.summaryYear; }
   if (action === 'print') exportCustomerView();
   if (action === 'poster-save' || action === 'poster-share') exportPosterPng({session:state.session, images:lifestyleImages(official || {}), labels:lifestyleLabels(official || {}, previewOverrides || overrides), outcome:state.session.scenario === 'unified' ? savingComparisonPosterOutcome(state, official || {}) : targetAgeOutcome(state.session,official || {},previewOverrides || overrides), share:action === 'poster-share'}).catch(error => window.alert(`無法產生圖片：${error.message}`));
@@ -537,7 +553,7 @@ app.addEventListener('change', event => {
   if (entryMode === ENTRY_MODES.admin && event.target.matches('[data-admin-field]')) app.dataset.adminDirty = 'true';
 });
 
-document.querySelector('#customer-view-button').addEventListener('click', () => { state.customerView = true; draw(); });
+document.querySelector('#customer-view-button').addEventListener('click', () => { openCustomerView(); draw(); });
 document.querySelector('#edit-toggle').addEventListener('click', () => { state.mode = state.mode === 'edit' ? 'use' : 'edit'; draw(); });
 document.querySelector('#reset-session').addEventListener('click', () => location.reload());
 

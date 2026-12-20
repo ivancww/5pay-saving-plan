@@ -182,7 +182,7 @@ export const JOURNEY_EDITOR_PAGES = Object.freeze([
   ['LIFESTYLE','理想生活'], ['MINDSET','情感想像'], ['P1','現有方法'],
   ['P2','現有方法與期望'], ['GAP','期望'], ['CONCERNS','現有方法的效果'],
   ['P3','目標年齡效果'], ['P4','資金安排'], ['P7','了解具體運作'],
-  ['P6','目標比較'], ['P5','新增儲蓄'], ['P12','持續累積']
+  ['P6','目標比較'], ['P11','方案欣賞'], ['P5','年度安排'], ['P12','理想目標比較']
 ]);
 
 export function journeyEditorRecords(values, pageId) {

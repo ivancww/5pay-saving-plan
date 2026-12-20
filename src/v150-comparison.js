@@ -135,15 +135,21 @@ export function independentSelections(session, official, passive) {
 
 // Customer summary uses a single policy-year clock for every card.
 // Only exact official rows are shown, including each part's local policy year.
-export function customerSummaryTimeline(session, official, codes = {}) {
+export function customerSummaryAvailableYears(session, official, codes = {}) {
   const phases=activeSavingPhases(session);
-  const autoYears=supportedYearsForSummary(official,'none');
-  const candidates=autoYears.filter(year=>phases.every(p=>{
+  return supportedYearsForSummary(official,'none').filter(year=>phases.every(p=>{
     const local=year-p.offset, code=codes[p.id] || 'none';
     const start=Number(official?.strategies?.find(s=>s.strategy_code===code)?.start_year)||0;
     return (code==='none' || start>0) && (local<=0 ||
       supportedYearsForSummary(official,code!=='none' && local>=start ? code : 'none').includes(local));
   })).sort((a,b)=>a-b);
+}
+
+export function customerSummaryTimeline(session, official, codes = {}) {
+  const candidates=customerSummaryAvailableYears(session,official,codes);
+  // Once confirmed, keep the customer's chosen clock when changing a part's mode.
+  if (Array.isArray(session.summaryYears)) return [...new Set(session.summaryYears)]
+    .filter(y=>supportedYearsForSummary(official,'none').includes(y)).sort((a,b)=>a-b).slice(0,4);
   if (!candidates.length) return [];
   const target=Number(session.policyYear)||15;
   const min=candidates[0], span=target-min;

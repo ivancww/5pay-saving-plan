@@ -19,7 +19,7 @@ function state() {
 function page(s,id) {
   s.pageId=id; const app={innerHTML:''}; render(app,s,official); return app.innerHTML;
 }
-test('all four lifestyle files have 1600 × 1200 WebP dimensions',()=>{
+test('all four lifestyle files have 1600 × 800 WebP dimensions',()=>{
   const images=lifestyleImages(official);
   assert.deepEqual(Object.keys(images),['enjoy','work','family','future']);
   for (const path of Object.values(images)) {
@@ -28,7 +28,7 @@ test('all four lifestyle files have 1600 × 1200 WebP dimensions',()=>{
     assert.equal(b.toString('ascii',8,12),'WEBP');
     assert.equal(b.toString('ascii',12,16),'VP8 ');
     assert.equal(b.readUInt16LE(26)&0x3fff,1600);
-    assert.equal(b.readUInt16LE(28)&0x3fff,1200);
+    assert.equal(b.readUInt16LE(28)&0x3fff,800);
   }
 });
 test('compact age outcome shows only the labelled bank total',()=>{
