@@ -154,7 +154,7 @@ try:
             assert page.locator('[data-journey-step="13"]').count()==1
             assert page.locator('.part-comparison').count()==3
             assert page.locator('[data-action="comparison-mode"][data-value="auto"]').get_attribute('aria-pressed') == 'true'
-            assert page.locator('[data-action="customer-view"]').count() == 0
+            assert page.locator('[data-action="customer-view"]').count() == 1
             page.locator('[data-action="comparison-mode"][data-value="income"]').click()
             assert page.locator('[data-action="part-strategy"]').count()==3
             assert page.locator('[data-comparison-panel="income"]').get_attribute('open') is not None
