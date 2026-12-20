@@ -70,6 +70,10 @@ try:
             assert page.locator('#edit-toggle').is_visible()
             page.locator('#header-expand').click()
             check(page,1,tablet)
+            if tablet:
+                bounds = page.evaluate("""() => [...document.querySelectorAll('.lifestyle-card, [data-action="continue-lifestyle"]')].map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,innerHeight]})""")
+                assert len(bounds) == 5 and all(top>=0 and bottom<=height for top,bottom,height in bounds), (width,height,bounds)
+                assert page.locator('.ava-front').evaluate('(e)=>e.scrollTop') == 0
             # One and two pictures must fit with both navigation buttons without scrolling.
             for key in ('enjoy','work'):
                 page.locator(f'[data-action="toggle-lifestyle"][data-value="{key}"]').click()
