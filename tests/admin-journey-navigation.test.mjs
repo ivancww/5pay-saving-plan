@@ -4,7 +4,7 @@ import { JOURNEY_EDITOR_PAGES, journeyEditorRecords } from '../src/admin.js';
 
 test('editor follows customer journey and includes fields from both sheets', () => {
   assert.deepEqual(JOURNEY_EDITOR_PAGES.map(([id]) => id),
-    ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P5','P12']);
+    ['LIFESTYLE','MINDSET','P1','P2','GAP','CONCERNS','P3','P4','P7','P6','P11','P5','P12']);
   const values = {
     journey: [{record_id:'page05',page_id:'GAP',subject:'期望'}, {record_id:'goal-guide',page_id:'GAP',content:'引導'}],
     page_content: [
