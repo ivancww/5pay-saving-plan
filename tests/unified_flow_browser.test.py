@@ -170,6 +170,13 @@ try:
             selected=page.locator('[data-action="pick-summary-year"][aria-pressed="true"]').evaluate_all('(els)=>els.map(e=>e.dataset.value)')
             click(page,'confirm-summary-picker')
             assert page.get_by_text('客人現有安排').is_visible()
+            assert page.locator('.summary-bank-card').count() == 1
+            assert page.locator('.summary-bank-card .summary-bank-row').count() == 4
+            assert page.locator('.summary-bank-difference').is_visible()
+            cards=page.locator('.summary-comparison-grid > .outcome-card').evaluate_all('(els)=>els.map(e=>e.className)')
+            assert 'summary-bank-card' in cards[1]
+            assert 'summary-contribution-card' in cards[2]
+            assert 'summary-withdrawal-card' in cards[5]
             assert page.locator('[data-action="summary-year"]').evaluate_all('(els)=>els.map(e=>e.dataset.value)') == selected
             assert not page.locator('[data-action="poster-pdf"]').count()
             assert not page.get_by_text('邁向目標的可能性').count()

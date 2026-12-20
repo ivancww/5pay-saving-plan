@@ -81,7 +81,7 @@ test('customer summary reflects the selected comparison and observation year',()
   assert.doesNotMatch(app.innerHTML,/第 8 年開始領取/);
   assert.doesNotMatch(app.innerHTML,/poster-pdf|目標的可能性/);
   assert.match(app.innerHTML,/客人現有安排/);
-  assert.match(app.innerHTML,/距離期望相差|超出期望/);
+  assert.match(app.innerHTML,/兩個安排相差/);
 });
 
 test('shared image outcome matches the selected comparison',()=>{
@@ -124,7 +124,7 @@ test('passive summary includes accumulated receipts in the goal total',async()=>
   const snap=customerSummarySnapshot(state.session,official,20,{1:'withdraw7_from8',2:'withdraw7_from8'});
   const total=snap.saving+snap.cumulativeUsed;
   state.customerView=true;const app={innerHTML:''};render(app,state,official);
-  assert.ok(app.innerHTML.includes('總額 HK$ '+Math.round(total).toLocaleString('en-US')));
+  assert.ok(app.innerHTML.includes('<p>HK$ '+Math.round(total).toLocaleString('en-US')+'</p>'));
   assert.match(app.innerHTML,/累積已領取/);
 });
 
@@ -166,4 +166,18 @@ test('customer picker limits the chosen timeline and preserves it across modes',
   state.summaryPicker=null; state.session.summaryYears=[10,20];
   assert.deepEqual(customerSummaryTimeline(state.session,official,{1:'none'}),[10,20]);
   assert.deepEqual(customerSummaryTimeline(state.session,official,{1:'withdraw7_from8'}),[10,20]);
+});
+
+test('customer cards follow the full-width planning order and compare amounts',()=>{
+  const state=make();activateSavingPhase(state.session);state.customerView=true;
+  const app={innerHTML:''};render(app,state,official);
+  const h=app.innerHTML;
+  const positions=['客人現有安排','summary-bank-card','summary-contribution-card','summary-withdrawal-card'].map(x=>h.indexOf(x));
+  assert.ok(positions.every((x,i)=>x>=0 && (!i || x>positions[i-1])));
+  assert.equal((h.match(/summary-bank-card/g)||[]).length,1);
+  assert.match(h,/summary-bank-difference/);
+  state.session.comparisonStrategy='withdraw7_from8';
+  state.customerView=false;
+  const detail=page(state,'P6').split('data-return-details="income"')[1].split('</details>')[0];
+  assert.doesNotMatch(detail,/每月等值/);assert.match(detail,/每年可領取/);
 });
