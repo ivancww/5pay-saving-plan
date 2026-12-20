@@ -87,7 +87,7 @@ try:
             images = page.locator('[data-action="toggle-lifestyle"][aria-pressed="true"] img').evaluate_all('(a)=>a.map(x=>x.getAttribute("src"))')
             assert len(images)==4
             assert page.locator('.lifestyle-split-image').count()==0
-            page.wait_for_function("Array.from(document.querySelectorAll('.lifestyle-card img')).every(i => i.complete && i.naturalWidth === 1600 && i.naturalHeight === 1200)")
+            page.wait_for_function("Array.from(document.querySelectorAll('.lifestyle-card img')).every(i => i.complete && i.naturalWidth === 1600 && i.naturalHeight === 800)")
             click(page,'continue-lifestyle'); check(page,2,tablet)
             assert page.locator('.context-card img').evaluate_all('(a)=>a.map(x=>x.getAttribute("src"))') == images
             click(page,'continue-mindset'); check(page,3,tablet)
