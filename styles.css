@@ -534,7 +534,7 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 .summary-timeline button.is-selected,.summary-mode button[aria-pressed=true],.summary-strategies button[aria-pressed=true]{background:#dce8fa;border-color:#7595c4;color:#203c79;font-weight:700}
 .summary-comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .summary-comparison-grid .outcome-card{min-width:0;overflow-wrap:anywhere}
-.summary-comparison-grid .summary-bank-card{background:#e8f3f1;color:#264e55}
+.summary-comparison-grid .summary-bank-card{background:#cce4df;color:#234d47}
 .summary-comparison-grid .summary-part-card{background:#f0eaf8;color:#493764}
 .summary-point{border-top:1px solid #cbd9e4;padding:9px 0;margin-top:8px}
 .summary-point p{margin:3px 0}
@@ -594,14 +594,14 @@ html,body{max-width:100%}.timeline-rail-card{min-width:0;max-width:100%}.timelin
 /* Full-width customer comparison and matching planning cards. */
 .account-legend .saving-plan-name {font-size:1.06em;font-weight:700}
 .summary-comparison-grid {grid-template-columns:minmax(0,1fr)}
-.summary-comparison-grid .summary-bank-card {background:#e8f3f1;color:#264e55}
+.summary-comparison-grid .summary-bank-card {background:#cce4df;color:#234d47}
 .summary-comparison-grid .summary-contribution-card,
 .summary-comparison-grid .summary-part-card {background:#f0eaf8;color:#493764}
 .summary-bank-card h3 {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .summary-bank-card h3 small {font-size:.85em;font-weight:600}
 .summary-bank-table {overflow-x:auto;margin-top:12px}
-.summary-bank-row {display:grid;grid-template-columns:minmax(130px,1.2fr) repeat(var(--points),minmax(110px,1fr));gap:8px;align-items:center;border-top:1px solid #c6dedb;min-width:calc(138px + var(--points) * 118px)}
+.summary-bank-row {display:grid;grid-template-columns:minmax(130px,1.2fr) repeat(var(--points),minmax(110px,1fr));gap:8px;align-items:center;border-top:1px solid #afcec6;min-width:calc(138px + var(--points) * 118px)}
 .summary-bank-row p {margin:0;padding:10px 4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .summary-bank-row small {display:block;font-size:.8em}
 .summary-row-label,.summary-bank-difference {font-weight:700}
-.summary-bank-difference {background:#dcece8}
+.summary-bank-difference {background:#bfdcd4}

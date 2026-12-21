@@ -69,8 +69,8 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   });
   y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('規劃效果',60,y+30);y+=55;
   cards.forEach((card,index)=>{const row=Math.floor(index/columns),x=60+(index%columns)*550;let top=y;for(let i=0;i<row;i++)top+=rows[i]+18;
-    const node=cardNodes[index],color=fullWidth?(node.classList.contains('summary-bank-card')?'#e8f3f1':node.matches('.summary-contribution-card,.summary-part-card')?'#f0eaf8':'#ffffff'):(index===cards.length-1?'#e1f1f3':'#ffffff');
-    rounded(x,top,fullWidth?1080:520,rows[row],16,color);ctx.fillStyle='#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle='#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
+    const node=cardNodes[index],color=fullWidth?(node.classList.contains('summary-bank-card')?'#cce4df':node.matches('.summary-contribution-card,.summary-part-card')?'#f0eaf8':'#ffffff'):(index===cards.length-1?'#e1f1f3':'#ffffff');
+    rounded(x,top,fullWidth?1080:520,rows[row],16,color);ctx.fillStyle=node.classList.contains('summary-bank-card')?'#234d47':'#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle=node.classList.contains('summary-bank-card')?'#234d47':'#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
   y+=rows.reduce((a,b)=>a+b+18,0)+20;ctx.fillStyle='#5e737e';ctx.font='21px sans-serif';disclaimerLines.forEach((line,n)=>ctx.fillText(line,60,y+n*30));
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('圖片編碼失敗');
