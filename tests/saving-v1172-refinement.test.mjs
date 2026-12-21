@@ -109,7 +109,7 @@ test('return details follow auto and passive selections on both comparison pages
     s.session.comparisonStrategy=code;
     h=page(s,id);
     assert.match(h,/data-return-details="income"/);
-    assert.match(h,/開始領取/);assert.match(h,/每年可領取/);assert.match(h,/每月等值/);assert.match(h,/累積已領取/);
+    assert.match(h,/開始領取/);assert.match(h,/每年可領取/);assert.doesNotMatch(h.split('data-return-details="income"')[1].split('</details>')[0],/每月等值/);assert.match(h,/累積已領取/);
     assert.doesNotMatch(h,/data-return-details="auto"/);
   }
 });

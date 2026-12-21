@@ -100,7 +100,7 @@ export function render(app, state, official, overrides = {}, meta = {}) {
   if (state.customerView) { app.innerHTML = customerView(state, official, meta, overrides); return; }
   const page = official?.flow?.find(item => item.page_id === state.pageId) || { page_id: state.pageId, title: 'AVA Saving', subtitle: '' };
   const bondOnly = state.pageId === 'S2_MATURITY' && state.session.investmentTools?.includes('bond') && !state.session.investmentTools.includes('fixed_deposit');
-  const unifiedDefaults = {LIFESTYLE:{title:'你理想中的未來係邊種？',subtitle:''},GAP:{title:'為咗你理想中的未來，你希望有幾多財富同每月被動收入？',subtitle:'每月收入和未來總金額可以同時設定。'},MINDSET:{title:'這樣的生活，對你有甚麼意義？',subtitle:'從你剛才選擇的生活出發，想像未來可以多一點選擇。'},P1:{title:'而家用緊邊啲方法，去實現你理想中的未來？',subtitle:''},P2:{title:'你認為而家的方法，可以帶你到達理想中的生活嗎？',subtitle:'先看看現在和未來之間的連結。'},CONCERNS:{title:'你有冇諗過以下情況？',subtitle:''},P3:{title:'一齊睇下，你而家嘅安排可以帶你去到理想中的未來嗎？',subtitle:''},P4:{title:'如果新增一種方法，會否更容易達成或接近目標？',subtitle:'保留現有理財工具，探索新增儲蓄的不同安排。'},P7:{title:'了解具體運作',subtitle:''},P6:{title:'你期望要到達的目標',subtitle:''},P5:{title:'持續進行及累積，可帶來預想不到的效果！',subtitle:''},P11:{title:'剛才介紹嘅 Saving Plan 複息戶口，有邊一點你比較欣賞，或者覺得可以幫自己接近目標？',subtitle:''},P12:{title:'喺呢個安排下，我哋一齊睇下同你理想未來嘅距離。',subtitle:''}};
+  const unifiedDefaults = {LIFESTYLE:{title:'你理想中的未來係邊種？',subtitle:''},GAP:{title:'為咗你理想中的未來，你希望有幾多財富同每月被動收入？',subtitle:'每月收入和未來總金額可以同時設定。'},MINDSET:{title:'這樣的生活，對你有甚麼意義？',subtitle:'從你剛才選擇的生活出發，想像未來可以多一點選擇。'},P1:{title:'而家用緊邊啲方法，去實現你理想中的未來？',subtitle:''},P2:{title:'你認為而家的方法，可以帶你到達理想中的生活嗎？',subtitle:'先看看現在和未來之間的連結。'},CONCERNS:{title:'你有冇諗過以下情況？',subtitle:''},P3:{title:'一齊睇下，你而家嘅安排可以帶你去到理想中的未來嗎？',subtitle:''},P4:{title:'如果新增一種方法，會否更容易達成或接近目標？',subtitle:'保留現有理財工具，探索新增儲蓄的不同安排。'},P7:{title:'了解具體運作',subtitle:''},P6:{title:'你期望要到達的目標',subtitle:''},P5:{title:'持續進行及累積，可帶來預想不到的效果！',subtitle:''},P11:{title:'睇完呢個 Saving Plan 複息戶口，你覺得邊一點最有助你接近理想生活？',subtitle:''},P12:{title:'喺呢個安排下，我哋一齊睇下同你理想未來嘅距離。',subtitle:''}};
   // Only trust unified Sheet titles when the corresponding canonical choice rows
   // exist; older Official caches still contain the pre-unified P1–P4 copy.
   const officialUnified = official?.page_content?.some(item => item.content_id === 'unified-p1-cash' && item.enabled !== false);
@@ -756,9 +756,9 @@ function savingReturnDetails(state, official, entries, passive) {
       const paid=Number(annual)*Math.min(5,y), value=result.remainingValue;
       const received=active?result.cumulativeUsed:0, income=active?result.annualUsable:0;
       const age=ageAtPolicyYear(state,offset+y);
-      return `<tr ${y===year?'class="is-selected"':''}><th scope="row">${age==null?'':age+' 歲 · '}第 ${y} 年</th><td>${money(paid)}</td><td>${money(value)}</td>${passive?`<td>${money(income)}</td><td>${money(income/12)}</td><td>${money(received)}</td>`:''}<td>${signed(value+received-paid)}</td></tr>`;
+      return `<tr ${y===year?'class="is-selected"':''}><th scope="row">${age==null?'':age+' 歲 · '}第 ${y} 年</th><td>${money(paid)}</td><td>${money(value)}</td>${passive?`<td>${money(income)}</td><td>${money(received)}</td>`:''}<td>${signed(value+received-paid)}</td></tr>`;
     }).join('');
-    const headings=[label('paid','累積供款'),label('value','當時戶口價值'),...(passive?[label('annual','每年可領取'),'每月等值',label('cumulative','累積已領取')]:[]),label('growth','累積增長')];
+    const headings=[label('paid','累積供款'),label('value','當時戶口價值'),...(passive?[label('annual','每年可領取'),label('cumulative','累積已領取')]:[]),label('growth','累積增長')];
     return `<section class="return-detail-part">${entries.length>1?`<h3>${['第一份','第二份','第三份'][id-1]}</h3>`:''}
       ${rows?`<div class="return-table-scroll" tabindex="0" aria-label="累積回報表"><table class="return-table"><thead><tr><th scope="col">時間</th>${headings.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p>暫未有可顯示嘅官方年份資料。</p>'}
       ${passive?'<small>累積增長＝當時戶口價值＋累積已領取－累積供款。</small>':'<small>累積增長＝當時戶口價值－累積供款。</small>'}
@@ -769,7 +769,7 @@ function savingReturnDetails(state, official, entries, passive) {
 
 function appreciationPage(state, official) {
   const goal=normalizeMoneyValue(state.session.targetCapital);
-  return `<section class="appreciation-card"><h2>回想你嘅理想目標</h2><p>${goal==null?'你期望嘅未來生活':money(goal)+' · 期望總金額'}</p></section>
+  return `<section class="appreciation-card"><h2>回想你最欣賞嘅地方</h2><p>${goal==null?'你期望嘅未來生活':money(goal)+' · 期望總金額'}</p></section>
     <div class="actions"><button class="ava-button ava-button--primary" data-action="next" type="button">繼續 →</button></div>`;
 }
 
@@ -936,16 +936,21 @@ function independentPoster(state, official) {
   const selected=customerSummarySelectedYear(session,years);
   const snapshots=years.map(year=>({year, result:customerSummarySnapshot(session,official,year,codes)}));
   const goal=normalizeMoneyValue(session.targetCapital);
-  const gap=value=>value==null || goal==null ? '未有完整資料' : value===goal ? '達到期望' : value>goal ? '超出期望 +'+money(value-goal) : '距離期望相差 '+money(goal-value);
   const age=year=>ageAtPolicyYear(state,year)==null ? '第 '+year+' 年' : ageAtPolicyYear(state,year)+' 歲';
   const title=id=>['第一份','第二份','第三份'][id-1] || '';
   const context=(session.selectedTools||[]).map(key=>({cash:'銀行存款',fixed_deposit:'定期存款',market:'股票／ETF',saving_plan:'儲蓄計劃'})[key]||key).join(' ＋ ');
   const timeline=years.length ? `<div class="summary-timeline" role="group" aria-label="${timelineLabel}"><span>${timelineLabel}</span><div>${years.map(y=>`<button type="button" data-action="summary-year" data-value="${y}" aria-pressed="${y===selected}" class="${y===selected?'is-selected':''}">${age(y)}<small>第 ${y} 年</small></button>`).join('')}</div></div>` : '<p>未有足夠共同官方年份可比較。</p>';
   const hasPassive=Object.values(codes).some(c=>c!=='none');
-  const bankCard=`<article class="outcome-card summary-bank-card"><h3>銀行／${savingPlanText('銀行＋Saving Plan')}</h3><p>期望 ${money(goal)}</p>${snapshots.map(({year,result:r})=>{
-    const total=r.saving==null || (hasPassive && r.cumulativeUsed==null) ? null : r.saving+(hasPassive?r.cumulativeUsed:0);
-    return `<div class="summary-point ${year===selected?'is-selected':''}"><p><b>${age(year)} · 第 ${year} 年</b></p><p>只放銀行 ${money(r.bank ?? null)} · ${gap(r.bank)}</p><p>${savingPlanText('銀行＋Saving Plan')} 總額 ${money(total)} · ${gap(total)}</p>${hasPassive ? `<p>戶口 ${money(r.saving ?? null)} ＋ 累積已領取 ${money(r.cumulativeUsed ?? null)}</p>` : ''}</div>`;
-  }).join('')}${snapshots.some(x=>x.result.reason || x.result.saving==null)?'<p>部分時間點資料未完整，暫未能合計。</p>':''}</article>`;
+  const totalFor=r=>r.saving==null || (hasPassive && r.cumulativeUsed==null) ? null : r.saving+(hasPassive?r.cumulativeUsed:0);
+  const difference=(bank,total)=>bank==null || total==null ? '未有完整資料' : (total>bank?'+':total<bank?'−':'')+money(Math.abs(total-bank));
+  const bankCard=`<article class="outcome-card summary-bank-card"><h3>銀行／${savingPlanText('銀行＋Saving Plan')} <small>期望 ${money(goal)}</small></h3>
+    <div class="summary-bank-table" style="--points:${Math.max(1,snapshots.length)}">
+      <div class="summary-bank-row"><p class="summary-row-label">時間點</p>${snapshots.map(({year})=>`<p><b>${age(year)}</b><small>第 ${year} 年</small></p>`).join('')}</div>
+      <div class="summary-bank-row"><p class="summary-row-label">只放銀行</p>${snapshots.map(({result:r})=>`<p>${money(r.bank ?? null)}</p>`).join('')}</div>
+      <div class="summary-bank-row"><p class="summary-row-label">${savingPlanText('銀行＋Saving Plan')}</p>${snapshots.map(({result:r})=>`<p>${money(totalFor(r))}</p>`).join('')}</div>
+      <div class="summary-bank-row summary-bank-difference"><p class="summary-row-label">兩個安排相差</p>${snapshots.map(({result:r})=>`<p><b>${difference(r.bank,totalFor(r))}</b></p>`).join('')}</div>
+    </div>${hasPassive?'<p class="summary-note">方案總額包括戶口價值及累積已領取。</p>':''}
+    ${snapshots.some(x=>x.result.reason || x.result.saving==null)?'<p>部分時間點資料未完整，暫未能合計。</p>':''}</article>`;
   const partCards=phases.map(p=>{
     const code=codes[p.id]||'none', passive=code!=='none';
     const strategies=phaseStrategyChoices(official).filter(x=>x.strategy_code!=='none');
@@ -956,7 +961,7 @@ function independentPoster(state, official) {
       if(!part && year<=p.offset) return `<div class="summary-point ${year===selected?'is-selected':''}"><p><b>${age(year)} · 第 ${year} 年</b></p><p>尚未開始供款</p></div>`;
       return `<div class="summary-point ${year===selected?'is-selected':''}"><p><b>${age(year)} · 第 ${year-p.offset} 保單年</b></p><p>戶口價值 ${money(part?.saving ?? null)}</p>${passive ? `<p>每年可領取 ${money(part?.income ?? null)} · 每月等值 ${money(part?.income==null?null:part.income/12)}</p><p>累積已領取 ${money(part?.cumulative ?? null)}</p>` : ''}</div>`;
     }).join('');
-    return `<article class="outcome-card summary-part-card"><div class="summary-part-heading"><h3>${title(p.id)}</h3>${controls}</div>${points}</article>`;
+    return `<article class="outcome-card summary-part-card summary-withdrawal-card"><div class="summary-part-heading"><h3>${title(p.id)}</h3>${controls}</div>${points}</article>`;
   }).join('');
   const selectedResult=snapshots.find(x=>x.year===selected)?.result;
   const incomeTotal=Object.values(codes).some(c=>c!=='none') && selectedResult?.annualUsable!=null
@@ -967,7 +972,7 @@ function independentPoster(state, official) {
   }).join('');
   return `${timeline}<div class="summary-comparison-grid">
     <article class="outcome-card"><h3>客人現有安排</h3><p>${esc(context || '未選擇')}</p></article>
-    ${bankCard}${partCards}${incomeTotal}${contributions}</div>
+    ${bankCard}${contributions}${partCards}${incomeTotal}</div>
     <p class="summary-note">銀行與方案按同一觀察年比較。方案總額包括戶口價值及累積已領取金額。實際結果可能因保單條款及所選假設而不同。</p>`;
 }
 

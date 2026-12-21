@@ -24,6 +24,11 @@ function posterImage(src) {
   return new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = src; });
 }
 export function posterCardContent(card) {
+  const bankRows=card.matches?.('.summary-bank-card') ? [...card.querySelectorAll('.summary-bank-row')].map(row=>[...row.querySelectorAll('p')].map(cell=>cell.textContent.trim())) : [];
+  if (bankRows.length===4) {
+    const body=bankRows[0].slice(1).map((time,i)=>`${time} · 只放銀行 ${bankRows[1][i+1]} · 銀行＋Saving Plan ${bankRows[2][i+1]} · 相差 ${bankRows[3][i+1]}`);
+    return {title:card.querySelector('h3')?.textContent.trim() || '',body};
+  }
   const selected = [...card.querySelectorAll('.summary-mode button[aria-pressed="true"], .summary-strategies button[aria-pressed="true"]')]
     .map(button => button.textContent.trim()).filter(Boolean);
   const body = [...card.querySelectorAll('p')].map(p => p.textContent.trim()).filter(Boolean);
@@ -35,12 +40,15 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   const choices = (session.lifestyles || []).filter(key => POSTER_LIFESTYLES[key]);
   const images = await Promise.all(choices.map(key => posterImage(imageRefs[key] ?? POSTER_LIFESTYLES[key][1])));
   const temp = document.createElement('div'); temp.innerHTML = outcome;
-  const sections = [...temp.querySelectorAll('.outcome-card')].map(posterCardContent);
+  const cardNodes = [...temp.querySelectorAll('.outcome-card')];
+  const fullWidth = !!temp.querySelector('.summary-comparison-grid');
+  const sections = cardNodes.map(posterCardContent);
   const disclosure = temp.querySelector('.summary-note, .calculation-note')?.textContent.trim() || '';
   ctx.font = '23px sans-serif';
-  const cards = sections.map(section => ({...section, lines:section.body.flatMap(text => posterLines(ctx,text,490))}));
+  const cards = sections.map(section => ({...section, lines:section.body.flatMap(text => posterLines(ctx,text,fullWidth?1020:490))}));
   const rows = [];
-  for (let i=0;i<cards.length;i+=2) rows.push(Math.max(180,...cards.slice(i,i+2).map(card=>95+card.lines.length*34)));
+  const columns=fullWidth?1:2;
+  for (let i=0;i<cards.length;i+=columns) rows.push(Math.max(100,...cards.slice(i,i+columns).map(card=>95+card.lines.length*34)));
   const disclaimerLines=posterLines(ctx,disclosure,1060);
   const imageRows=Math.ceil(choices.length/2);
   canvas.height=Math.max(900, 395 + imageRows*245 + rows.reduce((a,b)=>a+b+18,0) + disclaimerLines.length*30 + 110);
@@ -60,7 +68,9 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
     ctx.fillStyle='#17445d';ctx.font='bold 24px sans-serif';ctx.fillText(labels[key] ?? POSTER_LIFESTYLES[key][0],x+18,top+204);
   });
   y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('規劃效果',60,y+30);y+=55;
-  cards.forEach((card,index)=>{const row=Math.floor(index/2),x=60+(index%2)*550;let top=y;for(let i=0;i<row;i++)top+=rows[i]+18;rounded(x,top,520,rows[row],16,index===cards.length-1?'#e1f1f3':'#ffffff');ctx.fillStyle='#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle='#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
+  cards.forEach((card,index)=>{const row=Math.floor(index/columns),x=60+(index%columns)*550;let top=y;for(let i=0;i<row;i++)top+=rows[i]+18;
+    const node=cardNodes[index],color=fullWidth?(node.classList.contains('summary-bank-card')?'#e8f3f1':node.matches('.summary-contribution-card,.summary-part-card')?'#f0eaf8':'#ffffff'):(index===cards.length-1?'#e1f1f3':'#ffffff');
+    rounded(x,top,fullWidth?1080:520,rows[row],16,color);ctx.fillStyle='#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle='#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
   y+=rows.reduce((a,b)=>a+b+18,0)+20;ctx.fillStyle='#5e737e';ctx.font='21px sans-serif';disclaimerLines.forEach((line,n)=>ctx.fillText(line,60,y+n*30));
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('圖片編碼失敗');
