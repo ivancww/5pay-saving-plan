@@ -734,6 +734,12 @@ function comparisonDisclosure(id, title, content, open, pageId) {
   return `<details class="comparison-disclosure" name="comparison-${esc(pageId)}" data-comparison-panel="${id}" ${open ? 'open' : ''}><summary>${title}</summary><div class="comparison-disclosure-body">${content}</div></details>`;
 }
 
+function arrangementDifference(bank, saving) {
+  if (bank == null || saving == null || !Number.isFinite(bank) || !Number.isFinite(saving))
+    return '<div class="comparison-difference"><span>兩個安排相差</span><strong>未有完整資料</strong></div>';
+  const gap=saving-bank;
+  return `<div class="comparison-difference"><span>兩個安排相差</span><strong>${gap>0?'+':gap<0?'−':''}${money(Math.abs(gap))}</strong></div>`;
+}
 function receivedTotalComparison(bank,saving,received) {
   if (bank==null || saving==null || received==null) return '';
   const total=saving+received, gap=total-bank;
@@ -851,7 +857,7 @@ function independentComparison(state, official) {
     value:fair.available ? p.saving : null,income:fair.available && p.valid ? p.income : null,
     cumulative:fair.available && p.valid ? p.cumulative : null
   })),passive);
-  const goalPanel=`<section class="gap-comparison"><strong>期望 ${money(goal)}</strong><div class="outcome-grid">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${passive ? receivedTotalComparison(fair.bank,fair.saving,fair.cumulativeUsed) : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>`;
+  const goalPanel=`<section class="gap-comparison"><strong>期望 ${money(goal)}</strong><div class="outcome-grid v150-target-bars">${accountGoalBar({title:'只放銀行',value:fair.bank,goal,kind:'bank',official,maxValue:scale,fixed})}${accountGoalBar({title:'銀行＋Saving Plan',value:fair.saving,goal,kind:'saving',official,maxValue:scale,fixed,plan})}</div>${arrangementDifference(fair.bank,fair.saving)}${passive ? receivedTotalComparison(fair.bank,fair.saving,fair.cumulativeUsed) : ''}${fair.reason ? `<p>${esc(fair.reason)}</p>` : ''}${fair.available && fair.saving==null ? '<p>部分所選年份未有官方戶口價值，暫未能合計。</p>' : ''}<p class="calculation-note">按各份所選年齡合計，共用銀行資金只計一次。不同年齡的數值未作折現。${(session.selectedTools||[]).includes('fixed_deposit') ? ' 兩邊均計入現有定期，到期後以零息保留。' : ''}</p></section>`;
   return `${parts}${passive ? comparisonDisclosure('income','被動收入',incomePanel,true,state.pageId) : ''}
   ${comparisonDisclosure('goal','你期望要到達的目標',goalPanel,!passive,state.pageId)}
   ${details}<div class="actions"><button class="ava-button ava-button--primary" data-action="customer-view" type="button">一鍵客戶頁 →</button></div>`;
