@@ -145,6 +145,16 @@ export function customerSummaryAvailableYears(session, official, codes = {}) {
   })).sort((a,b)=>a-b);
 }
 
+// The picker shows each age below 60 and five-year age milestones thereafter.
+export function customerSummaryPickerYears(session, official, codes = {}) {
+  const age=session.currentAge == null || session.currentAge === '' ? null : Number(session.currentAge);
+  return customerSummaryAvailableYears(session,official,codes).filter(year=>{
+    if(age==null || !Number.isFinite(age)) return true;
+    const at=age+year;
+    return at<60 || at%5===0;
+  });
+}
+
 export function customerSummaryTimeline(session, official, codes = {}) {
   const candidates=customerSummaryAvailableYears(session,official,codes);
   // Once confirmed, keep the customer's chosen clock when changing a part's mode.
