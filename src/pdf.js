@@ -29,10 +29,57 @@ export function posterCardContent(card) {
     const body=bankRows[0].slice(1).map((time,i)=>`${time} · 只放銀行 ${bankRows[1][i+1]} · 銀行＋Saving Plan ${bankRows[2][i+1]} · 相差 ${bankRows[3][i+1]}`);
     return {title:card.querySelector('h3')?.textContent.trim() || '',body};
   }
-  const selected = [...card.querySelectorAll('.summary-mode button[aria-pressed="true"], .summary-strategies button[aria-pressed="true"]')]
+  // Interactive controls stay in the app; the PNG contains the selected results only.
+  const selected = card.matches?.('.summary-part-card') ? [] : [...card.querySelectorAll('.summary-mode button[aria-pressed="true"], .summary-strategies button[aria-pressed="true"]')]
     .map(button => button.textContent.trim()).filter(Boolean);
   const body = [...card.querySelectorAll('p')].map(p => p.textContent.trim()).filter(Boolean);
   return { title: card.querySelector('h3')?.textContent.trim() || '', body: [...selected, ...body] };
+}
+// Preserve the comparison table in the exported customer card.
+export function posterBankTableLayout(card, ctx, width) {
+  if (!card.matches?.('.summary-bank-card')) return null;
+  const rows=[...card.querySelectorAll('.summary-bank-row')]
+    .map(row=>[...row.querySelectorAll('p')].map(cell=>cell.textContent.trim()));
+  if (!rows.length || rows[0].length<2) return null;
+  const count=rows[0].length;
+  const labelWidth=Math.min(220, width*0.23);
+  const valueWidth=(width-labelWidth)/(count-1);
+  const widths=[labelWidth,...Array(count-1).fill(valueWidth)];
+  const laidOut=rows.map(row=>{
+    const cells=widths.map((w,i)=>posterLines(ctx,row[i] || '',w-12));
+    return {cells,height:Math.max(44,Math.max(...cells.map(c=>c.length))*30+16)};
+  });
+  return {widths,rows:laidOut,height:laidOut.reduce((sum,row)=>sum+row.height,0)};
+}
+function drawPosterBankTable(ctx, table, x, y) {
+  for (const [index,row] of table.rows.entries()) {
+    if(index===table.rows.length-1) {
+      ctx.fillStyle='#dcece8';ctx.fillRect(x,y,table.widths.reduce((a,b)=>a+b,0),row.height);
+    }
+    ctx.fillStyle='#c6dedb';ctx.fillRect(x,y,table.widths.reduce((a,b)=>a+b,0),1);
+    let left=x;
+    row.cells.forEach((lines,col)=>{
+      ctx.fillStyle='#264e55';ctx.font=(col===0 || index===0 || index===table.rows.length-1)?'bold 23px sans-serif':'23px sans-serif';
+      lines.forEach((line,n)=>ctx.fillText(line,left+6,y+29+n*30));
+      left+=table.widths[col];
+    });
+    y+=row.height;
+  }
+}
+function posterPartPoints(card, ctx, width) {
+  if (!card.matches?.('.summary-part-card')) return null;
+  const points=[...card.querySelectorAll('.summary-point')];
+  if(!points.length) return null;
+  return points.map(point=>[...point.querySelectorAll('p')]
+    .flatMap(p=>posterLines(ctx,p.textContent.trim(),width)));
+}
+function drawPosterPartPoints(ctx, points, x, y, width) {
+  for(const lines of points) {
+    ctx.fillStyle='#cbd9e4';ctx.fillRect(x,y,width,1);
+    ctx.fillStyle='#493764';ctx.font='23px sans-serif';
+    lines.forEach((line,n)=>ctx.fillText(line,x+6,y+30+n*34));
+    y+=lines.length*34+20;
+  }
 }
 export async function exportPosterPng({session, outcome, labels = {}, images: imageRefs = {}, share = false}) {
   const canvas = document.createElement('canvas'); canvas.width = 1200;
@@ -45,10 +92,14 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   const sections = cardNodes.map(posterCardContent);
   const disclosure = temp.querySelector('.summary-note, .calculation-note')?.textContent.trim() || '';
   ctx.font = '23px sans-serif';
-  const cards = sections.map(section => ({...section, lines:section.body.flatMap(text => posterLines(ctx,text,fullWidth?1020:490))}));
+  const cards = sections.map((section,index) => {
+    const table=fullWidth ? posterBankTableLayout(cardNodes[index],ctx,1040) : null;
+    const points=fullWidth ? posterPartPoints(cardNodes[index],ctx,1020) : null;
+    return {...section,table,points,lines:table || points ? [] : section.body.flatMap(text => posterLines(ctx,text,fullWidth?1020:490))};
+  });
   const rows = [];
   const columns=fullWidth?1:2;
-  for (let i=0;i<cards.length;i+=columns) rows.push(Math.max(100,...cards.slice(i,i+columns).map(card=>95+card.lines.length*34)));
+  for (let i=0;i<cards.length;i+=columns) rows.push(Math.max(100,...cards.slice(i,i+columns).map(card=>95+(card.table ? card.table.height : card.points ? card.points.reduce((sum,lines)=>sum+lines.length*34+20,0) : card.lines.length*34))));
   const disclaimerLines=posterLines(ctx,disclosure,1060);
   const imageRows=Math.ceil(choices.length/2);
   canvas.height=Math.max(900, 395 + imageRows*245 + rows.reduce((a,b)=>a+b+18,0) + disclaimerLines.length*30 + 110);
@@ -69,8 +120,8 @@ export async function exportPosterPng({session, outcome, labels = {}, images: im
   });
   y+=imageRows*245+8;ctx.fillStyle='#17445d';ctx.font='bold 31px sans-serif';ctx.fillText('規劃效果',60,y+30);y+=55;
   cards.forEach((card,index)=>{const row=Math.floor(index/columns),x=60+(index%columns)*550;let top=y;for(let i=0;i<row;i++)top+=rows[i]+18;
-    const node=cardNodes[index],color=fullWidth?(node.classList.contains('summary-bank-card')?'#cce4df':node.matches('.summary-contribution-card,.summary-part-card')?'#f0eaf8':'#ffffff'):(index===cards.length-1?'#e1f1f3':'#ffffff');
-    rounded(x,top,fullWidth?1080:520,rows[row],16,color);ctx.fillStyle=node.classList.contains('summary-bank-card')?'#234d47':'#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle=node.classList.contains('summary-bank-card')?'#234d47':'#254454';ctx.font='23px sans-serif';card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
+    const node=cardNodes[index],color=fullWidth?(node.classList.contains('summary-bank-card')?'#e8f3f1':node.matches('.summary-contribution-card,.summary-part-card')?'#f0eaf8':'#ffffff'):(index===cards.length-1?'#e1f1f3':'#ffffff');
+    rounded(x,top,fullWidth?1080:520,rows[row],16,color);ctx.fillStyle='#185776';ctx.font='bold 25px sans-serif';ctx.fillText(card.title,x+20,top+39);ctx.fillStyle='#254454';ctx.font='23px sans-serif';if(card.table) drawPosterBankTable(ctx,card.table,x+20,top+55); else if(card.points) drawPosterPartPoints(ctx,card.points,x+20,top+55,1040); else card.lines.forEach((line,n)=>ctx.fillText(line,x+20,top+75+n*34));});
   y+=rows.reduce((a,b)=>a+b+18,0)+20;ctx.fillStyle='#5e737e';ctx.font='21px sans-serif';disclaimerLines.forEach((line,n)=>ctx.fillText(line,60,y+n*30));
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('圖片編碼失敗');
