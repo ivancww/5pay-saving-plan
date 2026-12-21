@@ -778,7 +778,7 @@ function summaryPickerView(state, official) {
   const years=customerSummaryPickerYears(state.session,official,codes);
   const chosen=picker?.years || [];
   return `<section class="summary-picker"><div class="eyebrow">客戶頁設定</div><h1>選擇客戶頁時間點</h1>
-    <p>最多選 4 個時間點。60 歲起每 5 歲顯示一次，銀行同各份 Saving Plan 按同一時間顯示。</p>
+    <p>最多選 4 個時間點。60 歲起每 5 歲顯示一次，銀行同各份 Saving Plan 按同一時間顯示。官方未提供該保單年回報時，方案價值會顯示未有資料。</p>
     <p role="status">已選 ${chosen.length} / 4 個。取消已選項目即可更換。</p>
     <div class="summary-picker-years">${years.map(y=>{
       const age=ageAtPolicyYear(state,y), selected=chosen.includes(y);
@@ -950,7 +950,7 @@ function independentPoster(state, official) {
       <div class="summary-bank-row"><p class="summary-row-label">${savingPlanText('銀行＋Saving Plan')}</p>${snapshots.map(({result:r})=>`<p>${money(totalFor(r))}</p>`).join('')}</div>
       <div class="summary-bank-row summary-bank-difference"><p class="summary-row-label">兩個安排相差</p>${snapshots.map(({result:r})=>`<p><b>${difference(r.bank,totalFor(r))}</b></p>`).join('')}</div>
     </div>${hasPassive?'<p class="summary-note">方案總額包括戶口價值及累積已領取。</p>':''}
-    ${snapshots.some(x=>x.result.reason || x.result.saving==null)?'<p>部分時間點資料未完整，暫未能合計。</p>':''}</article>`;
+    ${snapshots.some(x=>x.result.reason || x.result.saving==null)?'<p>官方未提供部分保單年回報，該時間點暫未能合計方案價值。</p>':''}</article>`;
   const partCards=phases.map(p=>{
     const code=codes[p.id]||'none', passive=code!=='none';
     const strategies=phaseStrategyChoices(official).filter(x=>x.strategy_code!=='none');

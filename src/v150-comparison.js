@@ -145,21 +145,28 @@ export function customerSummaryAvailableYears(session, official, codes = {}) {
   })).sort((a,b)=>a-b);
 }
 
-// The picker shows each age below 60 and five-year age milestones thereafter.
+// Milestones use the customer's attained age. Official tables can be sparse,
+// so a selectable milestone does not imply that a plan value exists at that year.
 export function customerSummaryPickerYears(session, official, codes = {}) {
   const age=session.currentAge == null || session.currentAge === '' ? null : Number(session.currentAge);
-  return customerSummaryAvailableYears(session,official,codes).filter(year=>{
-    if(age==null || !Number.isFinite(age)) return true;
-    const at=age+year;
-    return at<60 || at%5===0;
-  });
+  const officialYears=supportedYearsForSummary(official,'none');
+  if (!officialYears.length) return [];
+  if (age==null || !Number.isFinite(age)) return customerSummaryAvailableYears(session,official,codes);
+  const last=Math.max(...officialYears);
+  const early=customerSummaryAvailableYears(session,official,codes).filter(year=>age+year<60);
+  const milestones=[];
+  for(let attained=Math.max(60,Math.ceil((age+1)/5)*5);attained<=age+last;attained+=5) {
+    const year=attained-age;
+    if(Number.isInteger(year)) milestones.push(year);
+  }
+  return [...new Set([...early,...milestones])].sort((a,b)=>a-b);
 }
 
 export function customerSummaryTimeline(session, official, codes = {}) {
-  const candidates=customerSummaryAvailableYears(session,official,codes);
+  const candidates=customerSummaryPickerYears(session,official,codes);
   // Once confirmed, keep the customer's chosen clock when changing a part's mode.
   if (Array.isArray(session.summaryYears)) return [...new Set(session.summaryYears)]
-    .filter(y=>supportedYearsForSummary(official,'none').includes(y)).sort((a,b)=>a-b).slice(0,4);
+    .filter(y=>candidates.includes(y)).sort((a,b)=>a-b).slice(0,4);
   if (!candidates.length) return [];
   const target=Number(session.policyYear)||15;
   const min=candidates[0], span=target-min;
