@@ -182,10 +182,9 @@ test('customer cards follow the full-width planning order and compare amounts',(
   assert.doesNotMatch(detail,/每月等值/);assert.match(detail,/每年可領取/);
 });
 
-test('customer picker uses age milestones from 60, retaining exact official years', async()=>{
+test('customer picker uses exact official years and derives actual ages', async()=>{
   const {customerSummaryPickerYears}=await import('../src/v150-comparison.js');
   const state=make();
-  const dense={...official,return_tables:{...official.return_tables,auto:Array.from({length:40},(_,i)=>({policy_year:i+1,multiplier:2}))}};
-  assert.deepEqual(customerSummaryPickerYears({...state.session,currentAge:37},dense).filter(y=>37+y>=58 && 37+y<=71).map(y=>37+y),[58,59,60,65,70]);
-  assert.deepEqual(customerSummaryPickerYears({...state.session,currentAge:62},dense).slice(0,3).map(y=>62+y),[65,70,75]);
+  const sparse={...official,return_tables:{...official.return_tables,auto:[23,25,30,35,40].map(policy_year=>({policy_year,multiplier:2}))}};
+  assert.deepEqual(customerSummaryPickerYears({...state.session,currentAge:37},sparse).map(y=>37+y),[60,62,67,72,77]);
 });

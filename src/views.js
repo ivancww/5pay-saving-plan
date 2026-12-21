@@ -778,7 +778,7 @@ function summaryPickerView(state, official) {
   const years=customerSummaryPickerYears(state.session,official,codes);
   const chosen=picker?.years || [];
   return `<section class="summary-picker"><div class="eyebrow">客戶頁設定</div><h1>選擇客戶頁時間點</h1>
-    <p>最多選 4 個時間點。60 歲起每 5 歲顯示一次，銀行同各份 Saving Plan 按同一時間顯示。官方未提供該保單年回報時，方案價值會顯示未有資料。</p>
+    <p>最多選 4 個時間點。按 Google Sheet 有記錄嘅保單年顯示，銀行同各份 Saving Plan 按同一時間比較。</p>
     <p role="status">已選 ${chosen.length} / 4 個。取消已選項目即可更換。</p>
     <div class="summary-picker-years">${years.map(y=>{
       const age=ageAtPolicyYear(state,y), selected=chosen.includes(y);
