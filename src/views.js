@@ -1,6 +1,6 @@
 import { activeSavingPhases, calculateBankProjection, calculateExistingResourceProjection, calculateOfficial, calculateFairPrincipalComparison, calculateSavingPortfolio, currentInstrumentSummary, currentPath, supportedYears, phaseStrategyChoices, withdrawalPortfolio } from './calculation.js';
 import { ageAtPolicyYear, effectiveAnnualContribution, getCustomerAge, selectedPurposes } from './state.js';
-import { compareAtYear, compareIndependent, independentSelections, existingFixedValue, customerSummaryTimeline, customerSummarySnapshot, customerSummaryCodes, customerSummarySelectedYear, customerSummaryAvailableYears } from './v150-comparison.js';
+import { compareAtYear, compareIndependent, independentSelections, existingFixedValue, customerSummaryTimeline, customerSummarySnapshot, customerSummaryCodes, customerSummarySelectedYear, customerSummaryPickerYears } from './v150-comparison.js';
 import { MEDIA_TYPES, mediaCanRender, mediaFallbackLabel, normalizeMediaList } from './media.js';
 import { INVESTMENT_TOOLS, SCENARIO_GOALS } from './scenario-flow.js';
 import { formatMoneyInput, normalizeMoneyValue } from './money.js';
@@ -775,10 +775,10 @@ function appreciationPage(state, official) {
 
 function summaryPickerView(state, official) {
   const picker=state.summaryPicker, codes=customerSummaryCodes(state.session,official);
-  const years=customerSummaryAvailableYears(state.session,official,codes);
+  const years=customerSummaryPickerYears(state.session,official,codes);
   const chosen=picker?.years || [];
   return `<section class="summary-picker"><div class="eyebrow">客戶頁設定</div><h1>選擇客戶頁時間點</h1>
-    <p>最多選 4 個時間點，銀行同各份 Saving Plan 會按同一時間顯示。</p>
+    <p>最多選 4 個時間點。60 歲起每 5 歲顯示一次，銀行同各份 Saving Plan 按同一時間顯示。</p>
     <p role="status">已選 ${chosen.length} / 4 個。取消已選項目即可更換。</p>
     <div class="summary-picker-years">${years.map(y=>{
       const age=ageAtPolicyYear(state,y), selected=chosen.includes(y);

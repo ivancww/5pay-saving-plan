@@ -1,4 +1,4 @@
-import { independentSelections, customerSummaryCodes, customerSummaryTimeline, customerSummaryAvailableYears } from './v150-comparison.js';
+import { independentSelections, customerSummaryCodes, customerSummaryTimeline, customerSummaryPickerYears } from './v150-comparison.js';
 import { ENDPOINT, applyLocalOverrides, loadCachedOfficial, loadOfficialData, loadOverrides, saveOverrides } from './data.js';
 import { activateSavingPhase, applySessionInput, createState, effectiveAnnualContribution, getCustomerAge, goBack, goTo, handleP3InputEvent, normalizeMoneyState, removeSavingPhase, resolveTargetYear, selectPhaseWithdrawal, selectPhaseWithdrawalYear, selectedPurposes, toggleUnifiedPurpose, updateP3LiveDom, targetAgeInvalid } from './state.js';
 import { exportCustomerView, exportPosterPng } from './pdf.js';
@@ -120,10 +120,16 @@ function draw(focus = null, resetRails = []) {
 function openCustomerView() {
   if (state.session.scenario !== 'unified') { state.customerView = true; return; }
   const codes=customerSummaryCodes(state.session,official);
-  const available=customerSummaryAvailableYears(state.session,official,codes);
+  const available=customerSummaryPickerYears(state.session,official,codes);
   const previous=(state.session.summaryYears || []).filter(y=>available.includes(y));
   const suggested=customerSummaryTimeline({...state.session,summaryYears:undefined},official,codes);
-  state.summaryPicker={years:(previous.length ? previous : suggested).slice(0,4)};
+  const chosen=[...new Set(previous)].slice(0,4);
+  for (const year of suggested) {
+    if(chosen.length>=4) break;
+    const nearest=available.filter(y=>!chosen.includes(y)).sort((a,b)=>Math.abs(a-year)-Math.abs(b-year)||a-b)[0];
+    if(nearest!=null) chosen.push(nearest);
+  }
+  state.summaryPicker={years:chosen.sort((a,b)=>a-b)};
 }
 function makeHoldingId(method) { return `${method}-${crypto.randomUUID()}`; }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -435,7 +441,7 @@ app.addEventListener('click', event => {
   if (action === 'customer-view') openCustomerView();
   if (state.summaryPicker && action === 'pick-summary-year') {
     const year=Number(control.dataset.value);
-    const allowed=customerSummaryAvailableYears(state.session,official,customerSummaryCodes(state.session,official));
+    const allowed=customerSummaryPickerYears(state.session,official,customerSummaryCodes(state.session,official));
     const years=state.summaryPicker.years;
     if(allowed.includes(year)) state.summaryPicker.years=years.includes(year) ? years.filter(y=>y!==year) : years.length<4 ? [...years,year].sort((a,b)=>a-b) : years;
   }
